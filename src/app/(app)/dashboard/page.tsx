@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import { ArrowRight, Building2, Users, UserCheck, BookOpen, Presentation, Calendar } from 'lucide-react'
+import { ArrowRight, Building, Users, UserCheck, BookOpen, Presentation, Calendar } from 'lucide-react'
 import PageHeader from '@/components/page-header'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
@@ -16,16 +16,16 @@ import {
 import { Badge } from '@/components/ui/badge'
 
 const stats = [
-  { title: 'Établissements', value: '1', icon: Building2 },
+  { title: 'Établissements', value: '3', icon: Building },
   { title: 'Classes', value: '6', icon: Users },
-  { title: 'Élèves', value: '350', icon: UserCheck },
+  { title: 'Élèves', value: '300+', icon: UserCheck },
 ];
 
 const upcomingEvents = [
-  { time: '07:30 - 09:30', class: 'Terminale A4', subject: 'Dissertation', room: 'Salle 12' },
-  { time: '10:00 - 11:00', class: 'Première A4', subject: 'Grammaire', room: 'Salle 10' },
-  { time: '11:00 - 12:00', class: 'Seconde C', subject: 'Expression Écrite', room: 'Salle 8' },
-  { time: '14:30 - 15:30', class: 'Terminale A4', subject: 'Commentaire Composé', room: 'Salle 12' },
+  { time: '07:30 - 09:30', class: 'Terminale A4 Esp', subject: 'Expression Écrite', room: 'Salle 12' },
+  { time: '10:00 - 12:00', class: 'Première C', subject: 'Langue Française', room: 'Salle 10' },
+  { time: '13:00 - 15:00', class: 'Seconde', subject: 'Étude de Texte', room: 'Salle 8' },
+  { time: '15:30 - 16:30', class: 'Terminale A4 Esp', subject: 'Littérature', room: 'Salle 12' },
 ]
 
 export default function DashboardPage() {
