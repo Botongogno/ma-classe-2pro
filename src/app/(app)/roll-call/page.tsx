@@ -1,4 +1,9 @@
+
+'use client'
+
+import React, { useState, useEffect } from 'react'
 import PageHeader from '@/components/page-header'
+import { Button } from '@/components/ui/button'
 import {
   Accordion,
   AccordionContent,
@@ -6,12 +11,27 @@ import {
   AccordionTrigger,
 } from "@/components/ui/accordion"
 import { Table, TableHeader, TableRow, TableHead, TableBody, TableCell } from '@/components/ui/table'
-import { Checkbox } from '@/components/ui/checkbox'
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Badge } from '@/components/ui/badge'
+import { useToast } from "@/hooks/use-toast"
+import { Save } from 'lucide-react'
 
-const classes = [
-  { 
+type StudentStatus = 'present' | 'absent' | 'late'
+
+type Student = {
+  id: string
+  name: string
+  status: StudentStatus
+}
+
+type ClassData = {
+  name: string
+  students: Student[]
+}
+
+const initialClasses: ClassData[] = [
+  {
     name: 'Terminale G2',
     students: [
       { id: 'TGS2-01', name: 'Alice Martin', status: 'present' },
@@ -40,9 +60,50 @@ const classes = [
 ]
 
 export default function RollCallPage() {
+  const [classes, setClasses] = useState<ClassData[]>(initialClasses)
+  const [currentDate, setCurrentDate] = useState('')
+  const { toast } = useToast()
+
+  useEffect(() => {
+    const today = new Date();
+    const options: Intl.DateTimeFormatOptions = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
+    setCurrentDate(today.toLocaleDateString('fr-FR', options));
+  }, []);
+
+  const handleStatusChange = (className: string, studentId: string, newStatus: StudentStatus) => {
+    setClasses(prevClasses => 
+      prevClasses.map(c => {
+        if (c.name === className) {
+          return {
+            ...c,
+            students: c.students.map(student => 
+              student.id === studentId ? { ...student, status: newStatus } : student
+            )
+          }
+        }
+        return c
+      })
+    )
+  }
+
+  const handleSave = () => {
+    console.log("Données d'appel à sauvegarder :", classes);
+    toast({
+      title: "Appel enregistré !",
+      description: `L'appel pour le ${currentDate} a été sauvegardé avec succès.`,
+    })
+  }
+
+  const pageTitle = `Appel consolidé - ${currentDate}`;
+
   return (
     <>
-      <PageHeader title="Appel consolidé" />
+      <PageHeader title={pageTitle}>
+        <Button onClick={handleSave}>
+          <Save className="mr-2" />
+          Enregistrer l'appel
+        </Button>
+      </PageHeader>
       <Accordion type="single" collapsible className="w-full" defaultValue="item-0">
         {classes.map((c, index) => (
           <AccordionItem key={c.name} value={`item-${index}`} className="mb-4 border-b-0 rounded-lg bg-card shadow-md">
@@ -72,15 +133,21 @@ export default function RollCallPage() {
                           </Avatar>
                         </TableCell>
                         <TableCell className="font-medium">{student.name}</TableCell>
-                        <TableCell className="text-center">
-                          <Checkbox checked={student.status === 'present'} />
-                        </TableCell>
-                        <TableCell className="text-center">
-                          <Checkbox checked={student.status === 'absent'} />
-                        </TableCell>
-                        <TableCell className="text-center">
-                          <Checkbox checked={student.status === 'late'} />
-                        </TableCell>
+                        <RadioGroup
+                          value={student.status}
+                          onValueChange={(value) => handleStatusChange(c.name, student.id, value as StudentStatus)}
+                          className="contents"
+                        >
+                          <TableCell className="text-center">
+                            <RadioGroupItem value="present" id={`${student.id}-present`} />
+                          </TableCell>
+                          <TableCell className="text-center">
+                            <RadioGroupItem value="absent" id={`${student.id}-absent`} />
+                          </TableCell>
+                          <TableCell className="text-center">
+                            <RadioGroupItem value="late" id={`${student.id}-late`} />
+                          </TableCell>
+                        </RadioGroup>
                       </TableRow>
                     ))}
                   </TableBody>
@@ -93,3 +160,5 @@ export default function RollCallPage() {
     </>
   )
 }
+
+    
