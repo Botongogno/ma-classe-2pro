@@ -1,7 +1,7 @@
 
 'use client'
 
-import React, { useState, useMemo } from 'react'
+import React, { useState, useMemo, useEffect } from 'react'
 import PageHeader from '@/components/page-header'
 import { Card, CardContent } from '@/components/ui/card'
 import { Table, TableHeader, TableRow, TableHead, TableBody, TableCell } from '@/components/ui/table'
@@ -18,17 +18,6 @@ import { Badge } from '@/components/ui/badge'
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
 import { Label } from "@/components/ui/label"
 
-const initialStudents = [
-  { id: 1, name: 'Abena, Marie Claire', cc: null, ds: null },
-  { id: 2, name: 'Bouba, Adama', cc: null, ds: null },
-  { id: 3, name: 'Choupo, Eric', cc: null, ds: null },
-  { id: 4, name: 'Djemba, Solange', cc: null, ds: null },
-  { id: 5, name: 'Eto\'o, Samuel', cc: null, ds: null },
-  { id: 6, name: 'Fofana, Aïcha', cc: 14, ds: 12 },
-  { id: 7, name: 'Gouiffi, Jean-Pierre', cc: null, ds: 15 },
-  { id: 8, name: 'Hamidou, Salif', cc: 9, ds: null },
-]
-
 const classes = [
     { id: 't-a4', label: 'Terminale A4 Espagnol', order: 'esg', cycle: '2nd' },
     { id: 'p-c', label: 'Première C', order: 'esg', cycle: '2nd' },
@@ -44,7 +33,41 @@ const epreuvesByOrderAndCycle = {
     'estp-2nd': ['Français'],
 }
 
-type Student = {
+const studentsByClass: { [key: string]: { id: number; name: string }[] } = {
+  't-a4': [
+    { id: 1, name: 'Abena, Marie Claire' },
+    { id: 2, name: 'Bouba, Adama' },
+    { id: 3, name: 'Choupo, Eric' },
+    { id: 4, name: 'Djemba, Solange' },
+    { id: 5, name: 'Eto\'o, Samuel' },
+  ],
+  'p-c': [
+    { id: 6, name: 'Fofana, Aïcha' },
+    { id: 7, name: 'Gouiffi, Jean-Pierre' },
+    { id: 8, name: 'Hamidou, Salif' },
+  ],
+  '3-esp': [
+    { id: 9, name: 'Kamga, Joseph' },
+    { id: 10, name: 'Léa, Françoise' },
+    { id: 11, name: 'Mbappé, Kylian' },
+    { id: 12, name: 'Ndong, Pierre' },
+  ],
+  '4-an-esf': [
+    { id: 13, name: 'Onana, André' },
+    { id: 14, name: 'Pascaline, Mvodo' },
+    { id: 15, name: 'Tchinda, Rina' },
+  ],
+  't-cg': [
+    { id: 16, name: 'Umtiti, Samuel' },
+    { id: 17, name: 'Viera, Patrick' },
+    { id: 18, name: 'Wome, Pierre' },
+    { id: 19, name: 'Yaya, Banana' },
+    { id: 20, name: 'Zambo, Anguissa' },
+  ],
+};
+
+
+type StudentWithNotes = {
   id: number;
   name: string;
   cc: number | null;
@@ -54,7 +77,7 @@ type Student = {
 type EvaluationMode = 'complete' | 'cc_only' | 'ds_only';
 
 export default function NotesPage() {
-  const [students, setStudents] = useState<Student[]>(initialStudents)
+  const [students, setStudents] = useState<StudentWithNotes[]>([])
   const [evaluationMode, setEvaluationMode] = useState<EvaluationMode>('complete')
   const [selectedClassId, setSelectedClassId] = useState(classes[0].id)
   const [selectedEpreuve, setSelectedEpreuve] = useState('')
@@ -67,7 +90,9 @@ export default function NotesPage() {
     return epreuvesByOrderAndCycle[key as keyof typeof epreuvesByOrderAndCycle] || []
   }, [selectedClass])
 
-  React.useEffect(() => {
+  useEffect(() => {
+    const classStudents = studentsByClass[selectedClassId] || [];
+    setStudents(classStudents.map(s => ({ ...s, cc: null, ds: null })));
     setSelectedEpreuve('');
   }, [selectedClassId]);
 
@@ -85,7 +110,7 @@ export default function NotesPage() {
     )
   }
 
-  const calculateSequentialNote = (student: Student): number | null => {
+  const calculateSequentialNote = (student: StudentWithNotes): number | null => {
     const { cc, ds } = student;
     const ccExists = cc !== null;
     const dsExists = ds !== null;
@@ -130,12 +155,19 @@ export default function NotesPage() {
       .sort((a, b) => (b.sequentialNote ?? -1) - (a.sequentialNote ?? -1));
 
     let rank = 1;
+    let lastNote = -1;
     return sortedStudents.map((student, index) => {
-      if (index > 0 && student.sequentialNote !== null && student.sequentialNote < (sortedStudents[index-1].sequentialNote ?? -1)) {
-        rank = index + 1;
-      }
+       if (student.sequentialNote !== null) {
+         if (index > 0 && student.sequentialNote < lastNote) {
+            rank = index + 1;
+         }
+         lastNote = student.sequentialNote;
+       } else {
+         rank = sortedStudents.length - sortedStudents.filter(s => s.sequentialNote === null).length + 1;
+       }
+
       const appreciation = getAppreciation(student.sequentialNote);
-      return { ...student, rank, appreciation };
+      return { ...student, rank: student.sequentialNote !== null ? rank : '-', appreciation };
     });
   }, [students, evaluationMode]);
   
@@ -261,7 +293,7 @@ export default function NotesPage() {
                         {student.sequentialNote !== null ? student.sequentialNote.toFixed(2) : '--.--'}
                       </TableCell>
                       <TableCell className="text-center font-bold text-lg">
-                        {student.sequentialNote !== null ? student.rank : '-'}
+                        {student.rank}
                       </TableCell>
                        <TableCell className="text-center">
                           {student.appreciation.text && (
@@ -279,5 +311,3 @@ export default function NotesPage() {
     </>
   )
 }
-
-    
