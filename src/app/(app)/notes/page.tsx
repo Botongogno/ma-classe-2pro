@@ -14,6 +14,8 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import { Badge } from '@/components/ui/badge'
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
+import { Label } from "@/components/ui/label"
 
 const initialStudents = [
   { id: 1, name: 'Abena, Marie Claire', cc: null, ds: null },
@@ -33,8 +35,12 @@ type Student = {
   ds: number | null;
 };
 
+type EvaluationMode = 'complete' | 'cc_only' | 'ds_only';
+
 export default function NotesPage() {
   const [students, setStudents] = useState<Student[]>(initialStudents)
+  const [evaluationMode, setEvaluationMode] = useState<EvaluationMode>('complete')
+
 
   const handleNoteChange = (studentId: number, type: 'cc' | 'ds', value: string) => {
     const note = value === '' ? null : parseFloat(value);
@@ -49,20 +55,30 @@ export default function NotesPage() {
     )
   }
 
-  const calculateSequentialNote = (cc: number | null, ds: number | null): number | null => {
+  const calculateSequentialNote = (student: Student): number | null => {
+    const { cc, ds } = student;
     const ccExists = cc !== null;
     const dsExists = ds !== null;
 
-    if (ccExists && dsExists) {
-      return (cc * 0.30) + (ds * 0.70);
+    switch (evaluationMode) {
+      case 'cc_only':
+        return cc;
+      case 'ds_only':
+        return ds;
+      case 'complete':
+        if (ccExists && dsExists) {
+          return (cc * 0.30) + (ds * 0.70);
+        }
+        if (ccExists && !dsExists) {
+          return cc;
+        }
+        if (!ccExists && dsExists) {
+          return ds;
+        }
+        return null;
+      default:
+        return null;
     }
-    if (ccExists && !dsExists) {
-      return cc;
-    }
-    if (!ccExists && dsExists) {
-      return ds;
-    }
-    return null;
   };
   
   const getAppreciation = (average: number | null) => {
@@ -77,7 +93,7 @@ export default function NotesPage() {
   const studentData = useMemo(() => {
     const studentsWithNotes = students.map(student => ({
       ...student,
-      sequentialNote: calculateSequentialNote(student.cc, student.ds),
+      sequentialNote: calculateSequentialNote(student),
     }));
 
     const sortedStudents = [...studentsWithNotes]
@@ -91,7 +107,7 @@ export default function NotesPage() {
       const appreciation = getAppreciation(student.sequentialNote);
       return { ...student, rank, appreciation };
     });
-  }, [students]);
+  }, [students, evaluationMode]);
 
   return (
     <>
@@ -135,67 +151,91 @@ export default function NotesPage() {
         </Select>
       </div>
 
+       <Card className="p-4 mb-6 shadow-md">
+        <Label className="font-semibold text-muted-foreground">Mode d'Évaluation</Label>
+        <RadioGroup 
+          defaultValue="complete"
+          className="flex flex-col sm:flex-row gap-4 mt-2"
+          value={evaluationMode}
+          onValueChange={(value: EvaluationMode) => setEvaluationMode(value)}
+        >
+          <div className="flex items-center space-x-2">
+            <RadioGroupItem value="complete" id="r1" />
+            <Label htmlFor="r1">Calcul Complet (CC + DS)</Label>
+          </div>
+          <div className="flex items-center space-x-2">
+            <RadioGroupItem value="cc_only" id="r2" />
+            <Label htmlFor="r2">CC Uniquement</Label>
+          </div>
+          <div className="flex items-center space-x-2">
+            <RadioGroupItem value="ds_only" id="r3" />
+            <Label htmlFor="r3">DS Uniquement</Label>
+          </div>
+        </RadioGroup>
+      </Card>
+
       <Card className="shadow-lg">
         <CardContent className="p-0">
-          <Table>
-            <TableHeader>
-              <TableRow className="bg-muted/50">
-                <TableHead className="w-[250px] font-bold text-primary">Élève</TableHead>
-                <TableHead className="text-center">Contrôle Continu (CC)</TableHead>
-                <TableHead className="text-center">Devoir Surveillé (DS)</TableHead>
-                <TableHead className="w-[120px] text-center font-bold text-primary">Note Séquentielle</TableHead>
-                <TableHead className="w-[100px] text-center font-bold text-primary">Rang</TableHead>
-                <TableHead className="w-[150px] text-center font-bold text-primary">Appréciation</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {studentData.map((student) => {
-                const sequentialNote = calculateSequentialNote(student.cc, student.ds);
-                const { text: appreciationText, color: appreciationColor } = getAppreciation(sequentialNote);
-
-                return (
-                  <TableRow key={student.id}>
-                    <TableCell className="font-medium">{student.name}</TableCell>
-                    <TableCell>
-                      <Input 
-                        type="number" 
-                        step="0.25"
-                        min="0"
-                        max="20"
-                        className="min-w-[100px] text-center mx-auto" 
-                        placeholder="/ 20"
-                        value={student.cc ?? ''}
-                        onChange={(e) => handleNoteChange(student.id, 'cc', e.target.value)}
-                      />
-                    </TableCell>
-                    <TableCell>
-                      <Input 
-                        type="number" 
-                        step="0.25"
-                        min="0"
-                        max="20"
-                        className="min-w-[100px] text-center mx-auto" 
-                        placeholder="/ 20"
-                        value={student.ds ?? ''}
-                        onChange={(e) => handleNoteChange(student.id, 'ds', e.target.value)}
-                      />
-                    </TableCell>
-                    <TableCell className="text-center font-bold font-headline text-lg text-primary">
-                      {sequentialNote !== null ? sequentialNote.toFixed(2) : '--.--'}
-                    </TableCell>
-                    <TableCell className="text-center font-bold text-lg">
-                      {sequentialNote !== null ? student.rank : '-'}
-                    </TableCell>
-                     <TableCell className="text-center">
-                        {appreciationText && (
-                            <Badge className={`text-white ${appreciationColor}`}>{appreciationText}</Badge>
-                        )}
-                    </TableCell>
-                  </TableRow>
-                )
-              })}
-            </TableBody>
-          </Table>
+          <div className="overflow-x-auto">
+            <Table>
+              <TableHeader>
+                <TableRow className="bg-muted/50">
+                  <TableHead className="w-[250px] font-bold text-primary sticky left-0 bg-muted/50">Élève</TableHead>
+                  <TableHead className="text-center">Contrôle Continu (CC)</TableHead>
+                  <TableHead className="text-center">Devoir Surveillé (DS)</TableHead>
+                  <TableHead className="w-[120px] text-center font-bold text-primary">Note Séquentielle</TableHead>
+                  <TableHead className="w-[100px] text-center font-bold text-primary">Rang</TableHead>
+                  <TableHead className="w-[150px] text-center font-bold text-primary">Appréciation</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {studentData.map((student) => {
+                  return (
+                    <TableRow key={student.id}>
+                      <TableCell className="font-medium sticky left-0 bg-card">{student.name}</TableCell>
+                      <TableCell>
+                        <Input 
+                          type="number" 
+                          step="0.25"
+                          min="0"
+                          max="20"
+                          className="min-w-[100px] text-center mx-auto" 
+                          placeholder="/ 20"
+                          value={student.cc ?? ''}
+                          onChange={(e) => handleNoteChange(student.id, 'cc', e.target.value)}
+                          disabled={evaluationMode === 'ds_only'}
+                        />
+                      </TableCell>
+                      <TableCell>
+                        <Input 
+                          type="number" 
+                          step="0.25"
+                          min="0"
+                          max="20"
+                          className="min-w-[100px] text-center mx-auto" 
+                          placeholder="/ 20"
+                          value={student.ds ?? ''}
+                          onChange={(e) => handleNoteChange(student.id, 'ds', e.target.value)}
+                          disabled={evaluationMode === 'cc_only'}
+                        />
+                      </TableCell>
+                      <TableCell className="text-center font-bold font-headline text-lg text-primary">
+                        {student.sequentialNote !== null ? student.sequentialNote.toFixed(2) : '--.--'}
+                      </TableCell>
+                      <TableCell className="text-center font-bold text-lg">
+                        {student.sequentialNote !== null ? student.rank : '-'}
+                      </TableCell>
+                       <TableCell className="text-center">
+                          {student.appreciation.text && (
+                              <Badge className={`text-white ${student.appreciation.color}`}>{student.appreciation.text}</Badge>
+                          )}
+                      </TableCell>
+                    </TableRow>
+                  )
+                })}
+              </TableBody>
+            </Table>
+          </div>
         </CardContent>
       </Card>
     </>
