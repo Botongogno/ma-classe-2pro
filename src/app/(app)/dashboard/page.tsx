@@ -22,10 +22,10 @@ const stats = [
 ];
 
 const upcomingEvents = [
-  { time: '07:30 - 09:30', class: 'Terminale A4 Esp', subject: 'Expression Écrite', room: 'Salle 12' },
+  { time: '07:30 - 09:30', class: 'Terminale A4 Esp', subject: 'Littérature', room: 'Salle 12' },
   { time: '10:00 - 12:00', class: 'Première C', subject: 'Langue Française', room: 'Salle 10' },
-  { time: '13:00 - 15:00', class: 'Seconde', subject: 'Étude de Texte', room: 'Salle 8' },
-  { time: '15:30 - 16:30', class: 'Terminale A4 Esp', subject: 'Littérature', room: 'Salle 12' },
+  { time: '13:00 - 15:00', class: '6ème Bilingue', subject: 'Grammaire', room: 'Salle 8' },
+  { time: '15:30 - 16:30', class: '3ème Espagnol', subject: 'Expression Écrite', room: 'Salle 12' },
 ]
 
 export default function DashboardPage() {

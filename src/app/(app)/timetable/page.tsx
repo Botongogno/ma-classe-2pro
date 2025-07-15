@@ -17,15 +17,15 @@ for (let h = 7; h < 22; h++) {
 
 
 const events = [
-  { day: 'Lundi', start: '07:30', end: '09:30', class: 'Terminale A4', subject: 'Dissertation', room: '12', color: 'bg-blue-200 border-blue-400' },
-  { day: 'Lundi', start: '10:00', end: '12:00', class: 'Seconde C', subject: 'Grammaire', room: '8', color: 'bg-red-200 border-red-400' },
-  { day: 'Lundi', start: '14:30', end: '16:30', class: 'Première D', subject: 'Commentaire Composé', room: '15', color: 'bg-green-200 border-green-400' },
-  { day: 'Mardi', start: '07:30', end: '09:30', class: 'Terminale A4', subject: 'Expression Orale', room: '12', color: 'bg-purple-200 border-purple-400' },
-  { day: 'Mardi', start: '13:30', end: '15:30', class: 'Sixième', subject: 'Lecture', room: '3', color: 'bg-yellow-200 border-yellow-400' },
-  { day: 'Mercredi', start: '07:30', end: '09:30', class: 'Terminale C', subject: 'Littérature', room: 'Labo 1', color: 'bg-indigo-200 border-indigo-400' },
-  { day: 'Jeudi', start: '10:00', end: '12:00', class: 'Première A4', subject: 'Dissertation', room: '23', color: 'bg-pink-200 border-pink-400' },
-  { day: 'Vendredi', start: '07:30', end: '09:30', class: 'Seconde C', subject: 'Dictée', room: '8', color: 'bg-teal-200 border-teal-400' },
-  { day: 'Samedi', start: '07:30', end: '09:30', class: 'Terminale A4', subject: 'Bac Blanc', room: 'Amphi', color: 'bg-gray-300 border-gray-500' },
+  { day: 'Lundi', start: '07:30', end: '09:30', class: 'Terminale A4', subject: 'Littérature', room: '12', color: 'bg-blue-200 border-blue-400' },
+  { day: 'Lundi', start: '10:00', end: '12:00', class: 'Seconde C', subject: 'Langue Française', room: '8', color: 'bg-red-200 border-red-400' },
+  { day: 'Lundi', start: '14:30', end: '16:30', class: 'Première D', subject: 'Méthodologie', room: '15', color: 'bg-green-200 border-green-400' },
+  { day: 'Mardi', start: '07:30', end: '09:30', class: 'Terminale A4', subject: 'Littérature', room: '12', color: 'bg-purple-200 border-purple-400' },
+  { day: 'Mardi', start: '13:30', end: '15:30', class: '6ème Bilingue', subject: 'Lecture expliquée', room: '3', color: 'bg-yellow-200 border-yellow-400' },
+  { day: 'Mercredi', start: '07:30', end: '09:30', class: '3ème Espagnol', subject: 'Grammaire', room: 'Labo 1', color: 'bg-indigo-200 border-indigo-400' },
+  { day: 'Jeudi', start: '10:00', end: '12:00', class: 'Première A4', subject: 'Méthodologie', room: '23', color: 'bg-pink-200 border-pink-400' },
+  { day: 'Vendredi', start: '07:30', end: '09:30', class: 'Seconde C', subject: 'Langue Française', room: '8', color: 'bg-teal-200 border-teal-400' },
+  { day: 'Samedi', start: '07:30', end: '09:30', class: 'Terminale A4', subject: 'Expression Écrite', room: 'Amphi', color: 'bg-gray-300 border-gray-500' },
 ];
 
 function timeToMinutes(time: string) {
