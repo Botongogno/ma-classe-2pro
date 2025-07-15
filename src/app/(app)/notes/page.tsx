@@ -1,3 +1,4 @@
+
 'use client'
 
 import React, { useState, useMemo } from 'react'
@@ -28,6 +29,21 @@ const initialStudents = [
   { id: 8, name: 'Hamidou, Salif', cc: 9, ds: null },
 ]
 
+const classes = [
+    { id: 't-a4', label: 'Terminale A4 Espagnol', order: 'esg', cycle: '2nd' },
+    { id: 'p-c', label: 'Première C', order: 'esg', cycle: '2nd' },
+    { id: '3-esp', label: 'Troisième Espagnol', order: 'esg', cycle: '1er' },
+    { id: '4-an-esf', label: '4ème Année ESF', order: 'estp', cycle: '1er' },
+    { id: 't-cg', label: 'Terminale CG', order: 'estp', cycle: '2nd' },
+]
+
+const epreuvesByOrderAndCycle = {
+    'esg-1er': ['Correction Orthographique/Dictée', 'Étude de Texte', 'Expression Écrite', 'Expression Orale'],
+    'esg-2nd': ['Langue Française', 'Littérature'],
+    'estp-1er': ['Correction Orthographique/Dictée', 'Français'],
+    'estp-2nd': ['Français'],
+}
+
 type Student = {
   id: number;
   name: string;
@@ -40,6 +56,20 @@ type EvaluationMode = 'complete' | 'cc_only' | 'ds_only';
 export default function NotesPage() {
   const [students, setStudents] = useState<Student[]>(initialStudents)
   const [evaluationMode, setEvaluationMode] = useState<EvaluationMode>('complete')
+  const [selectedClassId, setSelectedClassId] = useState(classes[0].id)
+  const [selectedEpreuve, setSelectedEpreuve] = useState('')
+
+  const selectedClass = useMemo(() => classes.find(c => c.id === selectedClassId), [selectedClassId])
+  
+  const availableEpreuves = useMemo(() => {
+    if (!selectedClass) return []
+    const key = `${selectedClass.order}-${selectedClass.cycle}`
+    return epreuvesByOrderAndCycle[key as keyof typeof epreuvesByOrderAndCycle] || []
+  }, [selectedClass])
+
+  React.useEffect(() => {
+    setSelectedEpreuve('');
+  }, [selectedClassId]);
 
 
   const handleNoteChange = (studentId: number, type: 'cc' | 'ds', value: string) => {
@@ -108,23 +138,31 @@ export default function NotesPage() {
       return { ...student, rank, appreciation };
     });
   }, [students, evaluationMode]);
+  
+  const pageTitle = `Saisie des notes ${selectedEpreuve ? `- ${selectedEpreuve}` : ''}`;
 
   return (
     <>
-      <PageHeader title="Saisie des notes de Français">
+      <PageHeader title={pageTitle}>
         <Button size="lg">Enregistrer les notes</Button>
       </PageHeader>
       
-      <div className="flex flex-col md:flex-row gap-4 mb-6">
-        <Select defaultValue="terminale-a4">
+      <div className="flex flex-col md:flex-row flex-wrap gap-4 mb-6">
+        <Select value={selectedClassId} onValueChange={setSelectedClassId}>
           <SelectTrigger className="w-full md:w-[240px]">
             <SelectValue placeholder="Sélectionner une classe" />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="terminale-a4">Terminale A4 Espagnol</SelectItem>
-            <SelectItem value="premiere-c">Première C</SelectItem>
-            <SelectItem value="troisieme-esp">Troisième Espagnol</SelectItem>
+            {classes.map(c => <SelectItem key={c.id} value={c.id}>{c.label}</SelectItem>)}
           </SelectContent>
+        </Select>
+        <Select value={selectedEpreuve} onValueChange={setSelectedEpreuve} disabled={!selectedClass}>
+            <SelectTrigger className="w-full md:w-[240px]">
+                <SelectValue placeholder="Choisir une épreuve" />
+            </SelectTrigger>
+            <SelectContent>
+                {availableEpreuves.map(e => <SelectItem key={e} value={e}>{e}</SelectItem>)}
+            </SelectContent>
         </Select>
         <Select defaultValue="sequence-1">
           <SelectTrigger className="w-full md:w-[200px]">
@@ -165,11 +203,11 @@ export default function NotesPage() {
           </div>
           <div className="flex items-center space-x-2">
             <RadioGroupItem value="cc_only" id="r2" />
-            <Label htmlFor="r2">CC Uniquement</Label>
+            <Label htmlFor="r2">Contrôle Continu Uniquement</Label>
           </div>
           <div className="flex items-center space-x-2">
             <RadioGroupItem value="ds_only" id="r3" />
-            <Label htmlFor="r3">DS Uniquement</Label>
+            <Label htmlFor="r3">Devoir Surveillé Uniquement</Label>
           </div>
         </RadioGroup>
       </Card>
@@ -241,3 +279,5 @@ export default function NotesPage() {
     </>
   )
 }
+
+    
