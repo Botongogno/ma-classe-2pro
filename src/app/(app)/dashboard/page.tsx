@@ -1,5 +1,7 @@
+
 'use client'
 
+import { useState, useEffect } from 'react'
 import Link from 'next/link'
 import { ArrowRight, Building, Users, UserCheck, BookOpen, Presentation, Calendar } from 'lucide-react'
 import PageHeader from '@/components/page-header'
@@ -22,13 +24,21 @@ const stats = [
 ];
 
 const upcomingEvents = [
-  { time: '07:30 - 09:30', class: 'Terminale A4 Esp', subject: 'Littérature', room: 'Salle 12' },
-  { time: '10:00 - 12:00', class: 'Première C', subject: 'Langue Française', room: 'Salle 10' },
-  { time: '13:00 - 15:00', class: '6ème Bilingue', subject: 'Grammaire', room: 'Salle 8' },
-  { time: '15:30 - 16:30', class: '3ème Espagnol', subject: 'Expression Écrite', room: 'Salle 12' },
+    { time: '07:30 - 09:30', class: 'Terminale A4 Esp', subject: 'Littérature', room: 'Salle 12' },
+    { time: '10:00 - 12:00', class: 'Première C', subject: 'Langue Française', room: 'Salle 10' },
+    { time: '13:00 - 15:00', class: '6ème', subject: 'Grammaire', room: 'Salle 8' },
+    { time: '15:30 - 16:30', class: '3ème Espagnol', subject: 'Expression Écrite', room: 'Salle 12' },
 ]
 
 export default function DashboardPage() {
+  const [currentDate, setCurrentDate] = useState('');
+
+  useEffect(() => {
+    const today = new Date();
+    const options: Intl.DateTimeFormatOptions = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
+    setCurrentDate(today.toLocaleDateString('fr-FR', options));
+  }, []);
+
   return (
     <>
       <PageHeader title="Tableau de bord" />
@@ -52,7 +62,9 @@ export default function DashboardPage() {
             <Card className="shadow-md">
                 <CardHeader>
                     <CardTitle className="font-headline">Prochains cours de Français</CardTitle>
-                    <CardDescription>Votre emploi du temps pour aujourd'hui.</CardDescription>
+                    <CardDescription>
+                      {currentDate ? `Votre emploi du temps pour le ${currentDate}` : "Votre emploi du temps pour aujourd'hui."}
+                    </CardDescription>
                 </CardHeader>
                 <CardContent>
                     <Table>
