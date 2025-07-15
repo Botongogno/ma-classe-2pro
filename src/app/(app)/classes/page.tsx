@@ -13,12 +13,12 @@ import {
 } from "@/components/ui/dropdown-menu"
 
 const classes = [
-  { name: 'Seconde G1', school: 'Lycée Polyvalent Jean Moulin', students: 32, type: 'Générale' },
-  { name: 'Terminale STMG2', school: 'Lycée Polyvalent Jean Moulin', students: 28, type: 'Technologique' },
-  { name: '1ère Année CAP Cuisine', school: 'Lycée Professionnel Gustave Eiffel', students: 15, type: 'Professionnelle' },
-  { name: 'Terminale Pro MELEC', school: 'Lycée Professionnel Gustave Eiffel', students: 18, type: 'Professionnelle' },
-  { name: 'Troisième B', school: 'Collège Victor Hugo', students: 25, type: 'Collège' },
-  { name: 'Quatrième C', school: 'Collège Victor Hugo', students: 27, type: 'Collège' },
+  { name: 'Terminale A4', school: 'Lycée Bilingue de Yaoundé', students: 45, type: 'Enseignement Général' },
+  { name: 'Première C', school: 'Lycée Leclerc', students: 52, type: 'Enseignement Général' },
+  { name: 'Seconde A4', school: 'Collège Vogt', students: 60, type: 'Enseignement Général' },
+  { name: 'Troisième Espagnol', school: 'Lycée Bilingue de Yaoundé', students: 55, type: 'Enseignement Général' },
+  { name: 'Quatrième', school: 'Collège Libermann', students: 65, type: 'Enseignement Général' },
+  { name: 'Sixième', school: 'Collège Vogt', students: 70, type: 'Enseignement Général' },
 ]
 
 export default function ClassesPage() {
@@ -50,18 +50,14 @@ export default function ClassesPage() {
                   <TableCell className="font-medium">{c.name}</TableCell>
                   <TableCell>{c.school}</TableCell>
                   <TableCell>
-                    <Badge variant={
-                        c.type === 'Générale' ? 'default' : 
-                        c.type === 'Technologique' ? 'secondary' : 
-                        c.type === 'Professionnelle' ? 'outline' : 'destructive'
-                    }>{c.type}</Badge>
+                    <Badge variant='secondary'>{c.type}</Badge>
                   </TableCell>
                   <TableCell className="text-center font-bold font-headline text-primary">{c.students}</TableCell>
                   <TableCell className="text-right">
                     <DropdownMenu>
                       <DropdownMenuTrigger asChild>
                         <Button variant="ghost" className="h-8 w-8 p-0">
-                          <span className="sr-only">Open menu</span>
+                          <span className="sr-only">Ouvrir le menu</span>
                           <MoreHorizontal className="h-4 w-4" />
                         </Button>
                       </DropdownMenuTrigger>

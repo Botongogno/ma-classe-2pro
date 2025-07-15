@@ -7,31 +7,31 @@ import Image from 'next/image'
 
 const schools = [
   {
-    name: 'Lycée Polyvalent Jean Moulin',
-    type: 'Lycée général et technologique',
-    address: '123 Rue de la République, 75011 Paris',
-    students: 1250,
-    classes: 45,
+    name: 'Lycée Bilingue de Yaoundé',
+    type: 'Lycée public',
+    address: 'BP 10, Yaoundé, Cameroun',
+    students: 2500,
+    classes: 60,
     image: 'https://placehold.co/600x400',
-    hint: 'modern building'
+    hint: 'school campus'
   },
   {
-    name: 'Lycée Professionnel Gustave Eiffel',
-    type: 'Lycée professionnel',
-    address: '45 Avenue des Métiers, 69007 Lyon',
-    students: 830,
-    classes: 32,
-    image: 'https://placehold.co/600x400',
-    hint: 'school workshop'
-  },
-  {
-    name: 'Collège Victor Hugo',
-    type: 'Collège',
-    address: '78 Boulevard de la Liberté, 13001 Marseille',
-    students: 640,
-    classes: 24,
+    name: 'Collège Vogt',
+    type: 'Collège privé catholique',
+    address: 'BP 765, Yaoundé, Cameroun',
+    students: 1800,
+    classes: 50,
     image: 'https://placehold.co/600x400',
     hint: 'classic building'
+  },
+  {
+    name: 'Lycée Leclerc',
+    type: 'Lycée public',
+    address: 'BP 101, Yaoundé, Cameroun',
+    students: 3000,
+    classes: 70,
+    image: 'https://placehold.co/600x400',
+    hint: 'modern building'
   }
 ]
 
@@ -49,7 +49,7 @@ export default function SchoolsPage() {
         {schools.map((school) => (
           <Card key={school.name} className="flex flex-col overflow-hidden shadow-lg hover:scale-[1.02] transition-transform duration-300">
             <div className="relative h-48 w-full">
-              <Image src={school.image} alt={`Photo of ${school.name}`} layout="fill" objectFit="cover" data-ai-hint={school.hint} />
+              <Image src={school.image} alt={`Photo de ${school.name}`} layout="fill" objectFit="cover" data-ai-hint={school.hint} />
             </div>
             <CardHeader>
               <CardTitle className="font-headline text-2xl text-primary">{school.name}</CardTitle>

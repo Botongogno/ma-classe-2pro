@@ -24,7 +24,7 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
-import { toast } from "@/hooks/use-toast"
+import { useToast } from "@/hooks/use-toast"
 
 const formSchema = z.object({
   className: z.string().min(2, "Le nom doit contenir au moins 2 caractères."),
@@ -34,6 +34,7 @@ const formSchema = z.object({
 })
 
 export default function NewClassPage() {
+  const { toast } = useToast()
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
     defaultValues: {
@@ -67,7 +68,7 @@ export default function NewClassPage() {
                   <FormItem>
                     <FormLabel>Nom de la classe</FormLabel>
                     <FormControl>
-                      <Input placeholder="Ex: Seconde G1" {...field} />
+                      <Input placeholder="Ex: Terminale A4" {...field} />
                     </FormControl>
                     <FormDescription>
                       Le nom complet de la classe.
@@ -89,9 +90,10 @@ export default function NewClassPage() {
                         </SelectTrigger>
                       </FormControl>
                       <SelectContent>
-                        <SelectItem value="lycee-moulin">Lycée Polyvalent Jean Moulin</SelectItem>
-                        <SelectItem value="lycee-eiffel">Lycée Professionnel Gustave Eiffel</SelectItem>
-                        <SelectItem value="college-hugo">Collège Victor Hugo</SelectItem>
+                        <SelectItem value="lycee-bilingue-yaounde">Lycée Bilingue de Yaoundé</SelectItem>
+                        <SelectItem value="lycee-leclerc">Lycée Leclerc</SelectItem>
+                        <SelectItem value="college-vogt">Collège Vogt</SelectItem>
+                        <SelectItem value="college-libermann">Collège Libermann</SelectItem>
                       </SelectContent>
                     </Select>
                     <FormMessage />
@@ -103,18 +105,16 @@ export default function NewClassPage() {
                 name="schoolType"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Type de classe</FormLabel>
+                    <FormLabel>Type d'enseignement</FormLabel>
                      <Select onValueChange={field.onChange} defaultValue={field.value}>
                       <FormControl>
                         <SelectTrigger>
                           <SelectValue placeholder="Sélectionnez un type" />
-                        </SelectTrigger>
+                        </Trigger>
                       </FormControl>
                       <SelectContent>
-                        <SelectItem value="college">Collège</SelectItem>
-                        <SelectItem value="generale">Générale</SelectItem>
-                        <SelectItem value="technologique">Technologique</SelectItem>
-                        <SelectItem value="professionnelle">Professionnelle</SelectItem>
+                        <SelectItem value="general">Enseignement Général</SelectItem>
+                        <SelectItem value="technique">Enseignement Technique</SelectItem>
                       </SelectContent>
                     </Select>
                     <FormMessage />
@@ -128,7 +128,7 @@ export default function NewClassPage() {
                   <FormItem>
                     <FormLabel>Professeur principal</FormLabel>
                     <FormControl>
-                      <Input placeholder="Ex: M. Martin" {...field} />
+                      <Input placeholder="Ex: M. Onana" {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>

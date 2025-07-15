@@ -1,5 +1,7 @@
+'use client'
+
 import Link from 'next/link'
-import { ArrowRight, Building2, Users, UserCheck, Edit, Presentation, Calendar } from 'lucide-react'
+import { ArrowRight, Building2, Users, UserCheck, BookOpen, Presentation, Calendar } from 'lucide-react'
 import PageHeader from '@/components/page-header'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
@@ -14,16 +16,16 @@ import {
 import { Badge } from '@/components/ui/badge'
 
 const stats = [
-  { title: 'Établissements', value: '3', icon: Building2 },
-  { title: 'Classes', value: '12', icon: Users },
-  { title: 'Élèves', value: '289', icon: UserCheck },
+  { title: 'Établissements', value: '1', icon: Building2 },
+  { title: 'Classes', value: '6', icon: Users },
+  { title: 'Élèves', value: '350', icon: UserCheck },
 ];
 
 const upcomingEvents = [
-  { time: '09:00 - 10:00', class: 'Terminale G2', subject: 'Mathématiques', room: 'Salle 101' },
-  { time: '10:00 - 11:00', class: 'Première STMG1', subject: 'Économie-Droit', room: 'Salle 203' },
-  { time: '11:00 - 12:00', class: 'Seconde Pro MELEC', subject: 'Atelier', room: 'Atelier A' },
-  { time: '14:00 - 15:30', class: 'Terminale G2', subject: 'Philosophie', room: 'Salle 101' },
+  { time: '07:30 - 09:30', class: 'Terminale A4', subject: 'Dissertation', room: 'Salle 12' },
+  { time: '10:00 - 11:00', class: 'Première A4', subject: 'Grammaire', room: 'Salle 10' },
+  { time: '11:00 - 12:00', class: 'Seconde C', subject: 'Expression Écrite', room: 'Salle 8' },
+  { time: '14:30 - 15:30', class: 'Terminale A4', subject: 'Commentaire Composé', room: 'Salle 12' },
 ]
 
 export default function DashboardPage() {
@@ -49,7 +51,7 @@ export default function DashboardPage() {
         <div className="lg:col-span-3">
             <Card className="shadow-md">
                 <CardHeader>
-                    <CardTitle className="font-headline">Prochains cours</CardTitle>
+                    <CardTitle className="font-headline">Prochains cours de Français</CardTitle>
                     <CardDescription>Votre emploi du temps pour aujourd'hui.</CardDescription>
                 </CardHeader>
                 <CardContent>
@@ -84,7 +86,7 @@ export default function DashboardPage() {
                 <CardContent className="flex flex-col gap-4">
                      <Link href="/notes" passHref>
                         <Button variant="outline" className="w-full justify-start gap-4 text-lg py-6 bg-background hover:bg-secondary">
-                            <Edit className="h-6 w-6 text-primary" /> Saisir des notes
+                            <BookOpen className="h-6 w-6 text-primary" /> Saisir des notes
                         </Button>
                      </Link>
                      <Link href="/roll-call" passHref>
