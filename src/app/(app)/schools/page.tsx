@@ -4,6 +4,7 @@ import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter }
 import { Separator } from '@/components/ui/separator'
 import { PlusCircle, Edit, Trash2, Users, Building, MapPin } from 'lucide-react'
 import Image from 'next/image'
+import Link from 'next/link'
 
 const schools = [
   {
@@ -39,9 +40,11 @@ export default function SchoolsPage() {
   return (
     <>
       <PageHeader title="Établissements">
-        <Button>
-          <PlusCircle className="mr-2" />
-          Ajouter un établissement
+        <Button asChild>
+          <Link href="/schools/new">
+            <PlusCircle className="mr-2" />
+            Ajouter un établissement
+          </Link>
         </Button>
       </PageHeader>
 
