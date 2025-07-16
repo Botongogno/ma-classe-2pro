@@ -7,13 +7,12 @@ import {
   Users, 
   LayoutDashboard, 
   ClipboardList, 
-  Calendar, 
   Pencil, 
   Building,
   User,
   FileText,
   BarChart3,
-  BookOpen
+  Calendar,
 } from 'lucide-react'
 
 import {
@@ -34,6 +33,7 @@ const navItems = [
   { href: '/students', label: 'Élèves', icon: User },
   { href: '/notes', label: 'Notes & Évaluations', icon: Pencil },
   { href: '/roll-call', label: 'Présences', icon: ClipboardList },
+  { href: '/timetable', label: 'Emploi du temps', icon: Calendar },
   { href: '/bulletins', label: 'Bulletins', icon: FileText },
   { href: '/reports', label: 'Rapports', icon: BarChart3 },
 ]
