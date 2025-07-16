@@ -2,7 +2,19 @@
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { BookMarked, Users, LayoutDashboard, Presentation, Calendar, Edit, Building2 } from 'lucide-react'
+import { 
+  GraduationCap, 
+  Users, 
+  LayoutDashboard, 
+  ClipboardList, 
+  Calendar, 
+  Pencil, 
+  Building,
+  User,
+  FileText,
+  BarChart3,
+  BookOpen
+} from 'lucide-react'
 
 import {
   SidebarHeader,
@@ -14,15 +26,16 @@ import {
 } from '@/components/ui/sidebar'
 import { Separator } from '@/components/ui/separator'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
-import { Button } from '@/components/ui/button'
 
 const navItems = [
-  { href: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
-  { href: '/schools', label: 'Établissements', icon: Building2 },
+  { href: '/dashboard', label: 'Tableau de Bord', icon: LayoutDashboard },
+  { href: '/schools', label: 'Établissements', icon: Building },
   { href: '/classes', label: 'Classes', icon: Users },
-  { href: '/roll-call', label: 'Appel consolidé', icon: Presentation },
-  { href: '/notes', label: 'Saisie des notes', icon: Edit },
-  { href: '/timetable', label: 'Emploi du temps', icon: Calendar },
+  { href: '/students', label: 'Élèves', icon: User },
+  { href: '/notes', label: 'Notes & Évaluations', icon: Pencil },
+  { href: '/roll-call', label: 'Présences', icon: ClipboardList },
+  { href: '/bulletins', label: 'Bulletins', icon: FileText },
+  { href: '/reports', label: 'Rapports', icon: BarChart3 },
 ]
 
 export function SidebarNav() {
@@ -33,9 +46,12 @@ export function SidebarNav() {
       <SidebarHeader>
         <div className="flex items-center gap-3 p-2">
           <div className="p-2.5 rounded-lg bg-primary">
-            <BookMarked className="text-primary-foreground h-6 w-6" />
+            <GraduationCap className="text-primary-foreground h-6 w-6" />
           </div>
-          <span className="font-bold text-xl font-headline text-primary">MaClasse 2Pro</span>
+          <div>
+            <span className="font-bold text-lg font-headline text-primary">ClassManager</span>
+            <p className="text-xs text-muted-foreground">APC-ESV</p>
+          </div>
         </div>
       </SidebarHeader>
       <SidebarContent className="p-2">
@@ -57,7 +73,7 @@ export function SidebarNav() {
           ))}
         </SidebarMenu>
       </SidebarContent>
-      <SidebarFooter>
+       <SidebarFooter>
         <Separator className="my-2" />
         <div className="flex items-center justify-between gap-3 p-2">
           <div className="flex items-center gap-3">

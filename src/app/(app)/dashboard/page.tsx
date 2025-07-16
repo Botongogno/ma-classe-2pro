@@ -1,118 +1,163 @@
-
 'use client'
 
-import { useState, useEffect } from 'react'
+import React from 'react'
 import Link from 'next/link'
-import { ArrowRight, Building, Users, UserCheck, BookOpen, Presentation, Calendar } from 'lucide-react'
+import {
+  Users,
+  GraduationCap,
+  CalendarCheck,
+  FileText,
+  ClipboardCheck,
+  UserPlus,
+  FileStack,
+  ArrowRight,
+  RefreshCw,
+  Plus,
+  Pencil,
+  ClipboardList,
+} from 'lucide-react'
+
 import PageHeader from '@/components/page-header'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
-import {
-  Table,
-  TableHeader,
-  TableRow,
-  TableHead,
-  TableBody,
-  TableCell,
-} from '@/components/ui/table'
 import { Badge } from '@/components/ui/badge'
 
 const stats = [
-  { title: 'Établissements', value: '3', icon: Building },
-  { title: 'Classes', value: '6', icon: Users },
-  { title: 'Élèves', value: '300+', icon: UserCheck },
-];
-
-const upcomingEvents = [
-    { time: '07:30 - 09:30', class: 'Terminale A4 Esp', subject: 'Littérature', room: 'Salle 12' },
-    { time: '10:00 - 12:00', class: 'Première C', subject: 'Langue Française', room: 'Salle 10' },
-    { time: '13:00 - 15:00', class: '6ème', subject: 'Grammaire', room: 'Salle 8' },
-    { time: '15:30 - 16:30', class: '3ème Espagnol', subject: 'Expression Écrite', room: 'Salle 12' },
+  {
+    title: 'Total Élèves',
+    value: '1,247',
+    icon: GraduationCap,
+    change: '+12% depuis le mois dernier',
+    iconBg: 'bg-blue-100',
+    iconColor: 'text-blue-600',
+  },
+  {
+    title: 'Classes Actives',
+    value: '32',
+    icon: Users,
+    change: 'Réparties sur 3 cycles',
+    iconBg: 'bg-green-100',
+    iconColor: 'text-green-600',
+  },
+  {
+    title: 'Taux de Présence',
+    value: '92.5%',
+    icon: CalendarCheck,
+    change: 'Séquence 1',
+    iconBg: 'bg-yellow-100',
+    iconColor: 'text-yellow-600',
+  },
+  {
+    title: 'Bulletins Générés',
+    value: '856',
+    icon: FileText,
+    change: 'Séquence 1 - Trimestre 1',
+    iconBg: 'bg-purple-100',
+    iconColor: 'text-purple-600',
+  },
 ]
 
+const recentActivities = [
+  {
+    icon: ClipboardCheck,
+    text: 'Notes saisies pour 6ème A - Mathématiques',
+    details: 'Il y a 2 heures • Prof. Nguyen',
+    iconBg: 'bg-green-100 text-green-600',
+  },
+  {
+    icon: UserPlus,
+    text: 'Nouvel élève inscrit en 3ème C',
+    details: 'Il y a 4 heures • Secrétariat',
+    iconBg: 'bg-blue-100 text-blue-600',
+  },
+  {
+    icon: FileStack,
+    text: 'Bulletins générés pour Terminale ES',
+    details: 'Il y a 6 heures • Système',
+    iconBg: 'bg-purple-100 text-purple-600',
+  },
+]
+
+const quickActions = [
+    { href: '/students/new', label: 'Nouvel Élève', icon: Plus, variant: 'default' as const, className: 'bg-blue-500 hover:bg-blue-600' },
+    { href: '/notes', label: 'Saisir Notes', icon: Pencil, variant: 'default' as const, className: 'bg-green-600 hover:bg-green-700' },
+    { href: '/roll-call', label: 'Prendre Présences', icon: ClipboardList, variant: 'default' as const, className: 'bg-yellow-500 hover:bg-yellow-600 text-black' },
+    { href: '/bulletins', label: 'Générer Bulletins', icon: FileText, variant: 'default' as const, className: 'bg-purple-500 hover:bg-purple-600' },
+]
+
+
 export default function DashboardPage() {
-  const [currentDate, setCurrentDate] = useState('');
-
-  useEffect(() => {
-    const today = new Date();
-    const options: Intl.DateTimeFormatOptions = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
-    setCurrentDate(today.toLocaleDateString('fr-FR', options));
-  }, []);
-
   return (
     <>
-      <PageHeader title="Tableau de bord" />
+      <PageHeader title="Tableau de Bord" subtitle="Lycée Bilingue de Yaoundé - Année Scolaire 2024-2025">
+        <Button>
+          <RefreshCw />
+          Synchroniser
+        </Button>
+      </PageHeader>
 
-      <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3 mb-8">
-        {stats.map((stat) => (
-          <Card key={stat.title} className="shadow-md hover:shadow-lg transition-shadow duration-300 border-l-4 border-primary">
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4 mb-8">
+        {stats.map((stat, index) => (
+          <Card key={index} className="shadow-sm hover:shadow-md transition-shadow">
+            <CardHeader className="pb-4">
               <CardTitle className="text-sm font-medium text-muted-foreground">{stat.title}</CardTitle>
-              <stat.icon className="h-5 w-5 text-muted-foreground" />
             </CardHeader>
-            <CardContent>
-              <div className="text-4xl font-bold font-headline text-primary">{stat.value}</div>
+            <CardContent className="flex items-center justify-between">
+              <div>
+                <div className="text-3xl font-bold">{stat.value}</div>
+                <p className="text-xs text-muted-foreground">{stat.change}</p>
+              </div>
+              <div className={`p-3 rounded-lg ${stat.iconBg}`}>
+                <stat.icon className={`h-6 w-6 ${stat.iconColor}`} />
+              </div>
             </CardContent>
           </Card>
         ))}
       </div>
-      
+
       <div className="grid gap-8 lg:grid-cols-5">
         <div className="lg:col-span-3">
-            <Card className="shadow-md">
-                <CardHeader>
-                    <CardTitle className="font-headline">Prochains cours de Français</CardTitle>
-                    <CardDescription>
-                      {currentDate ? `Votre emploi du temps pour le ${currentDate}` : "Votre emploi du temps pour aujourd'hui."}
-                    </CardDescription>
-                </CardHeader>
-                <CardContent>
-                    <Table>
-                        <TableHeader>
-                            <TableRow>
-                                <TableHead>Heure</TableHead>
-                                <TableHead>Classe</TableHead>
-                                <TableHead>Matière</TableHead>
-                                <TableHead>Salle</TableHead>
-                            </TableRow>
-                        </TableHeader>
-                        <TableBody>
-                            {upcomingEvents.map((event, index) => (
-                                <TableRow key={index}>
-                                    <TableCell className="font-medium">{event.time}</TableCell>
-                                    <TableCell>{event.class}</TableCell>
-                                    <TableCell><Badge variant="secondary">{event.subject}</Badge></TableCell>
-                                    <TableCell>{event.room}</TableCell>
-                                </TableRow>
-                            ))}
-                        </TableBody>
-                    </Table>
-                </CardContent>
-            </Card>
+          <Card className="shadow-sm">
+            <CardHeader className="flex flex-row items-center justify-between">
+              <CardTitle>Activité Récente</CardTitle>
+              <Button variant="link" size="sm" asChild>
+                <Link href="#">
+                  Voir tout <ArrowRight className="ml-2 h-4 w-4" />
+                </Link>
+              </Button>
+            </CardHeader>
+            <CardContent>
+              <ul className="space-y-4">
+                {recentActivities.map((activity, index) => (
+                  <li key={index} className="flex items-center gap-4">
+                    <div className={`p-3 rounded-full ${activity.iconBg}`}>
+                      <activity.icon className="h-5 w-5" />
+                    </div>
+                    <div className="flex-1">
+                      <p className="font-medium">{activity.text}</p>
+                      <p className="text-sm text-muted-foreground">{activity.details}</p>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </CardContent>
+          </Card>
         </div>
         <div className="lg:col-span-2">
-            <Card className="shadow-md bg-accent/20 border-accent">
-                <CardHeader>
-                    <CardTitle className="font-headline text-accent-foreground">Accès rapide</CardTitle>
-                </CardHeader>
-                <CardContent className="flex flex-col gap-4">
-                     <Link href="/notes" passHref>
-                        <Button variant="outline" className="w-full justify-start gap-4 text-lg py-6 bg-background hover:bg-secondary">
-                            <BookOpen className="h-6 w-6 text-primary" /> Saisir des notes
-                        </Button>
-                     </Link>
-                     <Link href="/roll-call" passHref>
-                        <Button variant="outline" className="w-full justify-start gap-4 text-lg py-6 bg-background hover:bg-secondary">
-                            <Presentation className="h-6 w-6 text-primary" /> Faire l'appel
-                        </Button>
-                     </Link>
-                     <Link href="/timetable" passHref>
-                        <Button variant="outline" className="w-full justify-start gap-4 text-lg py-6 bg-background hover:bg-secondary">
-                            <Calendar className="h-6 w-6 text-primary" /> Voir l'emploi du temps
-                        </Button>
-                    </Link>
-                </CardContent>
-            </Card>
+          <Card className="shadow-sm">
+            <CardHeader>
+              <CardTitle>Actions Rapides</CardTitle>
+            </CardHeader>
+            <CardContent className="flex flex-col gap-3">
+              {quickActions.map((action) => (
+                 <Link href={action.href} passHref key={action.label}>
+                    <Button variant={action.variant} size="lg" className={`w-full justify-start text-base py-6 ${action.className}`}>
+                        <action.icon className="h-5 w-5 mr-3" /> {action.label}
+                    </Button>
+                 </Link>
+              ))}
+            </CardContent>
+          </Card>
         </div>
       </div>
     </>
