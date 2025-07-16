@@ -46,7 +46,7 @@ export default function DashboardPage() {
           <Card key={stat.title} className="shadow-sm">
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
               <CardTitle className="text-sm font-medium text-muted-foreground">{stat.title}</CardTitle>
-              <stat.icon className="h-4 w-4 text-muted-foreground" />
+              <stat.icon className="h-4 w-4 text-primary" />
             </CardHeader>
             <CardContent>
               <div className="text-2xl font-bold font-headline">{stat.value}</div>
@@ -60,7 +60,7 @@ export default function DashboardPage() {
           <Card className="shadow-sm">
             <CardHeader>
               <CardTitle className="font-headline text-lg flex items-center gap-2">
-                <Calendar className="w-5 h-5 text-muted-foreground" />
+                <Calendar className="w-5 h-5 text-primary" />
                 Prochains cours de Français
               </CardTitle>
               <CardDescription>
@@ -100,7 +100,7 @@ export default function DashboardPage() {
                     {quickLinks.map(link => (
                         <Link href={link.href} key={link.href} passHref>
                             <Button variant="outline" size="lg" className="w-full justify-start text-sm py-5 hover:bg-muted/50">
-                                <link.icon className="mr-3 h-4 w-4 text-muted-foreground"/>
+                                <link.icon className="mr-3 h-4 w-4 text-primary"/>
                                 {link.label}
                             </Button>
                         </Link>
