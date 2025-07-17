@@ -11,10 +11,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
       </Sidebar>
       <SidebarInset>
         <header className="flex items-center justify-between p-4 sm:p-6 lg:p-8 border-b">
-          <SidebarTrigger className="lg:hidden" />
-           <div className="hidden lg:block">
-            {/* Espace réservé à gauche sur les grands écrans si nécessaire */}
-          </div>
+          <SidebarTrigger />
           <div className="flex items-center gap-2">
             <Button variant="ghost" size="icon">
               <Bell className="h-5 w-5" />
