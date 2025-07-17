@@ -34,7 +34,7 @@ export default function DashboardPage() {
     React.useEffect(() => {
         const today = new Date();
         const options: Intl.DateTimeFormatOptions = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
-        setCurrentDate(`aujourd'hui, ${today.toLocaleDateString('fr-FR', options)}`);
+        setCurrentDate(today.toLocaleDateString('fr-FR', options));
     }, []);
 
   return (
@@ -61,10 +61,10 @@ export default function DashboardPage() {
             <CardHeader>
               <CardTitle className="font-headline text-lg flex items-center gap-2">
                 <Calendar className="w-5 h-5 text-primary" />
-                Prochains cours de Français
+                Prochains cours
               </CardTitle>
               <CardDescription>
-                {currentDate}
+                Aujourd'hui, {currentDate}
               </CardDescription>
             </CardHeader>
             <CardContent>

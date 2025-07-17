@@ -1,5 +1,7 @@
-import { SidebarProvider, Sidebar, SidebarInset } from '@/components/ui/sidebar'
+import { SidebarProvider, Sidebar, SidebarInset, SidebarTrigger } from '@/components/ui/sidebar'
 import { SidebarNav } from '@/components/layout/sidebar-nav'
+import { Button } from '@/components/ui/button'
+import { Bell } from 'lucide-react'
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   return (
@@ -8,7 +10,16 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
         <SidebarNav />
       </Sidebar>
       <SidebarInset>
-        <main className="min-h-screen p-4 sm:p-6 lg:p-8">
+        <header className="flex items-center justify-between p-4 sm:p-6 lg:p-8 lg:justify-end">
+          <SidebarTrigger className="lg:hidden" />
+          <div className="flex items-center gap-2">
+            <Button variant="ghost" size="icon">
+              <Bell className="h-5 w-5" />
+              <span className="sr-only">Notifications</span>
+            </Button>
+          </div>
+        </header>
+        <main className="min-h-screen px-4 sm:px-6 lg:px-8 py-2">
             {children}
         </main>
       </SidebarInset>
