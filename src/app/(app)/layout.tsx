@@ -5,8 +5,8 @@ import { Bell } from 'lucide-react'
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   return (
-    <SidebarProvider>
-      <Sidebar>
+    <SidebarProvider defaultOpen={true}>
+      <Sidebar collapsible="icon" variant="sidebar" side="left">
         <SidebarNav />
       </Sidebar>
       <SidebarInset>
