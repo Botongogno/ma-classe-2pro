@@ -8,17 +8,18 @@ export function useIsMobile(breakpoint = MOBILE_BREAKPOINT) {
   const [isMobile, setIsMobile] = useState(false)
 
   useEffect(() => {
-    // Check on initial load
+    // This check ensures window is defined, preventing server-side execution.
     if (typeof window !== 'undefined') {
-        setIsMobile(window.innerWidth < breakpoint)
+        const checkIsMobile = () => {
+            setIsMobile(window.innerWidth < breakpoint)
+        }
+        // Initial check
+        checkIsMobile()
+        // Listen for window resize
+        window.addEventListener('resize', checkIsMobile)
+        // Cleanup listener on component unmount
+        return () => window.removeEventListener('resize', checkIsMobile)
     }
-    
-    const checkIsMobile = () => {
-      setIsMobile(window.innerWidth < breakpoint)
-    }
-
-    window.addEventListener('resize', checkIsMobile)
-    return () => window.removeEventListener('resize', checkIsMobile)
   }, [breakpoint])
 
   return isMobile
