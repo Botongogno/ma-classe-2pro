@@ -13,6 +13,7 @@ import {
   FileText,
   BarChart3,
   Calendar,
+  Briefcase,
 } from 'lucide-react'
 
 import {
@@ -36,6 +37,7 @@ const navItems = [
   { href: '/timetable', label: 'Emploi du temps', icon: Calendar },
   { href: '/bulletins', label: 'Bulletins', icon: FileText },
   { href: '/reports', label: 'Rapports', icon: BarChart3 },
+  { href: '/professional-reports', label: 'Rapports Pro.', icon: Briefcase },
 ]
 
 export function SidebarNav() {
