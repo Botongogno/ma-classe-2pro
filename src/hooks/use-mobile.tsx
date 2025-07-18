@@ -18,7 +18,7 @@ export function useIsMobile(breakpoint = MOBILE_BREAKPOINT) {
         // Listen for window resize
         window.addEventListener('resize', checkIsMobile)
         // Cleanup listener on component unmount
-        return () => window.removeEventListener('resize', checkIsMobile)
+        return () => window.removeEventListener('resize', checkIs-mobile)
     }
   }, [breakpoint])
 
