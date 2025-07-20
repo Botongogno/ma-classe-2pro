@@ -3,10 +3,10 @@
 
 import * as React from 'react'
 import PageHeader from '@/components/page-header'
-import { Button } from '@/components/ui/button'
+import { Button, buttonVariants } from '@/components/ui/button'
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from '@/components/ui/card'
 import { Separator } from '@/components/ui/separator'
-import { PlusCircle, Edit, Trash2, Building, MapPin } from 'lucide-react'
+import { PlusCircle, Edit, Trash2, Building, MapPin, Archive } from 'lucide-react'
 import Image from 'next/image'
 import Link from 'next/link'
 import {
@@ -23,6 +23,8 @@ import {
 import { useToast } from "@/hooks/use-toast"
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { cn } from '@/lib/utils'
+import { Checkbox } from '@/components/ui/checkbox'
 
 const initialSchools = [
   {
@@ -60,14 +62,25 @@ const initialSchools = [
 function DeleteSchoolDialog({ school, onDelete }: { school: typeof initialSchools[0], onDelete: (id: string) => void }) {
   const [open, setOpen] = React.useState(false);
   const [confirmationText, setConfirmationText] = React.useState('');
+  const [password, setPassword] = React.useState('');
+  const [archive, setArchive] = React.useState(false);
+  const { toast } = useToast()
+
 
   const isConfirmationMatching = confirmationText === school.name;
+  const isPasswordEntered = password.length > 0;
 
   const handleDelete = () => {
-    if (isConfirmationMatching) {
+    if (isConfirmationMatching && isPasswordEntered) {
+      if(archive) {
+        // TODO: Implement Google Drive archiving logic here
+        toast({
+          title: "Archivage en cours...",
+          description: `Les données de ${school.name} sont en cours d'archivage avant suppression.`,
+        });
+      }
       onDelete(school.id);
-      setOpen(false); // Close dialog on successful deletion
-      setConfirmationText(''); // Reset for next time
+      setOpen(false); 
     }
   }
   
@@ -75,6 +88,8 @@ function DeleteSchoolDialog({ school, onDelete }: { school: typeof initialSchool
   React.useEffect(() => {
     if (!open) {
       setConfirmationText('');
+      setPassword('');
+      setArchive(false);
     }
   }, [open]);
 
@@ -90,27 +105,47 @@ function DeleteSchoolDialog({ school, onDelete }: { school: typeof initialSchool
         <AlertDialogHeader>
           <AlertDialogTitle>Êtes-vous absolument sûr ?</AlertDialogTitle>
           <AlertDialogDescription>
-            Cette action est irréversible. Elle supprimera définitivement l'établissement et toutes les données associées.
-            <br />
-            Pour confirmer, veuillez taper <strong className="text-destructive">{school.name}</strong> dans le champ ci-dessous.
+            Cette action est irréversible et supprimera l'établissement et toutes les données associées.
           </AlertDialogDescription>
         </AlertDialogHeader>
-        <div className="space-y-2 py-2">
-            <Label htmlFor="confirmation">Nom de l'établissement</Label>
-            <Input 
-                id="confirmation"
-                value={confirmationText}
-                onChange={(e) => setConfirmationText(e.target.value)}
-                placeholder="Tapez le nom de l'établissement ici"
-                autoComplete="off"
-            />
+        <div className="space-y-4 py-2">
+            <div className="flex items-center space-x-2 p-3 bg-yellow-50 border-l-4 border-yellow-400 text-yellow-800 rounded-md">
+                <Archive className="h-5 w-5" />
+                <div className="flex-1">
+                    <Label htmlFor="archive-checkbox" className="font-semibold cursor-pointer">Sauvegarder sur Google Drive</Label>
+                    <p className="text-xs">Nous vous recommandons d'archiver les données avant la suppression.</p>
+                </div>
+                <Checkbox id="archive-checkbox" checked={archive} onCheckedChange={(checked) => setArchive(!!checked)} />
+            </div>
+
+            <div className="space-y-2">
+                <Label htmlFor="confirmation">Pour confirmer, tapez <strong className="text-primary">{school.name}</strong> ci-dessous.</Label>
+                <Input 
+                    id="confirmation"
+                    value={confirmationText}
+                    onChange={(e) => setConfirmationText(e.target.value)}
+                    placeholder="Nom de l'établissement"
+                    autoComplete="off"
+                />
+            </div>
+             <div className="space-y-2">
+                <Label htmlFor="password">Entrez votre mot de passe pour continuer</Label>
+                <Input 
+                    id="password"
+                    type="password"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    placeholder="Votre mot de passe"
+                    autoComplete="off"
+                />
+            </div>
         </div>
         <AlertDialogFooter>
-          <AlertDialogCancel onClick={() => setConfirmationText('')}>Annuler</AlertDialogCancel>
+          <AlertDialogCancel>Annuler</AlertDialogCancel>
           <AlertDialogAction
             onClick={handleDelete}
-            disabled={!isConfirmationMatching}
-            className={buttonVariants({ variant: "destructive" })}
+            disabled={!isConfirmationMatching || !isPasswordEntered}
+            className={cn(buttonVariants({ variant: "destructive" }))}
           >
             Je comprends, supprimer cet établissement
           </AlertDialogAction>
@@ -126,10 +161,11 @@ export default function SchoolsPage() {
   const [schools, setSchools] = React.useState(initialSchools)
 
   const handleDelete = (schoolId: string) => {
-    setSchools(schools.filter(school => school.id !== schoolId))
+    const school = schools.find(s => s.id === schoolId);
+    setSchools(schools.filter(s => s.id !== schoolId))
     toast({
-      title: "Succès",
-      description: "L'établissement a été supprimé.",
+      title: "Établissement supprimé",
+      description: `L'établissement ${school?.name} a été supprimé avec succès.`,
       variant: "destructive"
     })
   }
@@ -187,3 +223,5 @@ export default function SchoolsPage() {
     </>
   )
 }
+
+    
