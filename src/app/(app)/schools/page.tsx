@@ -6,7 +6,7 @@ import PageHeader from '@/components/page-header'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from '@/components/ui/card'
 import { Separator } from '@/components/ui/separator'
-import { PlusCircle, Edit, Trash2, Building, MapPin, Archive } from 'lucide-react'
+import { PlusCircle, Edit, Trash2, Building, MapPin, Archive, CheckCircle } from 'lucide-react'
 import Image from 'next/image'
 import Link from 'next/link'
 import {
@@ -25,6 +25,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { cn } from '@/lib/utils'
 import { Checkbox } from '@/components/ui/checkbox'
+import { Badge } from '@/components/ui/badge'
 
 const initialSchools = [
   {
@@ -159,6 +160,7 @@ function DeleteSchoolDialog({ school, onDelete }: { school: typeof initialSchool
 export default function SchoolsPage() {
   const { toast } = useToast()
   const [schools, setSchools] = React.useState(initialSchools)
+  const [activeSchoolId, setActiveSchoolId] = React.useState<string | null>(initialSchools[0].id);
 
   const handleDelete = (schoolId: string) => {
     const school = schools.find(s => s.id === schoolId);
@@ -167,6 +169,19 @@ export default function SchoolsPage() {
       title: "Établissement supprimé",
       description: `L'établissement ${school?.name} a été supprimé avec succès.`,
       variant: "destructive"
+    })
+    // Si l'école active est supprimée, désactivez-la.
+    if (activeSchoolId === schoolId) {
+        setActiveSchoolId(null);
+    }
+  }
+
+  const handleSelectActive = (schoolId: string) => {
+    setActiveSchoolId(schoolId);
+    const school = schools.find(s => s.id === schoolId);
+    toast({
+        title: "Établissement actif modifié",
+        description: `${school?.name} est maintenant l'établissement actif.`,
     })
   }
 
@@ -182,43 +197,61 @@ export default function SchoolsPage() {
       </PageHeader>
 
       <div className="grid gap-6 md:grid-cols-1 lg:grid-cols-2 xl:grid-cols-3">
-        {schools.map((school) => (
-          <Card key={school.name} className="flex flex-col overflow-hidden shadow-lg hover:scale-[1.02] transition-transform duration-300">
-            <div className="relative h-48 w-full">
-              <Image src={school.image} alt={`Photo de ${school.name}`} layout="fill" objectFit="cover" data-ai-hint={school.hint} />
-            </div>
-            <CardHeader>
-              <CardTitle className="font-headline text-2xl text-primary">{school.name}</CardTitle>
-              <CardDescription className="flex items-center gap-2 pt-1">
-                <Building className="h-4 w-4"/>{school.type}
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="flex-grow">
-              <div className="flex items-center text-sm text-muted-foreground mb-4 gap-2">
-                <MapPin className="h-4 w-4" /> 
-                {school.address}
-              </div>
-              <Separator />
-              <div className="flex justify-around pt-4">
-                <div className="text-center">
-                  <p className="font-bold font-headline text-2xl text-primary">{school.students}</p>
-                  <p className="text-xs text-muted-foreground">ÉLÈVES</p>
+        {schools.map((school) => {
+          const isActive = school.id === activeSchoolId;
+          return (
+            <Card key={school.name} className={cn(
+                "flex flex-col overflow-hidden shadow-lg hover:scale-[1.02] transition-transform duration-300",
+                isActive && "border-2 border-primary ring-2 ring-primary/30"
+            )}>
+                <div className="relative h-48 w-full">
+                <Image src={school.image} alt={`Photo de ${school.name}`} layout="fill" objectFit="cover" data-ai-hint={school.hint} />
+                {isActive && (
+                    <Badge className="absolute top-2 right-2 bg-primary text-primary-foreground">
+                        <CheckCircle className="mr-2 h-4 w-4" />
+                        Actif
+                    </Badge>
+                )}
                 </div>
-                <div className="text-center">
-                  <p className="font-bold font-headline text-2xl text-primary">{school.classes}</p>
-                  <p className="text-xs text-muted-foreground">CLASSES</p>
+                <CardHeader>
+                <CardTitle className="font-headline text-2xl text-primary">{school.name}</CardTitle>
+                <CardDescription className="flex items-center gap-2 pt-1">
+                    <Building className="h-4 w-4"/>{school.type}
+                </CardDescription>
+                </CardHeader>
+                <CardContent className="flex-grow">
+                <div className="flex items-center text-sm text-muted-foreground mb-4 gap-2">
+                    <MapPin className="h-4 w-4" /> 
+                    {school.address}
                 </div>
-              </div>
-            </CardContent>
-            <CardFooter className="bg-muted/50 p-3 flex justify-end gap-2">
-              <Button variant="ghost" size="sm" disabled>
-                <Edit className="h-4 w-4 mr-1" />
-                Modifier
-              </Button>
-              <DeleteSchoolDialog school={school} onDelete={handleDelete} />
-            </CardFooter>
-          </Card>
-        ))}
+                <Separator />
+                <div className="flex justify-around pt-4">
+                    <div className="text-center">
+                    <p className="font-bold font-headline text-2xl text-primary">{school.students}</p>
+                    <p className="text-xs text-muted-foreground">ÉLÈVES</p>
+                    </div>
+                    <div className="text-center">
+                    <p className="font-bold font-headline text-2xl text-primary">{school.classes}</p>
+                    <p className="text-xs text-muted-foreground">CLASSES</p>
+                    </div>
+                </div>
+                </CardContent>
+                <CardFooter className="bg-muted/50 p-2 flex justify-between items-center">
+                    <Button onClick={() => handleSelectActive(school.id)} disabled={isActive} variant="secondary">
+                        <CheckCircle className="h-4 w-4 mr-2" />
+                        {isActive ? 'Actif' : 'Sélectionner'}
+                    </Button>
+                    <div className="flex gap-1">
+                        <Button variant="ghost" size="sm" disabled>
+                            <Edit className="h-4 w-4 mr-1" />
+                            Modifier
+                        </Button>
+                        <DeleteSchoolDialog school={school} onDelete={handleDelete} />
+                    </div>
+                </CardFooter>
+            </Card>
+          )
+        })}
       </div>
     </>
   )

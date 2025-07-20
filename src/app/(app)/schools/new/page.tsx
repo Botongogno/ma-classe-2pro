@@ -6,6 +6,7 @@ import { useForm } from "react-hook-form"
 import * as z from "zod"
 import Link from 'next/link'
 import React from 'react'
+import { useRouter } from 'next/navigation'
 
 import PageHeader from '@/components/page-header'
 import { Button } from "@/components/ui/button"
@@ -24,6 +25,14 @@ import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Checkbox } from "@/components/ui/checkbox"
 import { regions } from "@/lib/cameroon-data"
+
+// Simuler une base de données d'établissements existants
+// Dans une vraie application, cela viendrait d'une API ou d'une base de données.
+const existingSchools = [
+  { name: 'Lycée Bilingue de Yaoundé', orders: ['esg', 'estp'] },
+  { name: 'Collège Vogt', orders: ['esg'] },
+  { name: 'Lycée Leclerc', orders: ['esg'] },
+];
 
 const formSchema = z.object({
   name: z.string().min(3, { message: "Le nom doit contenir au moins 3 caractères." }),
@@ -70,6 +79,7 @@ const teachingOrders = [
 
 export default function NewSchoolPage() {
   const { toast } = useToast()
+  const router = useRouter()
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
     defaultValues: {
@@ -96,11 +106,30 @@ export default function NewSchoolPage() {
 
 
   function onSubmit(values: z.infer<typeof formSchema>) {
+    // Logique de gestion des doublons
+    const isDuplicate = existingSchools.some(school => {
+        const nameMatch = school.name.toLowerCase() === values.name.toLowerCase();
+        // Vérifie si au moins un ordre d'enseignement est commun
+        const orderMatch = school.orders.some(order => values.orders.includes(order));
+        return nameMatch && orderMatch;
+    });
+
+    if (isDuplicate) {
+        toast({
+            variant: "destructive",
+            title: "Établissement déjà existant",
+            description: "Un établissement avec ce nom et cet ordre d'enseignement existe déjà.",
+        });
+        return; // Arrête la soumission
+    }
+
     console.log(values)
     toast({
       title: "Établissement ajouté !",
       description: `L'établissement ${values.name} a été créé avec succès.`,
     })
+    // Pour la démo, on ne fait que naviguer. Idéalement, on ajouterait l'école à la liste.
+    router.push('/schools');
   }
 
   return (
