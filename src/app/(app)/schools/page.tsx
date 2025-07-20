@@ -21,6 +21,8 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog"
 import { useToast } from "@/hooks/use-toast"
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
 
 const initialSchools = [
   {
@@ -54,6 +56,70 @@ const initialSchools = [
     hint: 'modern building'
   }
 ]
+
+function DeleteSchoolDialog({ school, onDelete }: { school: typeof initialSchools[0], onDelete: (id: string) => void }) {
+  const [open, setOpen] = React.useState(false);
+  const [confirmationText, setConfirmationText] = React.useState('');
+
+  const isConfirmationMatching = confirmationText === school.name;
+
+  const handleDelete = () => {
+    if (isConfirmationMatching) {
+      onDelete(school.id);
+      setOpen(false); // Close dialog on successful deletion
+      setConfirmationText(''); // Reset for next time
+    }
+  }
+  
+  // Reset state when dialog is closed
+  React.useEffect(() => {
+    if (!open) {
+      setConfirmationText('');
+    }
+  }, [open]);
+
+  return (
+    <AlertDialog open={open} onOpenChange={setOpen}>
+      <AlertDialogTrigger asChild>
+        <Button variant="ghost" size="sm" className="text-destructive hover:text-destructive hover:bg-destructive/10">
+          <Trash2 className="h-4 w-4 mr-1" />
+          Supprimer
+        </Button>
+      </AlertDialogTrigger>
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>Êtes-vous absolument sûr ?</AlertDialogTitle>
+          <AlertDialogDescription>
+            Cette action est irréversible. Elle supprimera définitivement l'établissement et toutes les données associées.
+            <br />
+            Pour confirmer, veuillez taper <strong className="text-destructive">{school.name}</strong> dans le champ ci-dessous.
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        <div className="space-y-2 py-2">
+            <Label htmlFor="confirmation">Nom de l'établissement</Label>
+            <Input 
+                id="confirmation"
+                value={confirmationText}
+                onChange={(e) => setConfirmationText(e.target.value)}
+                placeholder="Tapez le nom de l'établissement ici"
+                autoComplete="off"
+            />
+        </div>
+        <AlertDialogFooter>
+          <AlertDialogCancel onClick={() => setConfirmationText('')}>Annuler</AlertDialogCancel>
+          <AlertDialogAction
+            onClick={handleDelete}
+            disabled={!isConfirmationMatching}
+            className={buttonVariants({ variant: "destructive" })}
+          >
+            Je comprends, supprimer cet établissement
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+  );
+}
+
 
 export default function SchoolsPage() {
   const { toast } = useToast()
@@ -113,27 +179,7 @@ export default function SchoolsPage() {
                 <Edit className="h-4 w-4 mr-1" />
                 Modifier
               </Button>
-              <AlertDialog>
-                <AlertDialogTrigger asChild>
-                   <Button variant="ghost" size="sm" className="text-destructive hover:text-destructive hover:bg-destructive/10">
-                    <Trash2 className="h-4 w-4 mr-1" />
-                    Supprimer
-                  </Button>
-                </AlertDialogTrigger>
-                <AlertDialogContent>
-                  <AlertDialogHeader>
-                    <AlertDialogTitle>Êtes-vous absolument sûr ?</AlertDialogTitle>
-                    <AlertDialogDescription>
-                      Cette action est irréversible. Elle supprimera définitivement l'établissement
-                      <span className="font-bold"> {school.name}</span> et toutes les données associées (classes, élèves, notes...).
-                    </AlertDialogDescription>
-                  </AlertDialogHeader>
-                  <AlertDialogFooter>
-                    <AlertDialogCancel>Annuler</AlertDialogCancel>
-                    <AlertDialogAction onClick={() => handleDelete(school.id)}>Continuer</AlertDialogAction>
-                  </AlertDialogFooter>
-                </AlertDialogContent>
-              </AlertDialog>
+              <DeleteSchoolDialog school={school} onDelete={handleDelete} />
             </CardFooter>
           </Card>
         ))}
