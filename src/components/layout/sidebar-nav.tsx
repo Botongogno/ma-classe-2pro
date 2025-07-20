@@ -23,6 +23,7 @@ import {
   SidebarMenuButton,
   SidebarContent,
   SidebarFooter,
+  useSidebar,
 } from '@/components/ui/sidebar'
 import { Separator } from '@/components/ui/separator'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
@@ -42,6 +43,7 @@ const navItems = [
 
 export function SidebarNav() {
   const pathname = usePathname()
+  const { state } = useSidebar()
 
   return (
     <>
@@ -68,7 +70,7 @@ export function SidebarNav() {
               >
                 <Link href={item.href}>
                   <item.icon className="h-5 w-5" />
-                  <span>{item.label}</span>
+ <span>{item.label}</span>
                 </Link>
               </SidebarMenuButton>
             </SidebarMenuItem>
