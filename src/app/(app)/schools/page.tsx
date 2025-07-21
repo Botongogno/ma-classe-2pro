@@ -20,72 +20,29 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog"
-import { useToast } from "@/hooks/use-toast"
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { cn } from '@/lib/utils'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Badge } from '@/components/ui/badge'
+import { useAppContext, School } from '@/context/AppContext'
 
-const initialSchools = [
-  {
-    id: 'lycee-bilingue-yaounde',
-    name: 'Lycée Bilingue de Yaoundé',
-    type: 'Lycée public',
-    address: 'BP 10, Yaoundé, Cameroun',
-    students: 2500,
-    classes: 60,
-    image: 'https://placehold.co/600x400',
-    hint: 'school campus'
-  },
-  {
-    id: 'college-vogt',
-    name: 'Collège Vogt',
-    type: 'Collège privé catholique',
-    address: 'BP 765, Yaoundé, Cameroun',
-    students: 1800,
-    classes: 50,
-    image: 'https://placehold.co/600x400',
-    hint: 'classic building'
-  },
-  {
-    id: 'lycee-leclerc',
-    name: 'Lycée Leclerc',
-    type: 'Lycée public',
-    address: 'BP 101, Yaoundé, Cameroun',
-    students: 3000,
-    classes: 70,
-    image: 'https://placehold.co/600x400',
-    hint: 'modern building'
-  }
-]
-
-function DeleteSchoolDialog({ school, onDelete }: { school: typeof initialSchools[0], onDelete: (id: string) => void }) {
+function DeleteSchoolDialog({ school, onDelete }: { school: School, onDelete: (id: string) => void }) {
   const [open, setOpen] = React.useState(false);
   const [confirmationText, setConfirmationText] = React.useState('');
   const [password, setPassword] = React.useState('');
   const [archive, setArchive] = React.useState(false);
-  const { toast } = useToast()
-
 
   const isConfirmationMatching = confirmationText === school.name;
   const isPasswordEntered = password.length > 0;
 
   const handleDelete = () => {
     if (isConfirmationMatching && isPasswordEntered) {
-      if(archive) {
-        // TODO: Implement Google Drive archiving logic here
-        toast({
-          title: "Archivage en cours...",
-          description: `Les données de ${school.name} sont en cours d'archivage avant suppression.`,
-        });
-      }
       onDelete(school.id);
       setOpen(false); 
     }
   }
   
-  // Reset state when dialog is closed
   React.useEffect(() => {
     if (!open) {
       setConfirmationText('');
@@ -158,32 +115,7 @@ function DeleteSchoolDialog({ school, onDelete }: { school: typeof initialSchool
 
 
 export default function SchoolsPage() {
-  const { toast } = useToast()
-  const [schools, setSchools] = React.useState(initialSchools)
-  const [activeSchoolId, setActiveSchoolId] = React.useState<string | null>(initialSchools[0].id);
-
-  const handleDelete = (schoolId: string) => {
-    const school = schools.find(s => s.id === schoolId);
-    setSchools(schools.filter(s => s.id !== schoolId))
-    toast({
-      title: "Établissement supprimé",
-      description: `L'établissement ${school?.name} a été supprimé avec succès.`,
-      variant: "destructive"
-    })
-    // Si l'école active est supprimée, désactivez-la.
-    if (activeSchoolId === schoolId) {
-        setActiveSchoolId(null);
-    }
-  }
-
-  const handleSelectActive = (schoolId: string) => {
-    setActiveSchoolId(schoolId);
-    const school = schools.find(s => s.id === schoolId);
-    toast({
-        title: "Établissement actif modifié",
-        description: `${school?.name} est maintenant l'établissement actif.`,
-    })
-  }
+  const { schools, activeSchoolId, setActiveSchoolId, deleteSchool } = useAppContext();
 
   return (
     <>
@@ -200,7 +132,7 @@ export default function SchoolsPage() {
         {schools.map((school) => {
           const isActive = school.id === activeSchoolId;
           return (
-            <Card key={school.name} className={cn(
+            <Card key={school.id} className={cn(
                 "flex flex-col overflow-hidden shadow-lg hover:scale-[1.02] transition-transform duration-300",
                 isActive && "border-2 border-primary ring-2 ring-primary/30"
             )}>
@@ -237,7 +169,7 @@ export default function SchoolsPage() {
                 </div>
                 </CardContent>
                 <CardFooter className="bg-muted/50 p-2 flex justify-between items-center">
-                    <Button onClick={() => handleSelectActive(school.id)} disabled={isActive} variant="secondary">
+                    <Button onClick={() => setActiveSchoolId(school.id)} disabled={isActive} variant="secondary">
                         <CheckCircle className="h-4 w-4 mr-2" />
                         {isActive ? 'Actif' : 'Sélectionner'}
                     </Button>
@@ -246,7 +178,7 @@ export default function SchoolsPage() {
                             <Edit className="h-4 w-4 mr-1" />
                             Modifier
                         </Button>
-                        <DeleteSchoolDialog school={school} onDelete={handleDelete} />
+                        <DeleteSchoolDialog school={school} onDelete={deleteSchool} />
                     </div>
                 </CardFooter>
             </Card>
@@ -256,5 +188,3 @@ export default function SchoolsPage() {
     </>
   )
 }
-
-    

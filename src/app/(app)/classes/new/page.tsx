@@ -1,3 +1,4 @@
+
 'use client'
 
 import { zodResolver } from "@hookform/resolvers/zod"
@@ -27,6 +28,7 @@ import { useToast } from "@/hooks/use-toast"
 import { Separator } from "@/components/ui/separator"
 import { Input } from "@/components/ui/input"
 import React from "react"
+import { useAppContext } from "@/context/AppContext"
 
 // Schémas pour la logique conditionnelle
 const esgSchema = z.object({
@@ -53,14 +55,6 @@ const formSchema = z.discriminatedUnion("order", [
   school: z.string({ required_error: "Veuillez sélectionner un établissement." }),
   section_libre: z.string().optional(),
 }));
-
-
-// Données pour les listes déroulantes
-const establishments = [
-  { value: 'lycee-bilingue-de-mfou', label: 'Lycée Bilingue de Mfou', orders: ['esg', 'estp'] },
-  { value: 'lycee-de-mballa-2', label: 'Lycée de Mballa 2', orders: ['esg'] },
-  { value: 'cetic-de-ngoas', label: 'CETIC de Ngoas', orders: ['estp'] },
-];
 
 const levelsByCycle = {
   '1er-cycle-esg': ['6ème', '5ème', '4ème', '3ème'],
@@ -100,10 +94,12 @@ const sectionsForInd = [
 
 export default function NewClassPage() {
   const { toast } = useToast()
+  const { schools, activeSchoolId, getSchoolById } = useAppContext();
+  
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
     defaultValues: {
-      school: 'lycee-bilingue-de-mfou',
+      school: activeSchoolId || schools[0]?.id,
       order: 'esg',
     },
   })
@@ -115,7 +111,6 @@ export default function NewClassPage() {
   const watchSeriesEsg = form.watch('series');
   const watchCategoryEstp = form.watch('category');
 
-
   React.useEffect(() => {
     form.reset({
       school: form.getValues('school'),
@@ -123,7 +118,7 @@ export default function NewClassPage() {
     });
   }, [watchOrder, form]);
 
-  const selectedEstablishment = establishments.find(e => e.value === watchSchool);
+  const selectedEstablishment = getSchoolById(watchSchool);
 
   function onSubmit(values: z.infer<typeof formSchema>) {
     console.log(values);
@@ -131,9 +126,10 @@ export default function NewClassPage() {
     if ('series' in values && values.series) className += ` ${values.series}`;
     if ('subSpecialty' in values && values.subSpecialty) className += ` ${values.subSpecialty}`;
     
+    // TODO: Connect this to AppContext to actually create a class
     toast({
       title: "Classe créée avec succès !",
-      description: `La classe ${className} a été ajoutée à ${selectedEstablishment?.label}.`,
+      description: `La classe ${className} a été ajoutée à ${selectedEstablishment?.name}.`,
     })
   }
 
@@ -161,7 +157,7 @@ export default function NewClassPage() {
                         </SelectTrigger>
                       </FormControl>
                       <SelectContent>
-                        {establishments.map(e => <SelectItem key={e.value} value={e.value}>{e.label}</SelectItem>)}
+                        {schools.map(e => <SelectItem key={e.id} value={e.id}>{e.name}</SelectItem>)}
                       </SelectContent>
                     </Select>
                     <FormMessage />
