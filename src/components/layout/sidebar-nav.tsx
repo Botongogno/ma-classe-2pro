@@ -53,8 +53,8 @@ export function SidebarNav() {
             <GraduationCap className="text-primary-foreground h-6 w-6" />
           </div>
           <div>
-            <span className="font-bold text-lg font-headline text-primary">ClassManager</span>
-            <p className="text-xs text-muted-foreground">APC-ESV</p>
+            <span className="font-bold text-lg font-headline text-primary">MaClasse 2Pro</span>
+            <p className="text-xs text-muted-foreground">Département de Français</p>
           </div>
         </div>
       </SidebarHeader>
