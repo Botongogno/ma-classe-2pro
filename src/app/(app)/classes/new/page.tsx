@@ -117,6 +117,12 @@ export default function NewClassPage() {
       order: form.getValues('order'),
     });
   }, [watchOrder, form]);
+  
+  React.useEffect(() => {
+    if (activeSchoolId) {
+        form.setValue('school', activeSchoolId);
+    }
+  }, [activeSchoolId, form]);
 
   const selectedEstablishment = getSchoolById(watchSchool);
 
@@ -150,7 +156,7 @@ export default function NewClassPage() {
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel>Établissement</FormLabel>
-                    <Select onValueChange={field.onChange} defaultValue={field.value}>
+                    <Select onValueChange={field.onChange} defaultValue={field.value} value={field.value}>
                       <FormControl>
                         <SelectTrigger>
                           <SelectValue placeholder="Sélectionnez un établissement" />

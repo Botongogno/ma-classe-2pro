@@ -6,7 +6,7 @@ import PageHeader from '@/components/page-header'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Table, TableHeader, TableRow, TableHead, TableBody, TableCell } from '@/components/ui/table'
-import { PlusCircle, MoreHorizontal, Edit, Trash2, BookCopy, Users } from 'lucide-react'
+import { PlusCircle, MoreHorizontal, Edit, Trash2, BookCopy, Users, Info } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import {
   DropdownMenu,
@@ -19,19 +19,18 @@ import React from 'react'
 
 
 export default function ClassesPage() {
-  const { schools, classes } = useAppContext();
+  const { classes, getSchoolById, activeSchoolId } = useAppContext();
 
-  const schoolsWithClasses = React.useMemo(() => {
-    return schools.map(school => ({
-      ...school,
-      classes: classes.filter(c => c.schoolId === school.id)
-    })).filter(school => school.classes.length > 0);
-  }, [schools, classes]);
+  const activeSchool = getSchoolById(activeSchoolId);
+  const filteredClasses = activeSchoolId ? classes.filter(c => c.schoolId === activeSchoolId) : [];
+
+  const pageTitle = activeSchool ? `Classes de ${activeSchool.name}` : "Gestion des classes";
+  const pageSubtitle = activeSchool ? "Gérez les classes de votre établissement actif." : "Veuillez sélectionner un établissement actif pour voir ses classes.";
 
   return (
     <>
-      <PageHeader title="Gestion des classes">
-        <Button asChild>
+      <PageHeader title={pageTitle} subtitle={pageSubtitle}>
+        <Button asChild disabled={!activeSchool}>
           <Link href="/classes/new">
             <PlusCircle />
             Créer une classe
@@ -39,11 +38,8 @@ export default function ClassesPage() {
         </Button>
       </PageHeader>
       
-      {schoolsWithClasses.map(school => (
-        <Card key={school.id} className="shadow-lg mt-8 first:mt-0">
-          <CardHeader>
-              <CardTitle className="font-headline text-lg flex items-center gap-2"><BookCopy className="w-5 h-5 text-primary" /> {school.name}</CardTitle>
-          </CardHeader>
+      {activeSchool && filteredClasses.length > 0 && (
+        <Card className="shadow-lg mt-8">
           <CardContent className="p-0">
             <Table>
               <TableHeader>
@@ -56,7 +52,7 @@ export default function ClassesPage() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {school.classes.map((c) => (
+                {filteredClasses.map((c) => (
                   <TableRow key={c.id}>
                     <TableCell className="font-medium">{c.name}</TableCell>
                     <TableCell>{c.cycle}</TableCell>
@@ -93,19 +89,35 @@ export default function ClassesPage() {
             </Table>
           </CardContent>
         </Card>
-      ))}
+      )}
 
-      {schoolsWithClasses.length === 0 && (
+      {activeSchool && filteredClasses.length === 0 && (
         <Card className="shadow-lg mt-8 text-center">
             <CardHeader>
                 <CardTitle>Aucune classe à afficher</CardTitle>
             </CardHeader>
             <CardContent>
-                <p>Commencez par créer une classe.</p>
+                <p>Commencez par créer une classe pour l'établissement {activeSchool.name}.</p>
                 <Button asChild className="mt-4">
                     <Link href="/classes/new">
                         <PlusCircle />
                         Créer une classe
+                    </Link>
+                </Button>
+            </CardContent>
+        </Card>
+      )}
+
+      {!activeSchool && (
+         <Card className="shadow-lg mt-8 text-center">
+            <CardHeader>
+                <CardTitle className="flex items-center justify-center gap-2"><Info className="w-6 h-6 text-primary"/> Aucun établissement actif</CardTitle>
+            </CardHeader>
+            <CardContent>
+                <p>Veuillez vous rendre sur la page des établissements et en sélectionner un pour continuer.</p>
+                <Button asChild className="mt-4">
+                    <Link href="/schools">
+                        Sélectionner un établissement
                     </Link>
                 </Button>
             </CardContent>
