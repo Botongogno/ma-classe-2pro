@@ -1,7 +1,7 @@
 
 'use client'
 
-import React, { createContext, useContext, useState, ReactNode } from 'react';
+import React, { createContext, useContext, useState, ReactNode, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useToast } from "@/hooks/use-toast"
 
@@ -37,7 +37,7 @@ interface AppState {
   getSchoolById: (schoolId: string | null) => School | undefined;
 }
 
-// --- INITIAL DATA ---
+// --- INITIAL DATA (used if localStorage is empty) ---
 const initialSchools: School[] = [
   {
     id: 'lycee-bilingue-de-yaounde',
@@ -120,12 +120,56 @@ const initialClasses: Class[] = [
 // --- CONTEXT ---
 const AppContext = createContext<AppState | undefined>(undefined);
 
+// Helper function to get item from localStorage
+const getInitialState = <T,>(key: string, initialValue: T): T => {
+    if (typeof window === 'undefined') {
+        return initialValue;
+    }
+    try {
+        const item = window.localStorage.getItem(key);
+        return item ? JSON.parse(item) : initialValue;
+    } catch (error) {
+        console.warn(`Error reading localStorage key “${key}”:`, error);
+        return initialValue;
+    }
+};
+
 export function AppProvider({ children }: { children: ReactNode }) {
-  const [schools, setSchools] = useState<School[]>(initialSchools);
-  const [classes, setClasses] = useState<Class[]>(initialClasses);
-  const [activeSchoolId, setActiveSchoolId] = useState<string | null>(initialSchools[0]?.id || null);
+  const [schools, setSchools] = useState<School[]>(() => getInitialState('ma-classe-schools', initialSchools));
+  const [classes, setClasses] = useState<Class[]>(() => getInitialState('ma-classe-classes', initialClasses));
+  const [activeSchoolId, setActiveSchoolId] = useState<string | null>(() => getInitialState('ma-classe-activeSchoolId', initialSchools[0]?.id || null));
   const router = useRouter();
   const { toast } = useToast();
+  
+  // --- EFFECTS to sync state with localStorage ---
+  useEffect(() => {
+    try {
+      window.localStorage.setItem('ma-classe-schools', JSON.stringify(schools));
+    } catch (error) {
+        console.warn(`Error setting localStorage key “ma-classe-schools”:`, error);
+    }
+  }, [schools]);
+
+  useEffect(() => {
+    try {
+        window.localStorage.setItem('ma-classe-classes', JSON.stringify(classes));
+    } catch (error) {
+        console.warn(`Error setting localStorage key “ma-classe-classes”:`, error);
+    }
+  }, [classes]);
+
+  useEffect(() => {
+    try {
+        if (activeSchoolId) {
+            window.localStorage.setItem('ma-classe-activeSchoolId', JSON.stringify(activeSchoolId));
+        } else {
+            window.localStorage.removeItem('ma-classe-activeSchoolId');
+        }
+    } catch (error) {
+        console.warn(`Error setting localStorage key “ma-classe-activeSchoolId”:`, error);
+    }
+  }, [activeSchoolId]);
+
 
   const addSchool = (schoolData: Omit<School, 'id' | 'students' | 'classes' | 'image' | 'hint' | 'address'>) => {
     const newSchool: School = {
@@ -135,10 +179,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
       classes: 0,
       image: 'https://placehold.co/600x400',
       hint: 'new school',
-      address: 'Adresse à définir', // Vous pouvez l'améliorer plus tard
+      address: 'Adresse à définir',
     };
     setSchools(prev => [...prev, newSchool]);
-    setActiveSchoolId(newSchool.id); // Rend le nouvel établissement actif
+    setActiveSchoolId(newSchool.id);
     toast({
       title: "Établissement ajouté !",
       description: `L'établissement ${newSchool.name} a été créé et défini comme actif.`,
@@ -147,19 +191,21 @@ export function AppProvider({ children }: { children: ReactNode }) {
   };
 
   const deleteSchool = (schoolId: string) => {
-    const school = schools.find(s => s.id === schoolId);
+    const schoolToDelete = schools.find(s => s.id === schoolId);
+    if (!schoolToDelete) return;
+
     setSchools(prev => prev.filter(s => s.id !== schoolId));
-    // Optionnel: supprimer aussi les classes associées
     setClasses(prev => prev.filter(c => c.schoolId !== schoolId));
     
     toast({
       title: "Établissement supprimé",
-      description: `L'établissement ${school?.name} a été supprimé.`,
+      description: `L'établissement ${schoolToDelete.name} a été supprimé.`,
       variant: "destructive"
     });
 
     if (activeSchoolId === schoolId) {
-      setActiveSchoolId(schools.length > 1 ? schools.filter(s => s.id !== schoolId)[0].id : null);
+      const remainingSchools = schools.filter(s => s.id !== schoolId);
+      setActiveSchoolId(remainingSchools.length > 0 ? remainingSchools[0].id : null);
     }
   };
   
@@ -167,10 +213,12 @@ export function AppProvider({ children }: { children: ReactNode }) {
     setActiveSchoolId(schoolId);
     if(schoolId) {
       const school = schools.find(s => s.id === schoolId);
-      toast({
-          title: "Établissement actif modifié",
-          description: `${school?.name} est maintenant l'établissement actif.`,
-      })
+      if (school) {
+        toast({
+            title: "Établissement actif modifié",
+            description: `${school.name} est maintenant l'établissement actif.`,
+        })
+      }
     }
   }
 
