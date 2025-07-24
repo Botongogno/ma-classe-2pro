@@ -100,7 +100,7 @@ export default function NewClassPage() {
     resolver: zodResolver(formSchema),
     defaultValues: {
       school: activeSchoolId || schools[0]?.id,
-      order: 'esg',
+      order: getSchoolById(activeSchoolId || schools[0]?.id)?.orders[0] || 'esg',
     },
   })
 
@@ -121,8 +121,12 @@ export default function NewClassPage() {
   React.useEffect(() => {
     if (activeSchoolId) {
         form.setValue('school', activeSchoolId);
+        const activeSchool = getSchoolById(activeSchoolId);
+        if (activeSchool && activeSchool.orders.length > 0) {
+            form.setValue('order', activeSchool.orders[0]);
+        }
     }
-  }, [activeSchoolId, form]);
+  }, [activeSchoolId, form, getSchoolById]);
 
   const selectedEstablishment = getSchoolById(watchSchool);
 
@@ -176,7 +180,7 @@ export default function NewClassPage() {
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel>Ordre d'enseignement</FormLabel>
-                    <Select onValueChange={field.onChange} defaultValue={field.value}>
+                    <Select onValueChange={field.onChange} value={field.value}>
                       <FormControl>
                         <SelectTrigger disabled={!selectedEstablishment}>
                           <SelectValue placeholder="Sélectionnez un ordre" />
