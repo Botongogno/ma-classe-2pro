@@ -1,11 +1,12 @@
-import type {NextConfig} from 'next';
-const { withSerwist } = require("@serwist/next");
 
-const serwistConfig = withSerwist({
+import type {NextConfig} from 'next';
+// @ts-expect-error - no types for this module
+import withSerwistInit from "@serwist/next";
+
+const withSerwist = withSerwistInit({
   swSrc: "src/app/sw.ts",
   swDest: "public/sw.js",
 });
-
 
 const nextConfig: NextConfig = {
   typescript: {
@@ -26,4 +27,4 @@ const nextConfig: NextConfig = {
   },
 };
 
-export default serwistConfig(nextConfig);
+export default withSerwist(nextConfig);
