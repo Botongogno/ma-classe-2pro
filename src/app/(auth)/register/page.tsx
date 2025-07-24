@@ -6,7 +6,6 @@ import { useForm } from "react-hook-form"
 import * as z from "zod"
 import Link from "next/link"
 import React, { useState } from "react"
-import { useRouter } from "next/navigation"
 
 import { Button } from "@/components/ui/button"
 import {
@@ -53,7 +52,7 @@ const XIcon = (props: React.SVGProps<SVGSVGElement>) => (
 );
 
 export default function RegisterPage() {
-    const { register, loading } = useAuth();
+    const { register, loginWithProvider, loading } = useAuth();
     const [showPassword, setShowPassword] = useState(false);
 
     const form = useForm<z.infer<typeof formSchema>>({
@@ -151,9 +150,9 @@ export default function RegisterPage() {
                 </div>
 
                 <div className="grid grid-cols-3 gap-3">
-                    <Button variant="outline"><GoogleIcon className="mr-2 h-5 w-5" /> Google</Button>
-                    <Button variant="outline"><FacebookIcon className="mr-2 h-5 w-5" /> Facebook</Button>
-                    <Button variant="outline"><XIcon className="mr-2 h-5 w-5" /> X</Button>
+                    <Button variant="outline" onClick={() => loginWithProvider('google')} disabled={loading}><GoogleIcon className="mr-2 h-5 w-5" /> Google</Button>
+                    <Button variant="outline" onClick={() => loginWithProvider('facebook')} disabled={loading}><FacebookIcon className="mr-2 h-5 w-5" /> Facebook</Button>
+                    <Button variant="outline" onClick={() => loginWithProvider('x')} disabled={loading}><XIcon className="mr-2 h-5 w-5" /> X</Button>
                 </div>
 
                  <p className="mt-6 text-center text-sm text-muted-foreground">

@@ -10,11 +10,15 @@ import {
   createUserWithEmailAndPassword, 
   signInWithEmailAndPassword, 
   signOut,
-  updateProfile
+  updateProfile,
+  GoogleAuthProvider,
+  FacebookAuthProvider,
+  TwitterAuthProvider,
+  signInWithPopup,
+  AuthProvider as FirebaseAuthProvider
 } from "firebase/auth";
-import { app } from '@/lib/firebase'; // Assurez-vous que firebase est initialisé ici
+import { app } from '@/lib/firebase';
 import { useToast } from '@/hooks/use-toast';
-import { set } from 'react-hook-form';
 
 interface AuthState {
   user: User | null;
@@ -22,11 +26,16 @@ interface AuthState {
   login: (email: string, pass: string) => Promise<void>;
   register: (email: string, pass: string, name: string) => Promise<void>;
   logout: () => Promise<void>;
+  loginWithProvider: (providerName: 'google' | 'facebook' | 'x') => Promise<void>;
 }
 
 const AuthContext = createContext<AuthState | undefined>(undefined);
 
 const auth = getAuth(app);
+const googleProvider = new GoogleAuthProvider();
+const facebookProvider = new FacebookAuthProvider();
+const twitterProvider = new TwitterAuthProvider();
+
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
@@ -65,6 +74,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const userCredential = await createUserWithEmailAndPassword(auth, email, pass);
       if(userCredential.user) {
         await updateProfile(userCredential.user, { displayName: name });
+        // Manually update the user state as updateProfile doesn't trigger onAuthStateChanged
+        setUser({...userCredential.user, displayName: name});
       }
       router.push('/dashboard');
     } catch (error: any) {
@@ -72,6 +83,39 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         variant: "destructive",
         title: "Erreur d'inscription",
         description: error.message || "Une erreur est survenue.",
+      });
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const loginWithProvider = async (providerName: 'google' | 'facebook' | 'x') => {
+    setLoading(true);
+    let provider: FirebaseAuthProvider;
+    switch (providerName) {
+      case 'google':
+        provider = googleProvider;
+        break;
+      case 'facebook':
+        provider = facebookProvider;
+        break;
+      case 'x':
+        provider = twitterProvider;
+        break;
+      default:
+        toast({ variant: "destructive", title: "Fournisseur inconnu" });
+        setLoading(false);
+        return;
+    }
+    
+    try {
+      await signInWithPopup(auth, provider);
+      router.push('/dashboard');
+    } catch (error: any) {
+      toast({
+        variant: "destructive",
+        title: "Erreur de connexion",
+        description: error.message || `Une erreur est survenue avec ${providerName}.`,
       });
     } finally {
       setLoading(false);
@@ -115,11 +159,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     loading,
     login,
     register,
-    logout
+    logout,
+    loginWithProvider,
   };
 
-  // Ne pas rendre le contenu de l'application tant que le chargement n'est pas terminé
-  // et que la redirection n'a pas eu lieu si nécessaire.
   const isAuthPage = pathname === '/login' || pathname === '/register';
   if(loading || (!user && !isAuthPage) || (user && isAuthPage)) {
     return (
