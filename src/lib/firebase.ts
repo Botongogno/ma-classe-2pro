@@ -1,17 +1,14 @@
 
 import { initializeApp, getApps, getApp } from "firebase/app";
 
-// TODO: Add SDKs for Firebase products that you want to use
-// https://firebase.google.com/docs/web/setup#available-libraries
-
-// Your web app's Firebase configuration is now loaded from next.config.js
+// Your web app's Firebase configuration is now hardcoded here for simplicity
 const firebaseConfig = {
-  apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY,
-  authDomain: process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN,
-  projectId: process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID,
-  storageBucket: process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET,
-  messagingSenderId: process.env.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID,
-  appId: process.env.NEXT_PUBLIC_FIREBASE_APP_ID
+  apiKey: "AIzaSyA6UZoE5PzEECIi9RMzap7mKDQHbBMP6vM",
+  authDomain: "studio-2m91f.firebaseapp.com",
+  projectId: "studio-2m91f",
+  storageBucket: "studio-2m91f.firebasestorage.app",
+  messagingSenderId: "906335624864",
+  appId: "1:906335624864:web:788e80c54672843990f3c5"
 };
 
 // Initialize Firebase
