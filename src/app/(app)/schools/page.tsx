@@ -174,7 +174,7 @@ export default function SchoolsPage() {
                         {isActive ? 'Actif' : 'Sélectionner'}
                     </Button>
                     <div className="flex gap-1">
-                        <Button variant="ghost" size="sm" disabled>
+                        <Button variant="ghost" size="sm">
                             <Edit className="h-4 w-4 mr-1" />
                             Modifier
                         </Button>
