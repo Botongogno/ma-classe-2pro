@@ -102,6 +102,7 @@ export default function ClassForm() {
     resolver: zodResolver(formSchema),
     defaultValues: {
       order: activeSchool?.orders[0] || undefined,
+      section_libre: '',
     },
   })
 
@@ -114,6 +115,7 @@ export default function ClassForm() {
   React.useEffect(() => {
     form.reset({
       order: form.getValues('order'),
+      section_libre: '',
     });
   }, [watchOrder, form]);
 
