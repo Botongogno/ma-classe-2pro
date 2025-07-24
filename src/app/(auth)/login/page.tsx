@@ -6,6 +6,7 @@ import { useForm } from "react-hook-form"
 import * as z from "zod"
 import Link from "next/link"
 import React, { useState } from "react"
+import { useRouter } from "next/navigation"
 
 import { Button } from "@/components/ui/button"
 import {
@@ -18,7 +19,7 @@ import {
 } from "@/components/ui/form"
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
-import { useToast } from "@/hooks/use-toast"
+import { useAuth } from "@/context/AuthContext"
 import { GraduationCap, Eye, EyeOff } from "lucide-react";
 import { Separator } from "@/components/ui/separator";
 
@@ -51,7 +52,8 @@ const XIcon = (props: React.SVGProps<SVGSVGElement>) => (
 
 
 export default function LoginPage() {
-    const { toast } = useToast()
+    const { login, loading } = useAuth();
+    const router = useRouter();
     const [showPassword, setShowPassword] = useState(false);
 
     const form = useForm<z.infer<typeof formSchema>>({
@@ -62,13 +64,8 @@ export default function LoginPage() {
         },
     })
 
-    function onSubmit(values: z.infer<typeof formSchema>) {
-        console.log("Tentative de connexion avec:", values)
-        // TODO: Implémenter la logique de connexion Firebase
-        toast({
-            title: "Connexion en cours...",
-            description: "Cette fonctionnalité est en cours de développement.",
-        })
+    async function onSubmit(values: z.infer<typeof formSchema>) {
+        await login(values.email, values.password);
     }
 
     return (
@@ -124,7 +121,9 @@ export default function LoginPage() {
                                 </FormItem>
                             )}
                         />
-                        <Button type="submit" className="w-full" size="lg">Se connecter</Button>
+                        <Button type="submit" className="w-full" size="lg" disabled={loading}>
+                          {loading ? <div className="h-5 w-5 animate-spin rounded-full border-2 border-primary-foreground border-t-transparent" /> : 'Se connecter'}
+                        </Button>
                     </form>
                 </Form>
                  <div className="relative my-6">

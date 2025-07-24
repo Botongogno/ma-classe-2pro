@@ -6,6 +6,7 @@ import { useForm } from "react-hook-form"
 import * as z from "zod"
 import Link from "next/link"
 import React, { useState } from "react"
+import { useRouter } from "next/navigation"
 
 import { Button } from "@/components/ui/button"
 import {
@@ -18,7 +19,7 @@ import {
 } from "@/components/ui/form"
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
-import { useToast } from "@/hooks/use-toast"
+import { useAuth } from "@/context/AuthContext"
 import { GraduationCap, Eye, EyeOff } from "lucide-react";
 import { Separator } from "@/components/ui/separator"
 
@@ -52,7 +53,7 @@ const XIcon = (props: React.SVGProps<SVGSVGElement>) => (
 );
 
 export default function RegisterPage() {
-    const { toast } = useToast()
+    const { register, loading } = useAuth();
     const [showPassword, setShowPassword] = useState(false);
 
     const form = useForm<z.infer<typeof formSchema>>({
@@ -64,13 +65,8 @@ export default function RegisterPage() {
         },
     })
 
-    function onSubmit(values: z.infer<typeof formSchema>) {
-        console.log("Tentative d'inscription avec:", values)
-        // TODO: Implémenter la logique d'inscription Firebase
-        toast({
-            title: "Inscription en cours...",
-            description: "Cette fonctionnalité est en cours de développement.",
-        })
+    async function onSubmit(values: z.infer<typeof formSchema>) {
+        await register(values.email, values.password, values.fullName);
     }
 
     return (
@@ -139,7 +135,9 @@ export default function RegisterPage() {
                                 </FormItem>
                             )}
                         />
-                        <Button type="submit" className="w-full" size="lg">S'inscrire</Button>
+                        <Button type="submit" className="w-full" size="lg" disabled={loading}>
+                           {loading ? <div className="h-5 w-5 animate-spin rounded-full border-2 border-primary-foreground border-t-transparent" /> : "S'inscrire"}
+                        </Button>
                     </form>
                 </Form>
 

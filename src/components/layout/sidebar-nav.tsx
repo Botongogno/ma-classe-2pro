@@ -32,6 +32,7 @@ import { Separator } from '@/components/ui/separator'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { Button } from '../ui/button'
+import { useAuth } from '@/context/AuthContext'
 
 const navItems = [
   { href: '/dashboard', label: 'Tableau de Bord', icon: LayoutDashboard },
@@ -49,6 +50,7 @@ const navItems = [
 export function SidebarNav() {
   const pathname = usePathname()
   const { state } = useSidebar()
+  const { user, logout } = useAuth();
 
   return (
     <>
@@ -89,12 +91,12 @@ export function SidebarNav() {
                 <Button variant="ghost" className="w-full justify-start p-2 h-auto">
                     <div className="flex items-center gap-3">
                         <Avatar className="h-10 w-10">
-                        <AvatarImage src="https://placehold.co/40x40" alt="User avatar" data-ai-hint="person" />
-                        <AvatarFallback>JD</AvatarFallback>
+                        <AvatarImage src={`https://placehold.co/40x40?text=${user?.displayName?.charAt(0)}`} alt="User avatar" data-ai-hint="person" />
+                        <AvatarFallback>{user?.displayName?.charAt(0)}</AvatarFallback>
                         </Avatar>
                         <div className={`flex flex-col items-start ${state === 'collapsed' ? 'hidden' : ''}`}>
-                            <span className="font-semibold text-sm font-headline">Jean Dupont</span>
-                            <span className="text-xs text-muted-foreground">professeur@academie.fr</span>
+                            <span className="font-semibold text-sm font-headline">{user?.displayName}</span>
+                            <span className="text-xs text-muted-foreground">{user?.email}</span>
                         </div>
                     </div>
                 </Button>
@@ -106,9 +108,9 @@ export function SidebarNav() {
                     <User className="mr-2 h-4 w-4" />
                     <span>Profil</span>
                 </DropdownMenuItem>
-                 <DropdownMenuItem>
+                 <DropdownMenuItem onClick={logout}>
                     <LogOut className="mr-2 h-4 w-4" />
-                    <Link href="/login">Déconnexion</Link>
+                    <span>Déconnexion</span>
                 </DropdownMenuItem>
             </DropdownMenuContent>
         </DropdownMenu>

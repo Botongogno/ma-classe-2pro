@@ -1,17 +1,23 @@
 
 'use client'
 
-import React, { createContext, useContext, useState, ReactNode } from 'react';
-
-// This is a placeholder for Firebase User object
-type FirebaseUser = {
-    uid: string;
-    email: string | null;
-    displayName: string | null;
-}
+import React, { createContext, useContext, useState, ReactNode, useEffect } from 'react';
+import { useRouter, usePathname } from 'next/navigation';
+import { 
+  getAuth, 
+  onAuthStateChanged, 
+  User, 
+  createUserWithEmailAndPassword, 
+  signInWithEmailAndPassword, 
+  signOut,
+  updateProfile
+} from "firebase/auth";
+import { app } from '@/lib/firebase'; // Assurez-vous que firebase est initialisé ici
+import { useToast } from '@/hooks/use-toast';
+import { set } from 'react-hook-form';
 
 interface AuthState {
-  user: FirebaseUser | null;
+  user: User | null;
   loading: boolean;
   login: (email: string, pass: string) => Promise<void>;
   register: (email: string, pass: string, name: string) => Promise<void>;
@@ -20,48 +26,88 @@ interface AuthState {
 
 const AuthContext = createContext<AuthState | undefined>(undefined);
 
-// This is a mock implementation for now.
-// We will replace this with real Firebase logic.
-export function AuthProvider({ children }: { children: ReactNode }) {
-  const [user, setUser] = useState<FirebaseUser | null>(null);
-  const [loading, setLoading] = useState(true);
+const auth = getAuth(app);
 
-  // Mock functions
+export function AuthProvider({ children }: { children: ReactNode }) {
+  const [user, setUser] = useState<User | null>(null);
+  const [loading, setLoading] = useState(true);
+  const router = useRouter();
+  const pathname = usePathname();
+  const { toast } = useToast();
+
+  useEffect(() => {
+    const unsubscribe = onAuthStateChanged(auth, (user) => {
+      setUser(user);
+      setLoading(false);
+    });
+    return () => unsubscribe();
+  }, []);
+  
   const login = async (email: string, pass: string) => {
     setLoading(true);
-    console.log("Mock login with", email, pass);
-    await new Promise(res => setTimeout(res, 1000));
-    setUser({ uid: 'mock-uid', email, displayName: 'Mock User' });
-    setLoading(false);
+    try {
+      await signInWithEmailAndPassword(auth, email, pass);
+      router.push('/dashboard');
+    } catch (error: any) {
+       toast({
+        variant: "destructive",
+        title: "Erreur de connexion",
+        description: error.message || "Une erreur est survenue.",
+      });
+    } finally {
+      setLoading(false);
+    }
   };
 
   const register = async (email: string, pass: string, name: string) => {
     setLoading(true);
-    console.log("Mock register with", email, name);
-    await new Promise(res => setTimeout(res, 1000));
-    setUser({ uid: 'mock-uid', email, displayName: name });
-    setLoading(false);
+    try {
+      const userCredential = await createUserWithEmailAndPassword(auth, email, pass);
+      if(userCredential.user) {
+        await updateProfile(userCredential.user, { displayName: name });
+      }
+      router.push('/dashboard');
+    } catch (error: any) {
+      toast({
+        variant: "destructive",
+        title: "Erreur d'inscription",
+        description: error.message || "Une erreur est survenue.",
+      });
+    } finally {
+      setLoading(false);
+    }
   };
 
   const logout = async () => {
     setLoading(true);
-    console.log("Mock logout");
-    await new Promise(res => setTimeout(res, 500));
-    setUser(null);
-    setLoading(false);
+    try {
+      await signOut(auth);
+      router.push('/login');
+    } catch (error: any) {
+       toast({
+        variant: "destructive",
+        title: "Erreur de déconnexion",
+        description: error.message || "Une erreur est survenue.",
+      });
+    } finally {
+        setLoading(false);
+    }
   };
   
-  // Simulate initial auth state check
-  React.useEffect(() => {
-    const checkUser = async () => {
-      await new Promise(res => setTimeout(res, 500));
-      // In a real app, you would check for a Firebase session here.
-      // For now, we'll start as logged out.
-      setUser(null);
-      setLoading(false);
+  useEffect(() => {
+    if (loading) return;
+
+    const isAuthPage = pathname === '/login' || pathname === '/register';
+    
+    if (!user && !isAuthPage) {
+        router.push('/login');
     }
-    checkUser();
-  }, [])
+    
+    if (user && isAuthPage) {
+        router.push('/dashboard');
+    }
+
+  }, [user, loading, pathname, router]);
 
 
   const value = {
@@ -71,6 +117,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     register,
     logout
   };
+
+  // Ne pas rendre le contenu de l'application tant que le chargement n'est pas terminé
+  // et que la redirection n'a pas eu lieu si nécessaire.
+  const isAuthPage = pathname === '/login' || pathname === '/register';
+  if(loading || (!user && !isAuthPage) || (user && isAuthPage)) {
+    return (
+        <div className="flex h-screen w-full items-center justify-center">
+            <div className="h-10 w-10 animate-spin rounded-full border-4 border-primary border-t-transparent" />
+        </div>
+    )
+  }
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
