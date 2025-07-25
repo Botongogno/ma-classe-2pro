@@ -11,8 +11,6 @@ export interface School {
   name: string;
   type: string;
   address: string;
-  students: number;
-  classes: number;
   image: string;
   hint: string;
   orders: ('esg' | 'estp')[];
@@ -31,11 +29,13 @@ interface AppState {
   schools: School[];
   classes: Class[];
   activeSchoolId: string | null;
-  addSchool: (school: Omit<School, 'id' | 'students' | 'classes' | 'image' | 'hint' | 'address'>) => void;
+  addSchool: (school: Omit<School, 'id' | 'image' | 'hint' | 'address'>) => void;
   addClass: (classData: Omit<Class, 'id' | 'students'>) => void;
   deleteSchool: (schoolId: string) => void;
+  deleteClass: (classId: string) => void;
   setActiveSchoolId: (schoolId: string | null) => void;
   getSchoolById: (schoolId: string | null) => School | undefined;
+  getSchoolStats: (schoolId: string) => { students: number; classes: number };
 }
 
 // --- INITIAL DATA (used as a fallback) ---
@@ -45,8 +45,6 @@ const initialSchools: School[] = [
     name: 'Lycée Bilingue de Yaoundé',
     type: 'Lycée public',
     address: 'BP 10, Yaoundé, Cameroun',
-    students: 2500,
-    classes: 60,
     image: 'https://placehold.co/600x400',
     hint: 'school campus',
     orders: ['esg', 'estp']
@@ -56,8 +54,6 @@ const initialSchools: School[] = [
     name: 'Collège Vogt',
     type: 'Collège privé catholique',
     address: 'BP 765, Yaoundé, Cameroun',
-    students: 1800,
-    classes: 50,
     image: 'https://placehold.co/600x400',
     hint: 'classic building',
     orders: ['esg']
@@ -67,19 +63,13 @@ const initialSchools: School[] = [
     name: 'Lycée Leclerc',
     type: 'Lycée public',
     address: 'BP 101, Yaoundé, Cameroun',
-    students: 3000,
-    classes: 70,
     image: 'https://placehold.co/600x400',
     hint: 'modern building',
     orders: ['esg']
   },
 ];
 
-const initialClasses: Class[] = [
-  { id: 't-a4-lby', name: 'Terminale A4 Espagnol', schoolId: 'lycee-bilingue-de-yaounde', students: 45, type: 'ESG', cycle: '2nd Cycle' },
-  { id: 'p-c-cv', name: 'Première C', schoolId: 'college-vogt', students: 52, type: 'ESG', cycle: '2nd Cycle' },
-  { id: 's-ll', name: 'Seconde', schoolId: 'lycee-leclerc', students: 78, type: 'ESG', cycle: '2nd Cycle' },
-];
+const initialClasses: Class[] = [];
 
 
 // --- CONTEXT ---
@@ -94,12 +84,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const { toast } = useToast();
   
 
-  const addSchool = (schoolData: Omit<School, 'id' | 'students' | 'classes' | 'image' | 'hint' | 'address'>) => {
+  const addSchool = (schoolData: Omit<School, 'id' | 'image' | 'hint' | 'address'>) => {
     const newSchool: School = {
       ...schoolData,
       id: schoolData.name.toLowerCase().replace(/\s+/g, '-'),
-      students: 0,
-      classes: 0,
       image: 'https://placehold.co/600x400',
       hint: 'new school',
       address: 'Adresse à définir',
@@ -117,11 +105,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const addClass = (classData: Omit<Class, 'id' | 'students'>) => {
     const newClass: Class = {
         ...classData,
-        id: `${classData.schoolId}-${classData.name.toLowerCase().replace(/\s+/g, '-')}`,
+        id: `${classData.schoolId}-${classData.name.toLowerCase().replace(/\s+/g, '-')}-${Date.now()}`,
         students: 0,
     };
     setClasses(prev => [...prev, newClass]);
-    setSchools(prev => prev.map(s => s.id === newClass.schoolId ? {...s, classes: s.classes + 1} : s));
     toast({
       title: "Classe créée avec succès !",
       description: `La classe ${newClass.name} a été ajoutée.`,
@@ -148,6 +135,18 @@ export function AppProvider({ children }: { children: ReactNode }) {
       setActiveSchoolId(remainingSchools.length > 0 ? remainingSchools[0].id : null);
     }
   };
+
+  const deleteClass = (classId: string) => {
+    const classToDelete = classes.find(c => c.id === classId);
+    if (!classToDelete) return;
+
+    setClasses(prev => prev.filter(c => c.id !== classId));
+    toast({
+        title: "Classe supprimée",
+        description: `La classe ${classToDelete.name} a été supprimée.`,
+        variant: "destructive"
+    });
+  }
   
   const handleSetActiveSchoolId = (schoolId: string | null) => {
     setActiveSchoolId(schoolId);
@@ -167,6 +166,15 @@ export function AppProvider({ children }: { children: ReactNode }) {
       return schools.find(s => s.id === schoolId);
   }
 
+  const getSchoolStats = (schoolId: string) => {
+    const schoolClasses = classes.filter(c => c.schoolId === schoolId);
+    const totalStudents = schoolClasses.reduce((acc, curr) => acc + curr.students, 0);
+    return {
+      classes: schoolClasses.length,
+      students: totalStudents,
+    }
+  }
+
   const value = {
     schools,
     classes,
@@ -174,8 +182,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
     addSchool,
     addClass,
     deleteSchool,
+    deleteClass,
     setActiveSchoolId: handleSetActiveSchoolId,
     getSchoolById,
+    getSchoolStats
   };
 
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>;

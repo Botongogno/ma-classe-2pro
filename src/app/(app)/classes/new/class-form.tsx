@@ -66,9 +66,9 @@ const levelsByCycle = {
 const seriesByLevelEsg: { [key: string]: string[] } = {
   '4ème': ['Arabe', 'Allemand', 'Espagnol', 'Italien', 'Chinois'],
   '3ème': ['Arabe', 'Allemand', 'Espagnol', 'Italien', 'Chinois'],
-  'Seconde': ['A4', 'A1', 'A2', 'A3', 'A5', 'ABI', 'AC', 'C', 'D', 'E', 'TI', 'SH'],
-  'Première': ['A1', 'A2', 'A3', 'A4', 'A5', 'ABI', 'AC', 'C', 'D', 'E', 'TI', 'SH'],
-  'Terminale': ['A1', 'A2', 'A3', 'A4', 'A5', 'ABI', 'AC', 'C', 'D', 'E', 'TI', 'SH'],
+  'Seconde': ['A4', 'A1', 'A2', 'A3', 'ABI', 'C', 'D', 'E', 'TI', 'SH'],
+  'Première': ['A1', 'A2', 'A3', 'A4', 'ABI', 'C', 'D', 'E', 'TI', 'SH'],
+  'Terminale': ['A1', 'A2', 'A3', 'A4', 'ABI', 'C', 'D', 'E', 'TI', 'SH'],
 };
 
 const subSpecialtiesForA4 = ['Arabe', 'Allemand', 'Espagnol', 'Italien', 'Chinois'];

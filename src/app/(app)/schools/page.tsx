@@ -115,7 +115,7 @@ function DeleteSchoolDialog({ school, onDelete }: { school: School, onDelete: (i
 
 
 export default function SchoolsPage() {
-  const { schools, activeSchoolId, setActiveSchoolId, deleteSchool } = useAppContext();
+  const { schools, activeSchoolId, setActiveSchoolId, deleteSchool, getSchoolStats } = useAppContext();
 
   return (
     <>
@@ -131,6 +131,7 @@ export default function SchoolsPage() {
       <div className="grid gap-6 md:grid-cols-1 lg:grid-cols-2 xl:grid-cols-3">
         {schools.map((school) => {
           const isActive = school.id === activeSchoolId;
+          const stats = getSchoolStats(school.id);
           return (
             <Card key={school.id} className={cn(
                 "flex flex-col overflow-hidden shadow-lg hover:scale-[1.02] transition-transform duration-300",
@@ -159,11 +160,11 @@ export default function SchoolsPage() {
                 <Separator />
                 <div className="flex justify-around pt-4">
                     <div className="text-center">
-                    <p className="font-bold font-headline text-2xl text-primary">{school.students}</p>
+                    <p className="font-bold font-headline text-2xl text-primary">{stats.students}</p>
                     <p className="text-xs text-muted-foreground">ÉLÈVES</p>
                     </div>
                     <div className="text-center">
-                    <p className="font-bold font-headline text-2xl text-primary">{school.classes}</p>
+                    <p className="font-bold font-headline text-2xl text-primary">{stats.classes}</p>
                     <p className="text-xs text-muted-foreground">CLASSES</p>
                     </div>
                 </div>
@@ -174,7 +175,7 @@ export default function SchoolsPage() {
                         {isActive ? 'Actif' : 'Sélectionner'}
                     </Button>
                     <div className="flex gap-1">
-                        <Button variant="ghost" size="sm">
+                        <Button variant="ghost" size="sm" disabled>
                             <Edit className="h-4 w-4 mr-1" />
                             Modifier
                         </Button>

@@ -16,10 +16,48 @@ import {
 } from "@/components/ui/dropdown-menu"
 import { useAppContext } from '@/context/AppContext'
 import React from 'react'
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog"
+
+function DeleteClassDialog({ classId, className, onDelete }: { classId: string, className: string, onDelete: (id: string) => void }) {
+  return (
+    <AlertDialog>
+      <AlertDialogTrigger asChild>
+        <button className="relative flex cursor-default select-none items-center gap-2 rounded-sm px-2 py-1.5 text-sm outline-none transition-colors focus:bg-accent focus:text-accent-foreground data-[disabled]:pointer-events-none data-[disabled]:opacity-50 w-full text-destructive focus:text-destructive">
+          <Trash2 className="mr-2 h-4 w-4" />
+          Supprimer
+        </button>
+      </AlertDialogTrigger>
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>Êtes-vous sûr de vouloir supprimer cette classe ?</AlertDialogTitle>
+          <AlertDialogDescription>
+            Cette action est irréversible et supprimera la classe <strong className="text-primary">{className}</strong>.
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel>Annuler</AlertDialogCancel>
+          <AlertDialogAction onClick={() => onDelete(classId)} className="bg-destructive hover:bg-destructive/90">
+            Confirmer la suppression
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+  );
+}
 
 
 export default function ClassesPage() {
-  const { classes, getSchoolById, activeSchoolId } = useAppContext();
+  const { classes, getSchoolById, activeSchoolId, deleteClass } = useAppContext();
 
   const activeSchool = getSchoolById(activeSchoolId);
   const filteredClasses = activeSchoolId ? classes.filter(c => c.schoolId === activeSchoolId) : [];
@@ -72,14 +110,11 @@ export default function ClassesPage() {
                           </Button>
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end">
-                          <DropdownMenuItem>
+                          <DropdownMenuItem disabled>
                             <Edit className="mr-2 h-4 w-4" />
                             Modifier
                           </DropdownMenuItem>
-                          <DropdownMenuItem className="text-destructive focus:text-destructive">
-                            <Trash2 className="mr-2 h-4 w-4" />
-                            Supprimer
-                          </DropdownMenuItem>
+                          <DeleteClassDialog classId={c.id} className={c.name} onDelete={deleteClass} />
                         </DropdownMenuContent>
                       </DropdownMenu>
                     </TableCell>
