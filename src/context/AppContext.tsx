@@ -1,7 +1,7 @@
 
 'use client'
 
-import React, { createContext, useContext, useState, ReactNode } from 'react';
+import React, { createContext, useContext, useState, ReactNode, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useToast } from "@/hooks/use-toast"
 
@@ -52,40 +52,10 @@ interface AppState {
   getStudentCountForClass: (classId: string) => number;
 }
 
-// --- INITIAL DATA (used as a fallback) ---
-const initialSchools: School[] = [
-  {
-    id: 'lycee-bilingue-de-yaounde',
-    name: 'Lycée Bilingue de Yaoundé',
-    type: 'Lycée public',
-    address: 'BP 10, Yaoundé, Cameroun',
-    image: 'https://placehold.co/600x400',
-    hint: 'school campus',
-    orders: ['esg', 'estp']
-  },
-  {
-    id: 'college-vogt',
-    name: 'Collège Vogt',
-    type: 'Collège privé catholique',
-    address: 'BP 765, Yaoundé, Cameroun',
-    image: 'https://placehold.co/600x400',
-    hint: 'classic building',
-    orders: ['esg']
-  },
-  {
-    id: 'lycee-leclerc',
-    name: 'Lycée Leclerc',
-    type: 'Lycée public',
-    address: 'BP 101, Yaoundé, Cameroun',
-    image: 'https://placehold.co/600x400',
-    hint: 'modern building',
-    orders: ['esg']
-  },
-];
-
+// --- INITIAL DATA (start with empty arrays) ---
+const initialSchools: School[] = [];
 const initialClasses: Class[] = [];
 const initialStudents: Student[] = [];
-
 
 // --- CONTEXT ---
 const AppContext = createContext<AppState | undefined>(undefined);
@@ -95,10 +65,16 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [schools, setSchools] = useState<School[]>(initialSchools);
   const [classes, setClasses] = useState<Class[]>(initialClasses);
   const [students, setStudents] = useState<Student[]>(initialStudents);
-  const [activeSchoolId, setActiveSchoolId] = useState<string | null>(initialSchools[0]?.id || null);
+  const [activeSchoolId, setActiveSchoolId] = useState<string | null>(null);
   const router = useRouter();
   const { toast } = useToast();
   
+  // Set the first school as active when the component mounts and schools are loaded
+   useEffect(() => {
+    if (schools.length > 0 && activeSchoolId === null) {
+      setActiveSchoolId(schools[0].id);
+    }
+  }, [schools, activeSchoolId]);
 
   const addSchool = (schoolData: Omit<School, 'id' | 'image' | 'hint' | 'address'>) => {
     const newSchool: School = {
@@ -108,7 +84,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
       hint: 'new school',
       address: 'Adresse à définir',
     };
-    // This logic will be replaced by Firestore write
     setSchools(prev => [...prev, newSchool]); 
     setActiveSchoolId(newSchool.id);
     toast({

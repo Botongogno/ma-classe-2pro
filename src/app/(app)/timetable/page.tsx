@@ -10,7 +10,11 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
-import { Badge } from '@/components/ui/badge'
+import { useAppContext } from '@/context/AppContext'
+import { PlusCircle, Info } from 'lucide-react'
+import { Button } from '@/components/ui/button'
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import Link from 'next/link'
 
 const days = ["Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi", "Samedi"];
 const timeSlots: string[] = [];
@@ -19,79 +23,59 @@ for (let h = 7; h < 22; h++) {
     timeSlots.push(`${h < 10 ? '0' : ''}${h}:30`);
 }
 
-
-const allEvents = [
-  { day: 'Lundi', start: '07:30', end: '09:30', establishment: 'Lycée Bilingue de Mfou', class: 'Terminale A4', subject: 'Littérature', room: '12', color: 'bg-blue-100 border-blue-300 text-blue-800' },
-  { day: 'Lundi', start: '10:00', end: '12:00', establishment: 'Lycée de Mballa 2', class: 'Seconde C', subject: 'Langue Française', room: '8', color: 'bg-red-100 border-red-300 text-red-800' },
-  { day: 'Lundi', start: '14:30', end: '16:30', establishment: 'Lycée Bilingue de Mfou', class: 'Première D', subject: 'Méthodologie', room: '15', color: 'bg-green-100 border-green-300 text-green-800' },
-  { day: 'Mardi', start: '07:30', end: '09:30', establishment: 'Lycée Bilingue de Mfou', class: 'Terminale A4', subject: 'Littérature', room: '12', color: 'bg-purple-100 border-purple-300 text-purple-800' },
-  { day: 'Mardi', start: '13:30', end: '15:30', establishment: 'CETIC de Ngoas', class: '1ère Année ESF', subject: 'Grammaire', room: '3', color: 'bg-yellow-100 border-yellow-300 text-yellow-800' },
-  { day: 'Mercredi', start: '07:30', end: '09:30', establishment: 'CETIC de Ngoas', class: '3ème Année MEB', subject: 'Expression Écrite', room: 'Labo 1', color: 'bg-indigo-100 border-indigo-300 text-indigo-800' },
-  { day: 'Jeudi', start: '10:00', end: '12:00', establishment: 'Lycée de Mballa 2', class: 'Première A4', subject: 'Méthodologie', room: '23', color: 'bg-pink-100 border-pink-300 text-pink-800' },
-  { day: 'Vendredi', start: '07:30', end: '09:30', establishment: 'Lycée de Mballa 2', class: 'Seconde C', subject: 'Langue Française', room: '8', color: 'bg-teal-100 border-teal-300 text-teal-800' },
-  { day: 'Samedi', start: '07:30', end: '09:30', establishment: 'Lycée Bilingue de Mfou', class: 'Terminale A4', subject: 'Expression Écrite', room: 'Amphi', color: 'bg-gray-200 border-gray-400 text-gray-800' },
-];
-
-
-const establishments = [
-    { value: 'all', label: 'Tous les établissements' },
-    { value: 'Lycée Bilingue de Mfou', label: 'Lycée Bilingue de Mfou' },
-    { value: 'Lycée de Mballa 2', label: 'Lycée de Mballa 2' },
-    { value: 'CETIC de Ngoas', label: 'CETIC de Ngoas' },
-]
-
-const classes = [
-    { value: 'all', label: 'Toutes les classes' },
-    { value: 'Terminale A4', label: 'Terminale A4' },
-    { value: 'Seconde C', label: 'Seconde C' },
-    { value: 'Première D', label: 'Première D' },
-    { value: '1ère Année ESF', label: '1ère Année ESF' },
-    { value: '3ème Année MEB', label: '3ème Année MEB' },
-    { value: 'Première A4', label: 'Première A4' },
-]
-
-
-function timeToMinutes(time: string) {
-    const [hours, minutes] = time.split(':').map(Number);
-    return hours * 60 + minutes;
-}
+// TODO: Remplacer par une logique de gestion d'événements
+const allEvents: any[] = []; 
 
 export default function TimetablePage() {
-  const [selectedEstablishment, setSelectedEstablishment] = useState('all');
-  const [selectedClass, setSelectedClass] = useState('all');
-
-  const startHour = 7;
-  const hourHeight = 4; // rem
-
+  const { schools, classes, activeSchoolId } = useAppContext();
+  
+  const schoolClasses = useMemo(() => classes.filter(c => c.schoolId === activeSchoolId), [classes, activeSchoolId]);
+  
+  const [selectedClassId, setSelectedClassId] = useState<string>('all');
+  
   const filteredEvents = useMemo(() => {
     return allEvents.filter(event => {
-      const establishmentMatch = selectedEstablishment === 'all' || event.establishment === selectedEstablishment;
-      const classMatch = selectedClass === 'all' || event.class === selectedClass;
-      return establishmentMatch && classMatch;
+      const schoolMatch = activeSchoolId === null || event.schoolId === activeSchoolId;
+      const classMatch = selectedClassId === 'all' || event.classId === selectedClassId;
+      return schoolMatch && classMatch;
     });
-  }, [selectedEstablishment, selectedClass]);
+  }, [activeSchoolId, selectedClassId]);
 
+  if (!activeSchoolId) {
+     return (
+        <Card className="shadow-lg mt-8 text-center">
+            <CardHeader>
+                <CardTitle className="flex items-center justify-center gap-2"><Info className="w-6 h-6 text-primary"/> Aucun établissement actif</CardTitle>
+            </CardHeader>
+            <CardContent>
+                <p>Veuillez vous rendre sur la page des établissements et en sélectionner un pour continuer.</p>
+                <Button asChild className="mt-4">
+                    <Link href="/schools">
+                        Sélectionner un établissement
+                    </Link>
+                </Button>
+            </CardContent>
+        </Card>
+      );
+  }
 
   return (
     <>
       <PageHeader title="Emploi du temps (Français)">
         <div className="flex flex-col sm:flex-row gap-2">
-            <Select value={selectedEstablishment} onValueChange={setSelectedEstablishment}>
+            <Select value={selectedClassId} onValueChange={setSelectedClassId} disabled={schoolClasses.length === 0}>
                 <SelectTrigger className="w-full sm:w-[220px]">
-                    <SelectValue placeholder="Établissement" />
+                    <SelectValue placeholder="Filtrer par classe" />
                 </SelectTrigger>
                 <SelectContent>
-                    {establishments.map(e => <SelectItem key={e.value} value={e.value}>{e.label}</SelectItem>)}
+                     <SelectItem value="all">Toutes les classes</SelectItem>
+                     {schoolClasses.map(c => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}
                 </SelectContent>
             </Select>
-            <Select value={selectedClass} onValueChange={setSelectedClass}>
-                <SelectTrigger className="w-full sm:w-[180px]">
-                    <SelectValue placeholder="Classe" />
-                </SelectTrigger>
-                <SelectContent>
-                     {classes.map(c => <SelectItem key={c.value} value={c.value}>{c.label}</SelectItem>)}
-                </SelectContent>
-            </Select>
+            <Button disabled>
+              <PlusCircle className="mr-2"/>
+              Ajouter un cours
+            </Button>
         </div>
       </PageHeader>
       <div className="bg-card rounded-lg shadow-lg border border-border overflow-x-auto">
@@ -116,49 +100,28 @@ export default function TimetablePage() {
           {/* Events grid */}
           <div className="row-start-2 col-start-2 col-span-6 grid grid-cols-6 relative">
             {/* Background grid lines */}
-            {days.map((day, dayIndex) => (
+            {days.map((day) => (
               <div key={day} className="border-r last:border-r-0 border-border">
                 {timeSlots.map((_, i) => (
                   <div key={i} className={`h-[2rem] ${i % 2 === 0 ? 'border-b border-border' : 'border-b border-border border-dashed'}`}></div>
                 ))}
               </div>
             ))}
+            
+            {/* Message if no events */}
+            {filteredEvents.length === 0 && (
+              <div className="absolute inset-0 flex items-center justify-center col-span-6">
+                <div className="text-center text-muted-foreground">
+                  <p>Aucun cours programmé.</p>
+                  <p className="text-sm">Cliquez sur "Ajouter un cours" pour commencer.</p>
+                </div>
+              </div>
+            )}
 
-            {/* Events */}
-            {filteredEvents.map((event, index) => {
-                const top = ((timeToMinutes(event.start) - timeToMinutes('07:00')) / 30) * 2;
-                const height = ((timeToMinutes(event.end) - timeToMinutes(event.start)) / 30) * 2;
-                const dayIndex = days.indexOf(event.day);
-
-                return (
-                    <div 
-                        key={`${event.subject}-${index}`} 
-                        className={`absolute w-[calc(100%-0.5rem)] p-2 rounded-lg border text-left flex flex-col justify-between ${event.color} overflow-hidden ml-1 shadow-sm hover:shadow-md hover:scale-[1.02] transition-all duration-200 cursor-pointer`} 
-                        style={{ 
-                            top: `${top}rem`, 
-                            height: `${height}rem`,
-                            left: `calc(${dayIndex} * (100% / 6))`,
-                            width: `calc((100% / 6) - 0.5rem)`
-                        }}
-                        onClick={() => { /* TODO: Implement edit logic */ alert(`Vous avez cliqué sur le cours de ${event.subject}`)}}
-                    >
-                       <div>
-                            <p className="font-bold text-sm">{event.subject}</p>
-                            <p className="text-xs font-medium">{event.class}</p>
-                            <p className="text-xs opacity-75">{event.establishment}</p>
-                       </div>
-                       <div className="flex justify-between items-end mt-1">
-                         <Badge variant="default" className="bg-white/70 backdrop-blur-sm text-gray-700 text-xs">Salle {event.room}</Badge>
-                         <p className="text-xs font-mono font-semibold">{event.start}-{event.end}</p>
-                       </div>
-                    </div>
-                )
-             })}
+            {/* TODO: Add event rendering logic here when data is available */}
           </div>
         </div>
       </div>
     </>
   )
 }
-
-    
