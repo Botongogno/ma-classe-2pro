@@ -76,28 +76,28 @@ const seriesByLevelEsg: { [key: string]: string[] } = {
 
 const subSpecialtiesForA4 = ['Arabe', 'Allemand', 'Espagnol', 'Italien', 'Chinois'];
 
+const sectionsForInd = [
+  'Génie Mécanique',
+  'Génie Électrique, de Chimie Industrielle et des Sciences Biomédicales',
+  'Génie Civil, du Génie du Bois et des Techniques Agricoles',
+  'Arts et Modes',
+];
+
 const seriesByCycleCategoryEstp: { [key: string]: string[] } = {
   '1er-cycle-stt': ['ESCOM', 'ESF', 'ESFI', 'RE', 'SEBU', 'SEME', 'SH', 'VENTE'],
   '2nd-cycle-stt': ['AAT', 'ACA', 'ACC', 'AV', 'BPA', 'CG', 'CU', 'ESF', 'FIG', 'HE', 'HO', 'SES', 'TO'],
 };
-
-const sectionsForInd = [
-  'Génie Mécanique',
-  'Génie Électrique, Chimie Industrielle et Sciences Biomédicales',
-  'Génie Civil, Génie du Bois et Techniques Agricoles',
-  'Arts et Modes',
-];
 
 const seriesByIndSection: { [key: string]: { [key: string]: string[] } } = {
   'Génie Mécanique': {
     '1er-cycle': ['AFSCI', 'AJUS', 'CAPA', 'COOM', 'MAEL', 'MAIN', 'MARE', 'MEFA', 'MEFE', 'RECA'],
     '2nd-cycle': ['BIJO', 'CM', 'CMA-MVPL', 'CMA-MVT', 'E', 'F1', 'MA', 'MEM', 'MF/CM'],
   },
-  'Génie Électrique, Chimie Industrielle et Sciences Biomédicales': {
+  'Génie Électrique, de Chimie Industrielle et des Sciences Biomédicales': {
     '1er-cycle': ['AICB', 'AICI', 'ELAU', 'ELBA', 'ELEQ', 'ELME', 'ELNI', 'FRCL'],
     '2nd-cycle': ['CI', 'F2', 'F3', 'F5', 'F6-BIPE', 'F6-COPH', 'F6-MIPE', 'F7', 'F8', 'MAV', 'MEHB', 'MISE'],
   },
-  'Génie Civil, Génie du Bois et Techniques Agricoles': {
+  'Génie Civil, du Génie du Bois et des Techniques Agricoles': {
     '1er-cycle': ['CARR', 'CERAM', 'DEBA', 'INSA', 'MACO', 'MENU', 'PA', 'PA-PPO', 'PA-PV', 'PV', 'PV-PC', 'PV-PM'],
     '2nd-cycle': ['CERAM', 'CH', 'CH-TI', 'EF', 'F4-BA', 'F4-BE', 'F4-TP', 'GTTO', 'IB', 'IS', 'MEA', 'MEB', 'PA', 'PA-AQ', 'PA-PM', 'PA-PP', 'PV', 'PV-PCGC', 'PV-PCP', 'PV-PMF', 'PV-PS', 'TC-PA', 'TGF', 'TP'],
   },
@@ -134,11 +134,8 @@ export default function ClassForm({ initialData }: ClassFormProps) {
         }
     }
     const order = initialData.type.toLowerCase() as 'esg' | 'estp';
-    // This part is complex due to the data structure. For now, we only pre-fill the order.
-    // A full pre-fill would require reverse-engineering the class name into form fields.
     return {
         order: order,
-        // TODO: Populate other fields based on initialData for a complete edit experience
     };
   }
 
@@ -208,7 +205,6 @@ export default function ClassForm({ initialData }: ClassFormProps) {
 
     let finalClassName = baseClassName;
     if (existingClassesWithName.length > 0) {
-      // Find the next available letter (A, B, C...)
       const existingSuffixes = existingClassesWithName
         .map(c => c.name.substring(baseClassName.length).trim())
         .filter(s => s.length === 1 && s >= 'A' && s <= 'Z');
@@ -238,8 +234,8 @@ export default function ClassForm({ initialData }: ClassFormProps) {
   const getEstpSeries = () => {
     if (!watchCycle || !watchCategoryEstp) return [];
     if (watchCategoryEstp === 'stt') {
-        const key = `${watchCycle.split('-')[0]}-cycle-stt`;
-        return seriesByCycleCategoryEstp[key.replace('-cycle', '')] || [];
+        const key = watchCycle.replace('-estp', '-stt');
+        return seriesByCycleCategoryEstp[key as keyof typeof seriesByCycleCategoryEstp] || [];
     }
     if (watchCategoryEstp === 'ind') {
         if (!watchSectionInd) return [];
