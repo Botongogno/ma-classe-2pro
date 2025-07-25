@@ -41,7 +41,7 @@ function DeleteClassDialog({ classId, className, onDelete }: { classId: string, 
         <AlertDialogHeader>
           <AlertDialogTitle>Êtes-vous sûr de vouloir supprimer cette classe ?</AlertDialogTitle>
           <AlertDialogDescription>
-            Cette action est irréversible et supprimera la classe <strong className="text-primary">{className}</strong>.
+            Cette action est irréversible et supprimera la classe <strong className="text-primary">{className}</strong> et tous ses élèves.
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
@@ -57,7 +57,7 @@ function DeleteClassDialog({ classId, className, onDelete }: { classId: string, 
 
 
 export default function ClassesPage() {
-  const { classes, getSchoolById, activeSchoolId, deleteClass } = useAppContext();
+  const { classes, getSchoolById, activeSchoolId, deleteClass, getStudentCountForClass } = useAppContext();
 
   const activeSchool = getSchoolById(activeSchoolId);
   const filteredClasses = activeSchoolId ? classes.filter(c => c.schoolId === activeSchoolId) : [];
@@ -99,7 +99,7 @@ export default function ClassesPage() {
                     </TableCell>
                     <TableCell className="text-center font-bold font-headline text-primary flex items-center justify-center gap-2">
                       <Users className="w-4 h-4" />
-                      {c.students}
+                      {getStudentCountForClass(c.id)}
                     </TableCell>
                     <TableCell className="text-right">
                       <DropdownMenu>

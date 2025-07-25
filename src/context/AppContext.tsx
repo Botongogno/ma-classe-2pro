@@ -20,22 +20,32 @@ export interface Class {
     id: string;
     name: string;
     schoolId: string;
-    students: number;
     type: 'ESG' | 'ESTP';
     cycle: string;
+}
+
+export interface Student {
+    id: string;
+    name: string;
+    classId: string;
+    matricule?: string;
 }
 
 interface AppState {
   schools: School[];
   classes: Class[];
+  students: Student[];
   activeSchoolId: string | null;
   addSchool: (school: Omit<School, 'id' | 'image' | 'hint' | 'address'>) => void;
-  addClass: (classData: Omit<Class, 'id' | 'students'>) => void;
+  addClass: (classData: Omit<Class, 'id'>) => void;
+  addStudent: (studentData: Omit<Student, 'id'>) => void;
   deleteSchool: (schoolId: string) => void;
   deleteClass: (classId: string) => void;
+  deleteStudent: (studentId: string) => void;
   setActiveSchoolId: (schoolId: string | null) => void;
   getSchoolById: (schoolId: string | null) => School | undefined;
   getSchoolStats: (schoolId: string) => { students: number; classes: number };
+  getStudentCountForClass: (classId: string) => number;
 }
 
 // --- INITIAL DATA (used as a fallback) ---
@@ -70,6 +80,7 @@ const initialSchools: School[] = [
 ];
 
 const initialClasses: Class[] = [];
+const initialStudents: Student[] = [];
 
 
 // --- CONTEXT ---
@@ -79,6 +90,7 @@ const AppContext = createContext<AppState | undefined>(undefined);
 export function AppProvider({ children }: { children: ReactNode }) {
   const [schools, setSchools] = useState<School[]>(initialSchools);
   const [classes, setClasses] = useState<Class[]>(initialClasses);
+  const [students, setStudents] = useState<Student[]>(initialStudents);
   const [activeSchoolId, setActiveSchoolId] = useState<string | null>(initialSchools[0]?.id || null);
   const router = useRouter();
   const { toast } = useToast();
@@ -102,11 +114,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
     router.push('/schools');
   };
 
-  const addClass = (classData: Omit<Class, 'id' | 'students'>) => {
+  const addClass = (classData: Omit<Class, 'id'>) => {
     const newClass: Class = {
         ...classData,
         id: `${classData.schoolId}-${classData.name.toLowerCase().replace(/\s+/g, '-')}-${Date.now()}`,
-        students: 0,
     };
     setClasses(prev => [...prev, newClass]);
     toast({
@@ -116,17 +127,31 @@ export function AppProvider({ children }: { children: ReactNode }) {
     router.push('/classes');
   }
 
+  const addStudent = (studentData: Omit<Student, 'id'>) => {
+    const newStudent: Student = {
+        ...studentData,
+        id: `${studentData.classId}-${studentData.name.toLowerCase().replace(/\s+/g, '-')}-${Date.now()}`
+    };
+    setStudents(prev => [...prev, newStudent]);
+     toast({
+      title: "Élève ajouté",
+      description: `${newStudent.name} a été ajouté à la classe.`,
+    });
+  }
+
   const deleteSchool = (schoolId: string) => {
     const schoolToDelete = schools.find(s => s.id === schoolId);
     if (!schoolToDelete) return;
 
-    // This logic will be replaced by Firestore delete
     setSchools(prev => prev.filter(s => s.id !== schoolId));
-    setClasses(prev => prev.filter(c => c.schoolId !== schoolId));
     
+    const classesToDelete = classes.filter(c => c.schoolId === schoolId).map(c => c.id);
+    setClasses(prev => prev.filter(c => c.schoolId !== schoolId));
+    setStudents(prev => prev.filter(s => !classesToDelete.includes(s.classId)));
+
     toast({
       title: "Établissement supprimé",
-      description: `L'établissement ${schoolToDelete.name} a été supprimé.`,
+      description: `L'établissement ${schoolToDelete.name} et toutes ses données ont été supprimés.`,
       variant: "destructive"
     });
 
@@ -141,11 +166,24 @@ export function AppProvider({ children }: { children: ReactNode }) {
     if (!classToDelete) return;
 
     setClasses(prev => prev.filter(c => c.id !== classId));
+    setStudents(prev => prev.filter(s => s.classId !== classId));
     toast({
         title: "Classe supprimée",
-        description: `La classe ${classToDelete.name} a été supprimée.`,
+        description: `La classe ${classToDelete.name} et tous ses élèves ont été supprimés.`,
         variant: "destructive"
     });
+  }
+
+  const deleteStudent = (studentId: string) => {
+      const studentToDelete = students.find(s => s.id === studentId);
+      if (!studentToDelete) return;
+
+      setStudents(prev => prev.filter(s => s.id !== studentId));
+      toast({
+          title: "Élève supprimé",
+          description: `L'élève ${studentToDelete.name} a été retiré.`,
+          variant: "destructive"
+      });
   }
   
   const handleSetActiveSchoolId = (schoolId: string | null) => {
@@ -165,10 +203,14 @@ export function AppProvider({ children }: { children: ReactNode }) {
       if(!schoolId) return undefined;
       return schools.find(s => s.id === schoolId);
   }
+  
+  const getStudentCountForClass = (classId: string) => {
+    return students.filter(s => s.classId === classId).length;
+  }
 
   const getSchoolStats = (schoolId: string) => {
     const schoolClasses = classes.filter(c => c.schoolId === schoolId);
-    const totalStudents = schoolClasses.reduce((acc, curr) => acc + curr.students, 0);
+    const totalStudents = schoolClasses.reduce((acc, curr) => acc + getStudentCountForClass(curr.id), 0);
     return {
       classes: schoolClasses.length,
       students: totalStudents,
@@ -178,14 +220,18 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const value = {
     schools,
     classes,
+    students,
     activeSchoolId,
     addSchool,
     addClass,
+    addStudent,
     deleteSchool,
     deleteClass,
+    deleteStudent,
     setActiveSchoolId: handleSetActiveSchoolId,
     getSchoolById,
-    getSchoolStats
+    getSchoolStats,
+    getStudentCountForClass,
   };
 
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>;
