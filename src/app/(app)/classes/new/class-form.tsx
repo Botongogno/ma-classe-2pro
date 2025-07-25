@@ -46,8 +46,8 @@ const estpSchema = z.object({
   cycle: z.enum(['1er-cycle-estp', '2nd-cycle-estp'], { required_error: "Veuillez sélectionner un cycle." }),
   level: z.string({ required_error: "Veuillez sélectionner un niveau." }),
   category: z.enum(['stt', 'ind'], { required_error: "Veuillez sélectionner une catégorie." }),
+  sectionInd: z.string().optional(), // Section pour la filière IND
   series: z.string({ required_error: "Veuillez sélectionner une série/spécialité." }),
-  section: z.string().optional(),
 });
 
 const formSchema = z.discriminatedUnion("order", [
@@ -56,6 +56,8 @@ const formSchema = z.discriminatedUnion("order", [
 ]).and(z.object({
   section_libre: z.string().optional(),
 }));
+
+// --- DATA ---
 
 const levelsByCycle = {
   '1er-cycle-esg': ['6ème', '5ème', '4ème', '3ème'],
@@ -67,30 +69,44 @@ const levelsByCycle = {
 const seriesByLevelEsg: { [key: string]: string[] } = {
   '4ème': ['Arabe', 'Allemand', 'Espagnol', 'Italien', 'Chinois'],
   '3ème': ['Arabe', 'Allemand', 'Espagnol', 'Italien', 'Chinois'],
-  'Seconde': ['A4', 'A1', 'A2', 'A3', 'ABI', 'C', 'D', 'E', 'TI', 'SH'],
-  'Première': ['A1', 'A2', 'A3', 'A4', 'ABI', 'C', 'D', 'E', 'TI', 'SH'],
-  'Terminale': ['A1', 'A2', 'A3', 'A4', 'ABI', 'C', 'D', 'E', 'TI', 'SH'],
+  'Seconde': ['A1', 'A2', 'A3', 'A4', 'A5', 'ABI', 'AC', 'C', 'D', 'E', 'TI', 'SH'],
+  'Première': ['A1', 'A2', 'A3', 'A4', 'A5', 'ABI', 'AC', 'C', 'D', 'E', 'TI', 'SH'],
+  'Terminale': ['A1', 'A2', 'A3', 'A4', 'A5', 'ABI', 'AC', 'C', 'D', 'E', 'TI', 'SH'],
 };
 
 const subSpecialtiesForA4 = ['Arabe', 'Allemand', 'Espagnol', 'Italien', 'Chinois'];
 
-const seriesByCycleCategoryEstp: { [key: string]: { [key: string]: string[] } } = {
-  '1er-cycle-estp': {
-    stt: ['ESCOM', 'ESF', 'ESFI', 'RE', 'SEBU', 'SEME', 'SH', 'VENTE'],
-    ind: ['MA', 'MEB', 'CM', 'CF', 'EL', 'F', 'CH', 'BIO', 'BAT', 'BOI', 'TA', 'IH', 'Deco', 'CO', 'HA'],
-  },
-  '2nd-cycle-estp': {
-    stt: ['AAT', 'ACA', 'ACC', 'AV', 'BPA', 'CG', 'CU', 'ESF', 'FIG', 'HE', 'HO', 'SES', 'TO'],
-    ind: ['FAB', 'MEM', 'CMEC', 'F1', 'F2', 'F3', 'F4', 'F5', 'GT', 'IA', 'IH', 'MVT'],
-  }
+const seriesByCycleCategoryEstp: { [key: string]: string[] } = {
+  '1er-cycle-stt': ['ESCOM', 'ESF', 'ESFI', 'RE', 'SEBU', 'SEME', 'SH', 'VENTE'],
+  '2nd-cycle-stt': ['AAT', 'ACA', 'ACC', 'AV', 'BPA', 'CG', 'CU', 'ESF', 'FIG', 'HE', 'HO', 'SES', 'TO'],
 };
 
 const sectionsForInd = [
   'Génie Mécanique',
-  'Génie Électrique/Chimie Industrielle/Sciences Biomédicales',
-  'Génie Civil/Génie du Bois/Techniques Agricoles',
+  'Génie Électrique, Chimie Industrielle et Sciences Biomédicales',
+  'Génie Civil, Génie du Bois et Techniques Agricoles',
   'Arts et Modes',
 ];
+
+const seriesByIndSection: { [key: string]: { [key: string]: string[] } } = {
+  'Génie Mécanique': {
+    '1er-cycle': ['AFSCI', 'AJUS', 'CAPA', 'COOM', 'MAEL', 'MAIN', 'MARE', 'MEFA', 'MEFE', 'RECA'],
+    '2nd-cycle': ['BIJO', 'CM', 'CMA-MVPL', 'CMA-MVT', 'E', 'F1', 'MA', 'MEM', 'MF/CM'],
+  },
+  'Génie Électrique, Chimie Industrielle et Sciences Biomédicales': {
+    '1er-cycle': ['AICB', 'AICI', 'ELAU', 'ELBA', 'ELEQ', 'ELME', 'ELNI', 'FRCL'],
+    '2nd-cycle': ['CI', 'F2', 'F3', 'F5', 'F6-BIPE', 'F6-COPH', 'F6-MIPE', 'F7', 'F8', 'MAV', 'MEHB', 'MISE'],
+  },
+  'Génie Civil, Génie du Bois et Techniques Agricoles': {
+    '1er-cycle': ['CARR', 'CERAM', 'DEBA', 'INSA', 'MACO', 'MENU', 'PA', 'PA-PPO', 'PA-PV', 'PV', 'PV-PC', 'PV-PM'],
+    '2nd-cycle': ['CERAM', 'CH', 'CH-TI', 'EF', 'F4-BA', 'F4-BE', 'F4-TP', 'GTTO', 'IB', 'IS', 'MEA', 'MEB', 'PA', 'PA-AQ', 'PA-PM', 'PA-PP', 'PV', 'PV-PCGC', 'PV-PCP', 'PV-PMF', 'PV-PS', 'TC-PA', 'TGF', 'TP'],
+  },
+  'Arts et Modes': {
+    '1er-cycle': ['COME', 'DÉCOR', 'ESCO', 'PEINT', 'SCULP'],
+    '2nd-cycle': ['BP CF', 'IH', 'PEINT', 'SCULP'],
+  }
+};
+
 
 const cycleLabels: { [key: string]: string } = {
   '1er-cycle-esg': '1er Cycle (ESG)',
@@ -104,15 +120,12 @@ interface ClassFormProps {
 }
 
 export default function ClassForm({ initialData }: ClassFormProps) {
-  const { addClass, updateClass, activeSchoolId, getSchoolById } = useAppContext();
+  const { addClass, updateClass, activeSchoolId, getSchoolById, classes } = useAppContext();
   const router = useRouter();
   const isEditMode = !!initialData;
   
   const activeSchool = getSchoolById(activeSchoolId);
 
-  // This is a bit complex due to the form structure. We need to reverse engineer the
-  // form values from the initialData if it exists. This is a simplification.
-  // A real app might store all the individual fields (cycle, level, etc.) in the Class object.
   const getDefaultValues = () => {
     if (!initialData) {
         return {
@@ -121,13 +134,8 @@ export default function ClassForm({ initialData }: ClassFormProps) {
         }
     }
     const order = initialData.type.toLowerCase() as 'esg' | 'estp';
-    const cycleKey = Object.keys(cycleLabels).find(key => cycleLabels[key] === initialData.cycle);
-    
-    // Simplification: just prefill the basics for edit mode.
-    // The select dropdowns won't be pre-selected as the logic is complex.
     return {
         order: order,
-        // ... other fields would need to be extracted from the class name/type/cycle
     };
   }
 
@@ -142,11 +150,18 @@ export default function ClassForm({ initialData }: ClassFormProps) {
   const watchLevel = form.watch('level');
   const watchSeriesEsg = form.watch('series');
   const watchCategoryEstp = form.watch('category');
+  const watchSectionInd = form.watch('sectionInd');
 
   React.useEffect(() => {
     if (!isEditMode) {
       form.reset({
         order: form.getValues('order'),
+        cycle: undefined,
+        level: undefined,
+        series: undefined,
+        subSpecialty: undefined,
+        category: undefined,
+        sectionInd: undefined,
         section_libre: '',
       });
     }
@@ -178,15 +193,26 @@ export default function ClassForm({ initialData }: ClassFormProps) {
     } else if (values.order === 'estp') {
         classNameParts.push(values.series);
     }
+    
+    let baseClassName = classNameParts.filter(Boolean).join(' ');
+
     if (values.section_libre) {
-        classNameParts.push(values.section_libre);
+        baseClassName += ` ${values.section_libre}`;
     }
 
-    const className = classNameParts.filter(Boolean).join(' ');
+    const schoolClasses = classes.filter(c => c.schoolId === activeSchoolId);
+    const existingClassesWithName = schoolClasses.filter(c => c.name.startsWith(baseClassName));
+
+    let finalClassName = baseClassName;
+    if (existingClassesWithName.length > 0) {
+      const nextChar = String.fromCharCode('A'.charCodeAt(0) + existingClassesWithName.length);
+      finalClassName = `${baseClassName} ${nextChar}`;
+    }
+    
     const cycleLabel = values.cycle ? cycleLabels[values.cycle] : 'Cycle non défini';
     
     const classData = {
-        name: className,
+        name: finalClassName,
         type: values.order.toUpperCase() as 'ESG' | 'ESTP',
         cycle: cycleLabel
     };
@@ -196,6 +222,20 @@ export default function ClassForm({ initialData }: ClassFormProps) {
     } else {
         addClass({ ...classData, schoolId: activeSchoolId! });
     }
+  }
+
+  const getEstpSeries = () => {
+    if (!watchCycle || !watchCategoryEstp) return [];
+    if (watchCategoryEstp === 'stt') {
+        const key = `${watchCycle.split('-')[0]}-stt`;
+        return seriesByCycleCategoryEstp[key] || [];
+    }
+    if (watchCategoryEstp === 'ind') {
+        if (!watchSectionInd) return [];
+        const cycleKey = watchCycle.split('-')[0] + '-cycle';
+        return seriesByIndSection[watchSectionInd]?.[cycleKey] || [];
+    }
+    return [];
   }
 
   return (
@@ -249,7 +289,7 @@ export default function ClassForm({ initialData }: ClassFormProps) {
                   render={({ field }) => (
                     <FormItem>
                       <FormLabel>Cycle</FormLabel>
-                      <Select onValueChange={field.onChange} defaultValue={field.value}>
+                      <Select onValueChange={field.onChange} defaultValue={field.value} value={field.value}>
                         <FormControl><SelectTrigger><SelectValue placeholder="Choisir un cycle" /></SelectTrigger></FormControl>
                         <SelectContent>
                           <SelectItem value="1er-cycle-esg">1er Cycle (ESG)</SelectItem>
@@ -267,7 +307,7 @@ export default function ClassForm({ initialData }: ClassFormProps) {
                     render={({ field }) => (
                       <FormItem>
                         <FormLabel>Niveau</FormLabel>
-                        <Select onValueChange={field.onChange} defaultValue={field.value}>
+                        <Select onValueChange={field.onChange} defaultValue={field.value} value={field.value}>
                           <FormControl><SelectTrigger><SelectValue placeholder="Choisir un niveau" /></SelectTrigger></FormControl>
                           <SelectContent>
                             {(levelsByCycle[watchCycle as keyof typeof levelsByCycle] || []).map(l => <SelectItem key={l} value={l}>{l}</SelectItem>)}
@@ -287,7 +327,7 @@ export default function ClassForm({ initialData }: ClassFormProps) {
                     render={({ field }) => (
                       <FormItem>
                         <FormLabel>Série / Spécialité</FormLabel>
-                        <Select onValueChange={field.onChange} defaultValue={field.value}>
+                        <Select onValueChange={field.onChange} defaultValue={field.value} value={field.value}>
                           <FormControl><SelectTrigger><SelectValue placeholder="Choisir une série" /></SelectTrigger></FormControl>
                           <SelectContent>
                             {(seriesByLevelEsg[watchLevel] || []).map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}
@@ -297,14 +337,14 @@ export default function ClassForm({ initialData }: ClassFormProps) {
                       </FormItem>
                     )}
                   />
-                  {watchSeriesEsg === 'A4' && ['Seconde', 'Première', 'Terminale'].includes(watchLevel) && (
+                  {watchSeriesEsg === 'A4' && (
                      <FormField
                       control={form.control}
                       name="subSpecialty"
                       render={({ field }) => (
                         <FormItem>
                           <FormLabel>Sous-spécialité (pour A4)</FormLabel>
-                          <Select onValueChange={field.onChange} defaultValue={field.value}>
+                          <Select onValueChange={field.onChange} defaultValue={field.value} value={field.value}>
                             <FormControl><SelectTrigger><SelectValue placeholder="Choisir une sous-spécialité" /></SelectTrigger></FormControl>
                             <SelectContent>
                               {subSpecialtiesForA4.map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}
@@ -335,7 +375,7 @@ export default function ClassForm({ initialData }: ClassFormProps) {
                   render={({ field }) => (
                     <FormItem>
                       <FormLabel>Cycle</FormLabel>
-                      <Select onValueChange={field.onChange} defaultValue={field.value}>
+                      <Select onValueChange={field.onChange} defaultValue={field.value} value={field.value}>
                         <FormControl><SelectTrigger><SelectValue placeholder="Choisir un cycle" /></SelectTrigger></FormControl>
                         <SelectContent>
                           <SelectItem value="1er-cycle-estp">1er Cycle (ESTP)</SelectItem>
@@ -353,7 +393,7 @@ export default function ClassForm({ initialData }: ClassFormProps) {
                     render={({ field }) => (
                       <FormItem>
                         <FormLabel>Niveau</FormLabel>
-                        <Select onValueChange={field.onChange} defaultValue={field.value}>
+                        <Select onValueChange={field.onChange} defaultValue={field.value} value={field.value}>
                           <FormControl><SelectTrigger><SelectValue placeholder="Choisir un niveau" /></SelectTrigger></FormControl>
                           <SelectContent>
                             {(levelsByCycle[watchCycle as keyof typeof levelsByCycle] || []).map(l => <SelectItem key={l} value={l}>{l}</SelectItem>)}
@@ -371,7 +411,7 @@ export default function ClassForm({ initialData }: ClassFormProps) {
                     render={({ field }) => (
                       <FormItem>
                         <FormLabel>Catégorie / Filière</FormLabel>
-                        <Select onValueChange={field.onChange} defaultValue={field.value}>
+                        <Select onValueChange={field.onChange} defaultValue={field.value} value={field.value}>
                           <FormControl><SelectTrigger><SelectValue placeholder="Choisir une catégorie" /></SelectTrigger></FormControl>
                           <SelectContent>
                             <SelectItem value="stt">Sciences et Technologies du Tertiaire (STT)</SelectItem>
@@ -389,11 +429,11 @@ export default function ClassForm({ initialData }: ClassFormProps) {
                       {watchCategoryEstp === 'ind' && (
                           <FormField
                               control={form.control}
-                              name="section"
+                              name="sectionInd"
                               render={({ field }) => (
                               <FormItem>
                                   <FormLabel>Section (pour IND)</FormLabel>
-                                  <Select onValueChange={field.onChange} defaultValue={field.value}>
+                                  <Select onValueChange={field.onChange} defaultValue={field.value} value={field.value}>
                                   <FormControl><SelectTrigger><SelectValue placeholder="Choisir une section" /></SelectTrigger></FormControl>
                                   <SelectContent>
                                       {sectionsForInd.map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}
@@ -410,11 +450,15 @@ export default function ClassForm({ initialData }: ClassFormProps) {
                           render={({ field }) => (
                           <FormItem>
                               <FormLabel>Série / Spécialité</FormLabel>
-                              <Select onValueChange={field.onChange} defaultValue={field.value}>
-                              <FormControl><SelectTrigger><SelectValue placeholder="Choisir une série" /></SelectTrigger></FormControl>
-                              <SelectContent>
-                                  {((seriesByCycleCategoryEstp[watchCycle as keyof typeof seriesByCycleCategoryEstp] || {})[watchCategoryEstp as keyof seriesByCycleCategoryEstp[keyof typeof seriesByCycleCategoryEstp]] || []).map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}
-                              </SelectContent>
+                              <Select onValueChange={field.onChange} defaultValue={field.value} value={field.value} disabled={getEstpSeries().length === 0}>
+                                <FormControl>
+                                    <SelectTrigger>
+                                        <SelectValue placeholder="Choisir une série/spécialité" />
+                                    </SelectTrigger>
+                                </FormControl>
+                                <SelectContent>
+                                    {getEstpSeries().map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}
+                                </SelectContent>
                               </Select>
                               <FormMessage />
                           </FormItem>
@@ -438,10 +482,10 @@ export default function ClassForm({ initialData }: ClassFormProps) {
                     <FormItem>
                       <FormLabel>Section (Optionnel)</FormLabel>
                       <FormControl>
-                        <Input placeholder="Ex: A, B, 1, 2..." {...field} />
+                        <Input placeholder="Ex: A, B, 1, 2... (sera ajouté automatiquement si le nom de classe existe déjà)" {...field} />
                       </FormControl>
                        <FormDescription>
-                        Pour des subdivisions internes non liées aux séries/filières standards.
+                        Pour des subdivisions internes. Si vous créez une classe qui existe déjà (ex: 6ème), une lettre sera ajoutée (ex: 6ème B).
                       </FormDescription>
                       <FormMessage />
                     </FormItem>
