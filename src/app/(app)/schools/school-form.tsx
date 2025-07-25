@@ -24,15 +24,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Checkbox } from "@/components/ui/checkbox"
 import { regions } from "@/lib/cameroon-data"
 import { useAppContext, School } from "@/context/AppContext"
-
-type SchoolFormData = Omit<School, 'id' | 'image' | 'hint' | 'address'> & {
-    region: string;
-    department: string;
-    arrondissement: string;
-    status: string;
-    otherDenomination?: string;
-    regime: string;
-};
+import { Separator } from "@/components/ui/separator"
 
 const formSchema = z.object({
   name: z.string().min(3, { message: "Le nom doit contenir au moins 3 caractères." }),
@@ -40,6 +32,11 @@ const formSchema = z.object({
   region: z.string({ required_error: "Veuillez sélectionner une région." }),
   department: z.string({ required_error: "Veuillez sélectionner un département." }),
   arrondissement: z.string({ required_error: "Veuillez sélectionner un arrondissement." }),
+  address: z.string().min(3, { message: "L'adresse doit contenir au moins 3 caractères." }),
+  phone: z.string().optional(),
+  whatsapp: z.string().optional(),
+  email: z.string().email({ message: "Veuillez entrer une adresse email valide." }).optional().or(z.literal('')),
+  nationalRanking: z.string().optional(),
   orders: z.array(z.string()).refine((value): value is ('esg' | 'estp')[] => value.some((item) => item), {
     message: "Vous devez sélectionner au moins un ordre d'enseignement.",
   }),
@@ -81,7 +78,6 @@ interface SchoolFormProps {
     initialData?: School;
 }
 
-
 export default function SchoolForm({ initialData }: SchoolFormProps) {
   const { addSchool, updateSchool } = useAppContext();
   const router = useRouter();
@@ -93,8 +89,13 @@ export default function SchoolForm({ initialData }: SchoolFormProps) {
       name: initialData?.name || "",
       establishmentType: initialData?.type || "",
       orders: initialData?.orders || [],
-      // Administrative data isn't stored, so we can't pre-fill it.
-      // In a real app, this data would be part of the School object.
+      address: initialData?.address || "",
+      phone: initialData?.phone || "",
+      whatsapp: initialData?.whatsapp || "",
+      email: initialData?.email || "",
+      nationalRanking: initialData?.nationalRanking || "",
+      // Administrative data isn't stored, so we can't pre-fill it for now.
+      // This will be added in a future step.
       region: '',
       department: '',
       arrondissement: '',
@@ -112,6 +113,14 @@ export default function SchoolForm({ initialData }: SchoolFormProps) {
   const selectedDepartmentData = selectedRegionData?.departments.find(d => d.name === watchDepartment);
 
   React.useEffect(() => {
+    if (isEditMode && initialData) {
+        // This is a placeholder for when we store the full address object
+        // For now, we manually set the address fields that are part of the model.
+        form.setValue('address', initialData.address);
+    }
+  }, [initialData, isEditMode, form]);
+
+  React.useEffect(() => {
     form.resetField('department');
     form.resetField('arrondissement');
   }, [watchRegion, form]);
@@ -121,12 +130,21 @@ export default function SchoolForm({ initialData }: SchoolFormProps) {
   }, [watchDepartment, form]);
 
   function onSubmit(values: z.infer<typeof formSchema>) {
-    const schoolData = {
+    const fullAddress = `${values.arrondissement}, ${values.department}, ${values.region}`;
+    
+    const schoolData: Omit<School, 'id' | 'image' | 'hint'> = {
         name: values.name,
         type: values.establishmentType,
         orders: values.orders,
+        address: values.address,
+        fullAddress: fullAddress, // This would be the composed address
+        phone: values.phone,
+        whatsapp: values.whatsapp,
+        email: values.email,
+        nationalRanking: values.nationalRanking,
     };
-    if (isEditMode) {
+
+    if (isEditMode && initialData) {
         updateSchool(initialData.id, schoolData);
     } else {
         addSchool(schoolData);
@@ -139,46 +157,120 @@ export default function SchoolForm({ initialData }: SchoolFormProps) {
         <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
           <Card className="max-w-4xl mx-auto shadow-lg">
             <CardHeader>
-              <CardTitle className="font-headline text-xl">Informations de l'établissement</CardTitle>
-              <CardDescription>Remplissez les champs ci-dessous pour {isEditMode ? "modifier" : "ajouter"} un nouvel établissement scolaire.</CardDescription>
+              <CardTitle className="font-headline text-xl">Informations de base</CardTitle>
+              <CardDescription>Remplissez les champs ci-dessous pour {isEditMode ? "modifier" : "ajouter"} un établissement.</CardDescription>
             </CardHeader>
             <CardContent className="space-y-6">
-              <FormField
-                control={form.control}
-                name="name"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Nom de l'établissement</FormLabel>
-                    <FormControl>
-                      <Input placeholder="Ex: Lycée Bilingue de Mfou" {...field} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={form.control}
-                name="establishmentType"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Type d'établissement</FormLabel>
-                    <Select onValueChange={field.onChange} defaultValue={field.value}>
-                        <FormControl><SelectTrigger><SelectValue placeholder="Sélectionnez un type" /></SelectTrigger></FormControl>
-                        <SelectContent>
-                            {establishmentTypes.map(type => <SelectItem key={type} value={type}>{type}</SelectItem>)}
-                        </SelectContent>
-                    </Select>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                 <FormField
+                    control={form.control}
+                    name="name"
+                    render={({ field }) => (
+                    <FormItem>
+                        <FormLabel>Nom de l'établissement</FormLabel>
+                        <FormControl>
+                        <Input placeholder="Ex: Lycée Bilingue de Mfou" {...field} />
+                        </FormControl>
+                        <FormMessage />
+                    </FormItem>
+                    )}
+                />
+                <FormField
+                    control={form.control}
+                    name="establishmentType"
+                    render={({ field }) => (
+                    <FormItem>
+                        <FormLabel>Type d'établissement</FormLabel>
+                        <Select onValueChange={field.onChange} defaultValue={field.value}>
+                            <FormControl><SelectTrigger><SelectValue placeholder="Sélectionnez un type" /></SelectTrigger></FormControl>
+                            <SelectContent>
+                                {establishmentTypes.map(type => <SelectItem key={type} value={type}>{type}</SelectItem>)}
+                            </SelectContent>
+                        </Select>
+                        <FormMessage />
+                    </FormItem>
+                    )}
+                />
+              </div>
+
+               <Separator className="my-6"/>
+
+               <FormField
+                    control={form.control}
+                    name="address"
+                    render={({ field }) => (
+                    <FormItem>
+                        <FormLabel>Adresse Physique</FormLabel>
+                        <FormControl>
+                        <Input placeholder="Ex: BP 1234, Mfou Centre" {...field} />
+                        </FormControl>
+                        <FormDescription>Boîte postale, quartier, ville, etc.</FormDescription>
+                        <FormMessage />
+                    </FormItem>
+                    )}
+                />
+                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                    <FormField
+                        control={form.control}
+                        name="phone"
+                        render={({ field }) => (
+                        <FormItem>
+                            <FormLabel>Téléphone</FormLabel>
+                            <FormControl>
+                            <Input placeholder="+237 6XX XXX XXX" {...field} />
+                            </FormControl>
+                            <FormMessage />
+                        </FormItem>
+                        )}
+                    />
+                     <FormField
+                        control={form.control}
+                        name="whatsapp"
+                        render={({ field }) => (
+                        <FormItem>
+                            <FormLabel>WhatsApp</FormLabel>
+                            <FormControl>
+                            <Input placeholder="+237 6XX XXX XXX" {...field} />
+                            </FormControl>
+                            <FormMessage />
+                        </FormItem>
+                        )}
+                    />
+                     <FormField
+                        control={form.control}
+                        name="email"
+                        render={({ field }) => (
+                        <FormItem>
+                            <FormLabel>Email</FormLabel>
+                            <FormControl>
+                            <Input type="email" placeholder="contact@etablissement.com" {...field} />
+                            </FormControl>
+                            <FormMessage />
+                        </FormItem>
+                        )}
+                    />
+                 </div>
+                 <FormField
+                    control={form.control}
+                    name="nationalRanking"
+                    render={({ field }) => (
+                    <FormItem>
+                        <FormLabel>Rang National (Classement OBC de l'année)</FormLabel>
+                        <FormControl>
+                        <Input type="number" placeholder="Ex: 5" {...field} />
+                        </FormControl>
+                         <FormDescription>Remplir manuellement le rang obtenu au classement national.</FormDescription>
+                        <FormMessage />
+                    </FormItem>
+                    )}
+                />
             </CardContent>
           </Card>
           
           <Card className="max-w-4xl mx-auto shadow-lg">
              <CardHeader>
                 <CardTitle className="font-headline text-xl">Informations Administratives</CardTitle>
-                <CardDescription>Pour l'en-tête des documents officiels.</CardDescription>
+                <CardDescription>Pour l'en-tête des documents officiels. (Non modifiable pour le moment)</CardDescription>
              </CardHeader>
             <CardContent className="space-y-6">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -355,3 +447,5 @@ export default function SchoolForm({ initialData }: SchoolFormProps) {
       </Form>
   )
 }
+
+    

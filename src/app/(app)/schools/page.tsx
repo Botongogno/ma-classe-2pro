@@ -6,7 +6,7 @@ import PageHeader from '@/components/page-header'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from '@/components/ui/card'
 import { Separator } from '@/components/ui/separator'
-import { PlusCircle, Edit, Trash2, Building, MapPin, Archive, CheckCircle } from 'lucide-react'
+import { PlusCircle, Edit, Trash2, Building, MapPin, Archive, CheckCircle, Phone, Mail } from 'lucide-react'
 import Image from 'next/image'
 import Link from 'next/link'
 import {
@@ -153,10 +153,22 @@ export default function SchoolsPage() {
                 </CardDescription>
                 </CardHeader>
                 <CardContent className="flex-grow">
-                <div className="flex items-center text-sm text-muted-foreground mb-4 gap-2">
-                    <MapPin className="h-4 w-4" /> 
-                    {school.address}
+                <div className="flex items-start text-sm text-muted-foreground mb-4 gap-2">
+                    <MapPin className="h-4 w-4 mt-1 shrink-0" /> 
+                    <span>{school.address}</span>
                 </div>
+                {school.phone && (
+                    <div className="flex items-center text-sm text-muted-foreground mb-2 gap-2">
+                        <Phone className="h-4 w-4" /> 
+                        {school.phone}
+                    </div>
+                )}
+                 {school.email && (
+                    <div className="flex items-center text-sm text-muted-foreground mb-4 gap-2">
+                        <Mail className="h-4 w-4" /> 
+                        {school.email}
+                    </div>
+                )}
                 <Separator />
                 <div className="flex justify-around pt-4">
                     <div className="text-center">
@@ -191,3 +203,5 @@ export default function SchoolsPage() {
     </>
   )
 }
+
+    

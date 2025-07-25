@@ -1,7 +1,7 @@
 
 'use client'
 
-import React, { createContext, useContext, useState, ReactNode, useEffect } from 'react';
+import React, { createContext, useContext, useState, ReactNode, useEffect, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import { useToast } from "@/hooks/use-toast"
 
@@ -11,6 +11,11 @@ export interface School {
   name: string;
   type: string;
   address: string;
+  fullAddress?: string;
+  phone?: string;
+  whatsapp?: string;
+  email?: string;
+  nationalRanking?: string;
   image: string;
   hint: string;
   orders: ('esg' | 'estp')[];
@@ -43,7 +48,9 @@ export interface Note {
     ds: number | null;
 }
 
-type SchoolUpdatePayload = Omit<School, 'id' | 'image' | 'hint' | 'address'>;
+type SchoolUpdatePayload = Omit<School, 'id' | 'image' | 'hint' >;
+type SchoolCreationPayload = Omit<School, 'id' | 'image' | 'hint'>;
+
 
 interface AppState {
   schools: School[];
@@ -51,7 +58,7 @@ interface AppState {
   students: Student[];
   notes: Note[];
   activeSchoolId: string | null;
-  addSchool: (school: Omit<School, 'id' | 'image' | 'hint' | 'address'>) => void;
+  addSchool: (school: SchoolCreationPayload) => void;
   updateSchool: (schoolId: string, data: SchoolUpdatePayload) => void;
   addClass: (classData: Omit<Class, 'id'>) => void;
   updateClass: (classId: string, data: Omit<Class, 'id' | 'schoolId'>) => void;
@@ -69,24 +76,48 @@ interface AppState {
   getNotesFor: (epreuve: string, sequence: string, trimestre: string) => Note[];
 }
 
-// --- INITIAL DATA (start with empty arrays) ---
-const initialSchools: School[] = [];
-const initialClasses: Class[] = [];
-const initialStudents: Student[] = [];
-const initialNotes: Note[] = [];
-
 // --- CONTEXT ---
 const AppContext = createContext<AppState | undefined>(undefined);
 
+// Helper to get initial state from localStorage
+const getInitialState = <T,>(key: string, fallback: T): T => {
+    if (typeof window === 'undefined') {
+        return fallback;
+    }
+    try {
+        const item = window.localStorage.getItem(key);
+        return item ? JSON.parse(item) : fallback;
+    } catch (error) {
+        console.warn(`Error reading localStorage key “${key}”:`, error);
+        return fallback;
+    }
+};
 
 export function AppProvider({ children }: { children: ReactNode }) {
-  const [schools, setSchools] = useState<School[]>(initialSchools);
-  const [classes, setClasses] = useState<Class[]>(initialClasses);
-  const [students, setStudents] = useState<Student[]>(initialStudents);
-  const [notes, setNotes] = useState<Note[]>(initialNotes);
-  const [activeSchoolId, setActiveSchoolId] = useState<string | null>(null);
+  const [schools, setSchools] = useState<School[]>(() => getInitialState('maClasse2Pro_schools', []));
+  const [classes, setClasses] = useState<Class[]>(() => getInitialState('maClasse2Pro_classes', []));
+  const [students, setStudents] = useState<Student[]>(() => getInitialState('maClasse2Pro_students', []));
+  const [notes, setNotes] = useState<Note[]>(() => getInitialState('maClasse2Pro_notes', []));
+  const [activeSchoolId, setActiveSchoolId] = useState<string | null>(() => getInitialState('maClasse2Pro_activeSchoolId', null));
   const router = useRouter();
   const { toast } = useToast();
+
+  // Effect to save state to localStorage whenever it changes
+  useEffect(() => {
+    try {
+        window.localStorage.setItem('maClasse2Pro_schools', JSON.stringify(schools));
+        window.localStorage.setItem('maClasse2Pro_classes', JSON.stringify(classes));
+        window.localStorage.setItem('maClasse2Pro_students', JSON.stringify(students));
+        window.localStorage.setItem('maClasse2Pro_notes', JSON.stringify(notes));
+        if (activeSchoolId) {
+            window.localStorage.setItem('maClasse2Pro_activeSchoolId', JSON.stringify(activeSchoolId));
+        } else {
+             window.localStorage.removeItem('maClasse2Pro_activeSchoolId');
+        }
+    } catch (error) {
+        console.warn(`Error writing to localStorage:`, error);
+    }
+  }, [schools, classes, students, notes, activeSchoolId]);
   
   // Set the first school as active when the component mounts and schools are loaded
    useEffect(() => {
@@ -95,7 +126,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     }
   }, [schools, activeSchoolId]);
 
-  const addSchool = (schoolData: Omit<School, 'id' | 'image' | 'hint' | 'address'>) => {
+  const addSchool = (schoolData: SchoolCreationPayload) => {
     const isDuplicate = schools.some(school => {
         const nameMatch = school.name.toLowerCase() === schoolData.name.toLowerCase();
         const orderMatch = school.orders.some(order => schoolData.orders.includes(order));
@@ -115,8 +146,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       ...schoolData,
       id: schoolData.name.toLowerCase().replace(/\s+/g, '-') + `-${Date.now()}`,
       image: 'https://placehold.co/600x400',
-      hint: 'new school',
-      address: 'Adresse à définir',
+      hint: 'school exterior',
     };
     setSchools(prev => [...prev, newSchool]); 
     setActiveSchoolId(newSchool.id);
@@ -320,3 +350,5 @@ export function useAppContext() {
   }
   return context;
 }
+
+    
