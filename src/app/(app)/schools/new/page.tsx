@@ -104,7 +104,6 @@ export default function NewSchoolPage() {
       name: values.name,
       type: values.establishmentType,
       orders: values.orders,
-      // Les autres champs (address, etc.) seront gérés dans le contexte
     });
   }
 
