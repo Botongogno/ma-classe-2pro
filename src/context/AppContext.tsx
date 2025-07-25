@@ -61,7 +61,7 @@ interface AppState {
   getSchoolById: (schoolId: string | null) => School | undefined;
   getSchoolStats: (schoolId: string) => { students: number; classes: number };
   getStudentCountForClass: (classId: string) => number;
-  saveNotes: (notesToSave: Note[]) => void;
+  saveNotes: (notesToSave: Note[], silent?: boolean) => void;
   getNotesFor: (epreuve: string, sequence: string, trimestre: string) => Note[];
 }
 
@@ -235,7 +235,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     }
   }
 
-  const saveNotes = (notesToSave: Note[]) => {
+  const saveNotes = (notesToSave: Note[], silent = false) => {
     setNotes(prevNotes => {
         const otherNotes = prevNotes.filter(n => 
             !notesToSave.some(nts => 
@@ -247,10 +247,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
         );
         return [...otherNotes, ...notesToSave];
     });
-    toast({
-        title: "Notes enregistrées !",
-        description: "Les notes ont été sauvegardées avec succès.",
-    });
+
+    if (!silent) {
+        toast({
+            title: "Notes enregistrées !",
+            description: "Les notes ont été sauvegardées avec succès.",
+        });
+    }
   };
 
   const getNotesFor = (epreuve: string, sequence: string, trimestre: string): Note[] => {
