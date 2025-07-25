@@ -18,6 +18,7 @@ import Link from 'next/link'
 
 const days = ["Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi", "Samedi"];
 const timeSlots: string[] = [];
+// Extend time slots from 7am to 10pm (22:00)
 for (let h = 7; h < 22; h++) {
     timeSlots.push(`${h < 10 ? '0' : ''}${h}:00`);
     timeSlots.push(`${h < 10 ? '0' : ''}${h}:30`);
@@ -78,12 +79,12 @@ export default function TimetablePage() {
             </Button>
         </div>
       </PageHeader>
-      <div className="bg-card rounded-lg shadow-lg border border-border overflow-x-auto">
-        <div className="grid grid-cols-[60px,repeat(6,minmax(180px,1fr))]">
+      <div className="bg-card rounded-lg shadow-lg border border-border h-[75vh] overflow-auto">
+        <div className="grid grid-cols-[60px,repeat(6,minmax(180px,1fr))] relative">
           {/* Header row */}
-          <div className="sticky left-0 bg-card z-30 border-b border-r border-border"></div>
+          <div className="sticky top-0 left-0 bg-card z-30 border-b border-r border-border"></div>
           {days.map(day => (
-            <div key={day} className="p-2 text-center font-bold font-headline text-primary border-b border-r last:border-r-0 border-border">
+            <div key={day} className="sticky top-0 p-2 text-center font-bold font-headline text-primary border-b border-r last:border-r-0 border-border bg-card z-20">
               {day}
             </div>
           ))}

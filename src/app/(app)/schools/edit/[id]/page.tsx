@@ -13,6 +13,7 @@ export default function EditSchoolPage() {
   const { id } = useParams()
   const { getSchoolById } = useAppContext()
   
+  // Ensure id is a string, as useParams can return string | string[]
   const schoolId = Array.isArray(id) ? id[0] : id;
   const schoolToEdit = getSchoolById(schoolId);
 
@@ -22,7 +23,7 @@ export default function EditSchoolPage() {
         <Info className="h-4 w-4" />
         <AlertTitle>Établissement non trouvé</AlertTitle>
         <AlertDescription>
-          L'établissement que vous essayez de modifier n'existe pas.
+          L'établissement que vous essayez de modifier n'existe pas. Cela peut se produire si vous rafraîchissez la page. Les données sont actuellement stockées en mémoire.
           <Link href="/schools" className="ml-2 underline">Retour à la liste des établissements</Link>
         </AlertDescription>
       </Alert>
