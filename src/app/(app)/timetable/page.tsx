@@ -253,7 +253,8 @@ export default function TimetablePage() {
     const height = ((endTimeInMinutes - startTimeInMinutes) / 30) * 2;
 
     return {
-      gridColumnStart: dayIndex + 2, // +2 because time column is 1
+      gridColumn: `${dayIndex + 1} / span 1`, // Corrected to use gridColumn shorthand
+      gridRow: '1 / -1', // Span all rows within the day column
       top: `${top}rem`,
       height: `${height}rem`,
     }
@@ -322,55 +323,56 @@ export default function TimetablePage() {
                 </div>
             ))}
           </div>
-
-          {/* Events grid */}
-          <div className="row-start-2 col-start-2 col-span-6 grid grid-cols-6 relative">
-            {/* Background grid lines */}
-            {days.map((day) => (
-              <div key={day} className="border-r last:border-r-0 border-border">
-                {timeSlots.map((_, i) => (
-                  <div key={i} className={`h-[2rem] ${i % 2 === 0 ? 'border-b border-border' : 'border-b border-border border-dashed'}`}></div>
-                ))}
-              </div>
-            ))}
-            
-            {filteredEvents.length === 0 && (
-              <div className="absolute inset-0 flex items-center justify-center col-span-6 pointer-events-none">
-                <div className="text-center text-muted-foreground">
-                  <p>Aucun cours programmé.</p>
-                  <p className="text-sm">Cliquez sur "Ajouter un cours" pour commencer.</p>
+          
+           {/* Grid body */}
+           <div className="row-start-2 col-start-2 col-span-6 grid grid-cols-6 relative">
+              {/* Day columns */}
+              {days.map((day) => (
+                <div key={day} className="border-r last:border-r-0 border-border relative">
+                  {/* Time slots for background lines */}
+                  {timeSlots.map((_, i) => (
+                    <div key={i} className={`h-[2rem] ${i % 2 === 0 ? 'border-b border-border' : 'border-b border-border border-dashed'}`}></div>
+                  ))}
                 </div>
-              </div>
-            )}
-
-            {filteredEvents.map((event, index) => {
-              const position = getEventPosition(event);
-              if (!position) return null;
+              ))}
               
-              const eventClassNames = "absolute w-[calc(100%-4px)] m-[2px] p-2 rounded-md border text-sm flex flex-col overflow-hidden";
-              const colorClass = eventColors[index % eventColors.length];
-
-              return (
-                <div 
-                  key={event.id} 
-                  style={position} 
-                  className={cn(eventClassNames, colorClass, 'border-gray-400')}
-                >
-                  <p className="font-bold truncate">{event.label}</p>
-                  <p className="text-xs">{event.startTime} - {event.endTime}</p>
-                  <div className="flex flex-wrap gap-1 mt-1">
-                    {event.classIds.map(id => {
-                        const c = classes.find(cl => cl.id === id);
-                        return c ? <Badge key={id} variant="secondary" className="text-xs">{c.name}</Badge> : null;
-                    })}
+              {/* Placed events */}
+              {filteredEvents.length === 0 && (
+                <div className="absolute inset-0 flex items-center justify-center col-span-6 pointer-events-none">
+                  <div className="text-center text-muted-foreground">
+                    <p>Aucun cours programmé.</p>
+                    <p className="text-sm">Cliquez sur "Ajouter un cours" pour commencer.</p>
                   </div>
                 </div>
-              )
-            })}
-          </div>
+              )}
+
+              {filteredEvents.map((event, index) => {
+                const position = getEventPosition(event);
+                if (!position) return null;
+                
+                const eventClassNames = "absolute w-[calc(100%-4px)] m-[2px] p-2 rounded-md border text-sm flex flex-col overflow-hidden";
+                const colorClass = eventColors[index % eventColors.length];
+
+                return (
+                  <div 
+                    key={event.id} 
+                    style={position} 
+                    className={cn(eventClassNames, colorClass, 'border-gray-400')}
+                  >
+                    <p className="font-bold truncate">{event.label}</p>
+                    <p className="text-xs">{event.startTime} - {event.endTime}</p>
+                    <div className="flex flex-wrap gap-1 mt-1">
+                      {event.classIds.map(id => {
+                          const c = classes.find(cl => cl.id === id);
+                          return c ? <Badge key={id} variant="secondary" className="text-xs">{c.name}</Badge> : null;
+                      })}
+                    </div>
+                  </div>
+                )
+              })}
+           </div>
         </div>
       </div>
     </>
   )
 }
-
