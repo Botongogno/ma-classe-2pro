@@ -104,12 +104,18 @@ function EventFormDialog({ trigger, eventToEdit, onSave }: { trigger: React.Reac
           <div className="grid grid-cols-2 gap-4">
             <div>
               <Label htmlFor="day">Jour</Label>
-              <Select onValueChange={(val) => control.setValue('day', val)} defaultValue={eventToEdit?.day}>
-                <SelectTrigger id="day"><SelectValue placeholder="Choisir un jour" /></SelectTrigger>
-                <SelectContent>
-                  {days.map(day => <SelectItem key={day} value={day}>{day}</SelectItem>)}
-                </SelectContent>
-              </Select>
+              <Controller
+                name="day"
+                control={control}
+                render={({ field }) => (
+                  <Select onValueChange={field.onChange} defaultValue={field.value}>
+                    <SelectTrigger id="day"><SelectValue placeholder="Choisir un jour" /></SelectTrigger>
+                    <SelectContent>
+                      {days.map(day => <SelectItem key={day} value={day}>{day}</SelectItem>)}
+                    </SelectContent>
+                  </Select>
+                )}
+               />
               {errors.day && <p className="text-sm text-destructive mt-1">{errors.day.message}</p>}
             </div>
              <div>
@@ -121,18 +127,30 @@ function EventFormDialog({ trigger, eventToEdit, onSave }: { trigger: React.Reac
           <div className="grid grid-cols-2 gap-4">
             <div>
               <Label htmlFor="startTime">Début</Label>
-              <Select onValueChange={(val) => control.setValue('startTime', val)} defaultValue={eventToEdit?.startTime}>
-                <SelectTrigger id="startTime"><SelectValue placeholder="Choisir" /></SelectTrigger>
-                <SelectContent>{timeSlots.map(t => <SelectItem key={t} value={t}>{t}</SelectItem>)}</SelectContent>
-              </Select>
+              <Controller
+                name="startTime"
+                control={control}
+                render={({ field }) => (
+                  <Select onValueChange={field.onChange} defaultValue={field.value}>
+                    <SelectTrigger id="startTime"><SelectValue placeholder="Choisir" /></SelectTrigger>
+                    <SelectContent>{timeSlots.map(t => <SelectItem key={t} value={t}>{t}</SelectItem>)}</SelectContent>
+                  </Select>
+                )}
+              />
               {errors.startTime && <p className="text-sm text-destructive mt-1">{errors.startTime.message}</p>}
             </div>
             <div>
               <Label htmlFor="endTime">Fin</Label>
-              <Select onValueChange={(val) => control.setValue('endTime', val)} defaultValue={eventToEdit?.endTime}>
-                <SelectTrigger id="endTime"><SelectValue placeholder="Choisir" /></SelectTrigger>
-                <SelectContent>{timeSlots.map(t => <SelectItem key={t} value={t}>{t}</SelectItem>)}</SelectContent>
-              </Select>
+               <Controller
+                name="endTime"
+                control={control}
+                render={({ field }) => (
+                  <Select onValueChange={field.onChange} defaultValue={field.value}>
+                    <SelectTrigger id="endTime"><SelectValue placeholder="Choisir" /></SelectTrigger>
+                    <SelectContent>{timeSlots.map(t => <SelectItem key={t} value={t}>{t}</SelectItem>)}</SelectContent>
+                  </Select>
+                )}
+              />
                {errors.endTime && <p className="text-sm text-destructive mt-1">{errors.endTime.message}</p>}
             </div>
           </div>
@@ -235,7 +253,7 @@ export default function TimetablePage() {
     const height = ((endTimeInMinutes - startTimeInMinutes) / 30) * 2;
 
     return {
-      gridColumnStart: dayIndex + 1,
+      gridColumnStart: dayIndex + 2, // +2 because time column is 1
       top: `${top}rem`,
       height: `${height}rem`,
     }
@@ -355,3 +373,4 @@ export default function TimetablePage() {
     </>
   )
 }
+
