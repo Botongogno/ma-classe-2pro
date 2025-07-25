@@ -51,6 +51,7 @@ const formSchema = z.object({
 const establishmentTypes = [
     "Lycée classique", 
     "Lycée d’Enseignement Général", 
+    "Collège d'Enseignement Général",
     "Lycée Technique", 
     "Collège d'Enseignement Technique Industriel et Commercial (CETIC)", 
     "Collège d'Enseignement Technique Industriel pour Fille (CETIF)"
@@ -71,7 +72,7 @@ const teachingOrders = [
 
 export default function NewSchoolPage() {
   const { toast } = useToast()
-  const { schools, addSchool } = useAppContext();
+  const { addSchool } = useAppContext();
   
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
@@ -99,21 +100,6 @@ export default function NewSchoolPage() {
 
 
   function onSubmit(values: z.infer<typeof formSchema>) {
-    const isDuplicate = schools.some(school => {
-        const nameMatch = school.name.toLowerCase() === values.name.toLowerCase();
-        const orderMatch = school.orders.some(order => values.orders.includes(order));
-        return nameMatch && orderMatch;
-    });
-
-    if (isDuplicate) {
-        toast({
-            variant: "destructive",
-            title: "Établissement déjà existant",
-            description: "Un établissement avec ce nom et cet ordre d'enseignement existe déjà.",
-        });
-        return; 
-    }
-
     addSchool({
       name: values.name,
       type: values.establishmentType,
@@ -169,7 +155,7 @@ export default function NewSchoolPage() {
              <CardHeader>
                 <CardTitle className="font-headline text-xl">Informations Administratives</CardTitle>
                 <CardDescription>Pour l'en-tête des documents officiels.</CardDescription>
-             </CardHeader>
+             </Header>
             <CardContent className="space-y-6">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                      <FormItem>

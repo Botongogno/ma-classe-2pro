@@ -61,7 +61,6 @@ export function SidebarNav() {
           </div>
           <div className={state === 'collapsed' ? 'hidden' : ''}>
             <span className="font-bold text-lg font-headline text-primary">MaClasse 2Pro</span>
-            <p className="text-xs text-muted-foreground">Département de Français</p>
           </div>
         </div>
       </SidebarHeader>
@@ -91,7 +90,7 @@ export function SidebarNav() {
                 <Button variant="ghost" className="w-full justify-start p-2 h-auto">
                     <div className="flex items-center gap-3">
                         <Avatar className="h-10 w-10">
-                        <AvatarImage src={`https://placehold.co/40x40?text=${user?.displayName?.charAt(0)}`} alt="User avatar" data-ai-hint="person" />
+                        <AvatarImage src={user?.photoURL || `https://placehold.co/40x40?text=${user?.displayName?.charAt(0)}`} alt="User avatar" data-ai-hint="person" />
                         <AvatarFallback>{user?.displayName?.charAt(0)}</AvatarFallback>
                         </Avatar>
                         <div className={`flex flex-col items-start ${state === 'collapsed' ? 'hidden' : ''}`}>
@@ -104,9 +103,11 @@ export function SidebarNav() {
             <DropdownMenuContent side="right" align="start" className="w-56 mb-2">
                 <DropdownMenuLabel>Mon Compte</DropdownMenuLabel>
                 <DropdownMenuSeparator/>
-                <DropdownMenuItem>
-                    <User className="mr-2 h-4 w-4" />
-                    <span>Profil</span>
+                <DropdownMenuItem asChild>
+                    <Link href="/profile">
+                        <User className="mr-2 h-4 w-4" />
+                        <span>Profil</span>
+                    </Link>
                 </DropdownMenuItem>
                  <DropdownMenuItem onClick={logout}>
                     <LogOut className="mr-2 h-4 w-4" />

@@ -15,7 +15,8 @@ import {
   FacebookAuthProvider,
   TwitterAuthProvider,
   signInWithPopup,
-  AuthProvider as FirebaseAuthProvider
+  AuthProvider as FirebaseAuthProvider,
+  sendPasswordResetEmail,
 } from "firebase/auth";
 import { app } from '@/lib/firebase';
 import { useToast } from '@/hooks/use-toast';
@@ -27,6 +28,7 @@ interface AuthState {
   register: (email: string, pass: string, name: string) => Promise<void>;
   logout: () => Promise<void>;
   loginWithProvider: (providerName: 'google' | 'facebook' | 'x') => Promise<void>;
+  resetPassword: (email: string) => Promise<void>;
 }
 
 const AuthContext = createContext<AuthState | undefined>(undefined);
@@ -137,11 +139,31 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setLoading(false);
     }
   };
+
+  const resetPassword = async (email: string) => {
+    setLoading(true);
+    try {
+      await sendPasswordResetEmail(auth, email);
+      toast({
+        title: "Email envoyé",
+        description: "Un lien de réinitialisation de mot de passe a été envoyé à votre adresse e-mail.",
+      });
+    } catch (error: any) {
+       toast({
+        variant: "destructive",
+        title: "Erreur",
+        description: error.message || "Impossible d'envoyer l'e-mail de réinitialisation.",
+      });
+    } finally {
+      setLoading(false);
+    }
+  };
   
   useEffect(() => {
     if (loading) return;
 
-    const isAuthPage = pathname === '/login' || pathname === '/register';
+    const authPages = ['/login', '/register', '/forgot-password'];
+    const isAuthPage = authPages.includes(pathname);
     
     if (!user && !isAuthPage) {
         router.push('/login');
@@ -161,9 +183,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     register,
     logout,
     loginWithProvider,
+    resetPassword,
   };
 
-  const isAuthPage = pathname === '/login' || pathname === '/register';
+  const authPages = ['/login', '/register', '/forgot-password'];
+  const isAuthPage = authPages.includes(pathname);
+  
   if(loading || (!user && !isAuthPage) || (user && isAuthPage)) {
     return (
         <div className="flex h-screen w-full items-center justify-center">

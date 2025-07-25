@@ -35,7 +35,11 @@ export default function DashboardPage() {
 
   return (
     <>
-      <PageHeader title="Tableau de Bord" subtitle="Bienvenue sur votre espace de gestion scolaire." />
+      <PageHeader title="Tableau de Bord" subtitle="Bienvenue sur votre espace de gestion scolaire.">
+          <div className="text-sm text-muted-foreground font-semibold border-l-2 pl-2 border-primary">
+              Département de Français
+          </div>
+      </PageHeader>
       
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4 mb-6">
         {stats.map((stat) => (

@@ -77,7 +77,7 @@ export default function LoginPage() {
             </CardHeader>
             <CardContent>
                 <Form {...form}>
-                    <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+                    <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
                         <FormField
                             control={form.control}
                             name="email"
@@ -96,7 +96,12 @@ export default function LoginPage() {
                             name="password"
                             render={({ field }) => (
                                 <FormItem>
-                                    <FormLabel>Mot de passe</FormLabel>
+                                     <div className="flex items-center justify-between">
+                                        <FormLabel>Mot de passe</FormLabel>
+                                        <Button variant="link" size="sm" className="p-0 h-auto text-xs" asChild>
+                                            <Link href="/forgot-password">Mot de passe oublié ?</Link>
+                                        </Button>
+                                    </div>
                                     <div className="relative">
                                         <FormControl>
                                             <Input 

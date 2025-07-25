@@ -77,6 +77,22 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, [schools, activeSchoolId]);
 
   const addSchool = (schoolData: Omit<School, 'id' | 'image' | 'hint' | 'address'>) => {
+    const isDuplicate = schools.some(school => {
+        const nameMatch = school.name.toLowerCase() === schoolData.name.toLowerCase();
+        // Check if there is any intersection between the orders arrays
+        const orderMatch = school.orders.some(order => schoolData.orders.includes(order));
+        return nameMatch && orderMatch;
+    });
+
+    if (isDuplicate) {
+        toast({
+            variant: "destructive",
+            title: "Établissement déjà existant",
+            description: "Un établissement avec le même nom et au moins un ordre d'enseignement commun existe déjà.",
+        });
+        return; 
+    }
+
     const newSchool: School = {
       ...schoolData,
       id: schoolData.name.toLowerCase().replace(/\s+/g, '-'),
