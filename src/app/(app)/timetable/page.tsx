@@ -1,7 +1,7 @@
 
 'use client'
 
-import React, { useState, useMemo } from 'react'
+import React, { useState, useMemo, useCallback } from 'react'
 import PageHeader from '@/components/page-header'
 import {
   Select,
@@ -10,37 +10,239 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
-import { useAppContext } from '@/context/AppContext'
-import { PlusCircle, Info } from 'lucide-react'
+import { useAppContext, TimetableEvent, Class } from '@/context/AppContext'
+import { PlusCircle, Info, Trash2, Edit } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import Link from 'next/link'
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogTrigger, DialogClose } from '@/components/ui/dialog'
+import { useForm, Controller } from 'react-hook-form'
+import { zodResolver } from '@hookform/resolvers/zod'
+import * as z from 'zod'
+import { Label } from '@/components/ui/label'
+import { Input } from '@/components/ui/input'
+import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command'
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
+import { Check } from 'lucide-react'
+import { cn } from '@/lib/utils'
+import { Badge } from '@/components/ui/badge'
 
 const days = ["Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi", "Samedi"];
 const timeSlots: string[] = [];
-// Extend time slots from 7am to 10pm (22:00)
 for (let h = 7; h < 22; h++) {
     timeSlots.push(`${h < 10 ? '0' : ''}${h}:00`);
     timeSlots.push(`${h < 10 ? '0' : ''}${h}:30`);
 }
+const timeToMinutes = (time: string) => {
+  const [hours, minutes] = time.split(':').map(Number);
+  return hours * 60 + minutes;
+};
 
-// TODO: Remplacer par une logique de gestion d'événements
-const allEvents: any[] = []; 
+const eventSchema = z.object({
+  classIds: z.array(z.string()).min(1, "Veuillez sélectionner au moins une classe."),
+  day: z.string().min(1, "Veuillez sélectionner un jour."),
+  startTime: z.string().min(1, "Veuillez sélectionner une heure de début."),
+  endTime: z.string().min(1, "Veuillez sélectionner une heure de fin."),
+  label: z.string().min(1, "Veuillez entrer un libellé pour le cours."),
+}).refine(data => timeToMinutes(data.startTime) < timeToMinutes(data.endTime), {
+  message: "L'heure de fin doit être après l'heure de début.",
+  path: ["endTime"],
+});
+
+type EventFormData = z.infer<typeof eventSchema>;
+
+
+function EventFormDialog({ trigger, eventToEdit, onSave }: { trigger: React.ReactNode, eventToEdit?: TimetableEvent, onSave: (data: EventFormData) => void }) {
+  const { classes, activeSchoolId } = useAppContext();
+  const schoolClasses = useMemo(() => classes.filter(c => c.schoolId === activeSchoolId), [classes, activeSchoolId]);
+  const [open, setOpen] = useState(false);
+
+  const { control, handleSubmit, register, formState: { errors } } = useForm<EventFormData>({
+    resolver: zodResolver(eventSchema),
+    defaultValues: eventToEdit || {
+      classIds: [],
+      day: '',
+      startTime: '',
+      endTime: '',
+      label: ''
+    }
+  });
+
+  const onSubmit = (data: EventFormData) => {
+    onSave(data);
+    setOpen(false);
+  }
+
+  return (
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogTrigger asChild>{trigger}</DialogTrigger>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>{eventToEdit ? 'Modifier le cours' : 'Ajouter un nouveau cours'}</DialogTitle>
+          <DialogDescription>
+            Sélectionnez les classes, l'horaire et le libellé du cours.
+          </DialogDescription>
+        </DialogHeader>
+        <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+          <div>
+            <Label>Classe(s)</Label>
+            <Controller
+              name="classIds"
+              control={control}
+              render={({ field }) => (
+                <MultiSelect
+                  options={schoolClasses.map(c => ({ value: c.id, label: c.name }))}
+                  selected={field.value}
+                  onChange={field.onChange}
+                  className="w-full"
+                />
+              )}
+            />
+            {errors.classIds && <p className="text-sm text-destructive mt-1">{errors.classIds.message}</p>}
+          </div>
+
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <Label htmlFor="day">Jour</Label>
+              <Select onValueChange={(val) => control.setValue('day', val)} defaultValue={eventToEdit?.day}>
+                <SelectTrigger id="day"><SelectValue placeholder="Choisir un jour" /></SelectTrigger>
+                <SelectContent>
+                  {days.map(day => <SelectItem key={day} value={day}>{day}</SelectItem>)}
+                </SelectContent>
+              </Select>
+              {errors.day && <p className="text-sm text-destructive mt-1">{errors.day.message}</p>}
+            </div>
+             <div>
+              <Label htmlFor="label">Libellé</Label>
+              <Input id="label" {...register('label')} placeholder="Ex: Grammaire" />
+              {errors.label && <p className="text-sm text-destructive mt-1">{errors.label.message}</p>}
+            </div>
+          </div>
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <Label htmlFor="startTime">Début</Label>
+              <Select onValueChange={(val) => control.setValue('startTime', val)} defaultValue={eventToEdit?.startTime}>
+                <SelectTrigger id="startTime"><SelectValue placeholder="Choisir" /></SelectTrigger>
+                <SelectContent>{timeSlots.map(t => <SelectItem key={t} value={t}>{t}</SelectItem>)}</SelectContent>
+              </Select>
+              {errors.startTime && <p className="text-sm text-destructive mt-1">{errors.startTime.message}</p>}
+            </div>
+            <div>
+              <Label htmlFor="endTime">Fin</Label>
+              <Select onValueChange={(val) => control.setValue('endTime', val)} defaultValue={eventToEdit?.endTime}>
+                <SelectTrigger id="endTime"><SelectValue placeholder="Choisir" /></SelectTrigger>
+                <SelectContent>{timeSlots.map(t => <SelectItem key={t} value={t}>{t}</SelectItem>)}</SelectContent>
+              </Select>
+               {errors.endTime && <p className="text-sm text-destructive mt-1">{errors.endTime.message}</p>}
+            </div>
+          </div>
+          <DialogFooter>
+            <DialogClose asChild><Button variant="outline">Annuler</Button></DialogClose>
+            <Button type="submit">Enregistrer</Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  )
+}
+
+function MultiSelect({ options, selected, onChange, className }: {
+  options: { value: string, label: string }[],
+  selected: string[],
+  onChange: (selected: string[]) => void,
+  className?: string
+}) {
+  const [open, setOpen] = useState(false)
+  const selectedLabels = options.filter(opt => selected.includes(opt.value)).map(opt => opt.label).join(', ')
+
+  return (
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger asChild>
+        <Button
+          variant="outline"
+          role="combobox"
+          aria-expanded={open}
+          className={`w-full justify-between ${selected.length > 0 ? '' : 'text-muted-foreground'}`}
+        >
+          <span className="truncate">{selected.length > 0 ? selectedLabels : "Sélectionner une ou plusieurs classes"}</span>
+        </Button>
+      </PopoverTrigger>
+      <PopoverContent className="w-[--radix-popover-trigger-width] p-0">
+        <Command>
+          <CommandInput placeholder="Rechercher une classe..." />
+          <CommandList>
+            <CommandEmpty>Aucune classe trouvée.</CommandEmpty>
+            <CommandGroup>
+              {options.map((option) => (
+                <CommandItem
+                  key={option.value}
+                  onSelect={() => {
+                    const newSelected = selected.includes(option.value)
+                      ? selected.filter((item) => item !== option.value)
+                      : [...selected, option.value];
+                    onChange(newSelected);
+                  }}
+                >
+                  <Check
+                    className={cn(
+                      "mr-2 h-4 w-4",
+                      selected.includes(option.value) ? "opacity-100" : "opacity-0"
+                    )}
+                  />
+                  {option.label}
+                </CommandItem>
+              ))}
+            </CommandGroup>
+          </CommandList>
+        </Command>
+      </PopoverContent>
+    </Popover>
+  );
+}
+
 
 export default function TimetablePage() {
-  const { schools, classes, activeSchoolId } = useAppContext();
+  const { classes, activeSchoolId, events, addEvent, updateEvent, deleteEvent } = useAppContext();
   
   const schoolClasses = useMemo(() => classes.filter(c => c.schoolId === activeSchoolId), [classes, activeSchoolId]);
   
   const [selectedClassId, setSelectedClassId] = useState<string>('all');
   
   const filteredEvents = useMemo(() => {
-    return allEvents.filter(event => {
+    return events.filter(event => {
       const schoolMatch = activeSchoolId === null || event.schoolId === activeSchoolId;
-      const classMatch = selectedClassId === 'all' || event.classId === selectedClassId;
+      const classMatch = selectedClassId === 'all' || event.classIds.includes(selectedClassId);
       return schoolMatch && classMatch;
     });
-  }, [activeSchoolId, selectedClassId]);
+  }, [activeSchoolId, selectedClassId, events]);
+
+  const handleSaveEvent = (data: EventFormData) => {
+    if (activeSchoolId) {
+      addEvent({ ...data, schoolId: activeSchoolId });
+    }
+  }
+  
+  const getEventPosition = (event: TimetableEvent) => {
+    const dayIndex = days.indexOf(event.day);
+    if (dayIndex === -1) return null;
+
+    const startTimeInMinutes = timeToMinutes(event.startTime);
+    const endTimeInMinutes = timeToMinutes(event.endTime);
+    const startOffsetMinutes = startTimeInMinutes - timeToMinutes('07:00');
+    
+    // Each 30-min slot is 2rem high. 1 min = 2/30 rem.
+    const top = (startOffsetMinutes / 30) * 2;
+    const height = ((endTimeInMinutes - startTimeInMinutes) / 30) * 2;
+
+    return {
+      gridColumnStart: dayIndex + 1,
+      top: `${top}rem`,
+      height: `${height}rem`,
+    }
+  }
+  
+  const eventColors = ['bg-blue-200', 'bg-green-200', 'bg-yellow-200', 'bg-purple-200', 'bg-pink-200'];
+
 
   if (!activeSchoolId) {
      return (
@@ -73,10 +275,15 @@ export default function TimetablePage() {
                      {schoolClasses.map(c => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}
                 </SelectContent>
             </Select>
-            <Button disabled>
-              <PlusCircle className="mr-2"/>
-              Ajouter un cours
-            </Button>
+             <EventFormDialog
+              trigger={
+                <Button disabled={schoolClasses.length === 0}>
+                  <PlusCircle className="mr-2"/>
+                  Ajouter un cours
+                </Button>
+              }
+              onSave={handleSaveEvent}
+            />
         </div>
       </PageHeader>
       <div className="bg-card rounded-lg shadow-lg border border-border h-[75vh] overflow-auto">
@@ -109,9 +316,8 @@ export default function TimetablePage() {
               </div>
             ))}
             
-            {/* Message if no events */}
             {filteredEvents.length === 0 && (
-              <div className="absolute inset-0 flex items-center justify-center col-span-6">
+              <div className="absolute inset-0 flex items-center justify-center col-span-6 pointer-events-none">
                 <div className="text-center text-muted-foreground">
                   <p>Aucun cours programmé.</p>
                   <p className="text-sm">Cliquez sur "Ajouter un cours" pour commencer.</p>
@@ -119,7 +325,30 @@ export default function TimetablePage() {
               </div>
             )}
 
-            {/* TODO: Add event rendering logic here when data is available */}
+            {filteredEvents.map((event, index) => {
+              const position = getEventPosition(event);
+              if (!position) return null;
+              
+              const eventClassNames = "absolute w-[calc(100%-4px)] m-[2px] p-2 rounded-md border text-sm flex flex-col overflow-hidden";
+              const colorClass = eventColors[index % eventColors.length];
+
+              return (
+                <div 
+                  key={event.id} 
+                  style={position} 
+                  className={cn(eventClassNames, colorClass, 'border-gray-400')}
+                >
+                  <p className="font-bold truncate">{event.label}</p>
+                  <p className="text-xs">{event.startTime} - {event.endTime}</p>
+                  <div className="flex flex-wrap gap-1 mt-1">
+                    {event.classIds.map(id => {
+                        const c = classes.find(cl => cl.id === id);
+                        return c ? <Badge key={id} variant="secondary" className="text-xs">{c.name}</Badge> : null;
+                    })}
+                  </div>
+                </div>
+              )
+            })}
           </div>
         </div>
       </div>

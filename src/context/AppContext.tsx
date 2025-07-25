@@ -51,6 +51,16 @@ export interface Note {
     ds: number | null;
 }
 
+export interface TimetableEvent {
+    id: string;
+    schoolId: string;
+    classIds: string[];
+    day: string; // Lundi, Mardi...
+    startTime: string; // "08:00"
+    endTime: string; // "10:00"
+    label: string; // "Grammaire", "Mathématiques"
+}
+
 type SchoolUpdatePayload = Omit<School, 'id' | 'image' | 'hint' >;
 type SchoolCreationPayload = Omit<School, 'id' | 'image' | 'hint'>;
 
@@ -60,6 +70,7 @@ interface AppState {
   classes: Class[];
   students: Student[];
   notes: Note[];
+  events: TimetableEvent[];
   activeSchoolId: string | null;
   addSchool: (school: SchoolCreationPayload) => void;
   updateSchool: (schoolId: string, data: SchoolUpdatePayload) => void;
@@ -77,6 +88,9 @@ interface AppState {
   getStudentCountForClass: (classId: string) => number;
   saveNotes: (notesToSave: Note[], silent?: boolean) => void;
   getNotesFor: (epreuve: string, sequence: string, trimestre: string) => Note[];
+  addEvent: (eventData: Omit<TimetableEvent, 'id'>) => void;
+  updateEvent: (eventId: string, eventData: Partial<Omit<TimetableEvent, 'id' | 'schoolId'>>) => void;
+  deleteEvent: (eventId: string) => void;
 }
 
 // --- CONTEXT ---
@@ -101,6 +115,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [classes, setClasses] = useState<Class[]>(() => getInitialState('maClasse2Pro_classes', []));
   const [students, setStudents] = useState<Student[]>(() => getInitialState('maClasse2Pro_students', []));
   const [notes, setNotes] = useState<Note[]>(() => getInitialState('maClasse2Pro_notes', []));
+  const [events, setEvents] = useState<TimetableEvent[]>(() => getInitialState('maClasse2Pro_events', []));
   const [activeSchoolId, setActiveSchoolId] = useState<string | null>(() => getInitialState('maClasse2Pro_activeSchoolId', null));
   const router = useRouter();
   const { toast } = useToast();
@@ -112,6 +127,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         window.localStorage.setItem('maClasse2Pro_classes', JSON.stringify(classes));
         window.localStorage.setItem('maClasse2Pro_students', JSON.stringify(students));
         window.localStorage.setItem('maClasse2Pro_notes', JSON.stringify(notes));
+        window.localStorage.setItem('maClasse2Pro_events', JSON.stringify(events));
         if (activeSchoolId) {
             window.localStorage.setItem('maClasse2Pro_activeSchoolId', JSON.stringify(activeSchoolId));
         } else {
@@ -120,7 +136,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     } catch (error) {
         console.warn(`Error writing to localStorage:`, error);
     }
-  }, [schools, classes, students, notes, activeSchoolId]);
+  }, [schools, classes, students, notes, events, activeSchoolId]);
   
   // Set the first school as active when the component mounts and schools are loaded
    useEffect(() => {
@@ -161,7 +177,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   };
 
   const updateSchool = (schoolId: string, data: SchoolUpdatePayload) => {
-    setSchools(prev => prev.map(s => s.id === schoolId ? { ...s, ...data } : s));
+    setSchools(prev => prev.map(s => s.id === schoolId ? { ...s, ...data, id: s.id, image: s.image, hint: s.hint } : s));
     toast({
         title: "Établissement mis à jour !",
         description: `Les informations de l'établissement ${data.name} ont été modifiées.`,
@@ -220,6 +236,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     const classesToDelete = classes.filter(c => c.schoolId === schoolId).map(c => c.id);
     setClasses(prev => prev.filter(c => c.schoolId !== schoolId));
     setStudents(prev => prev.filter(s => !classesToDelete.includes(s.classId)));
+    setEvents(prev => prev.filter(e => e.schoolId !== schoolId));
 
     toast({
       title: "Établissement supprimé",
@@ -239,6 +256,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
     setClasses(prev => prev.filter(c => c.id !== classId));
     setStudents(prev => prev.filter(s => s.classId !== classId));
+    setEvents(prev => prev.map(e => ({...e, classIds: e.classIds.filter(id => id !== classId)})).filter(e => e.classIds.length > 0));
+
     toast({
         title: "Classe supprimée",
         description: `La classe ${classToDelete.name} et tous ses élèves ont été supprimés.`,
@@ -319,11 +338,41 @@ export function AppProvider({ children }: { children: ReactNode }) {
     return notes.filter(n => n.epreuve === epreuve && n.sequence === sequence && n.trimestre === trimestre);
   }
 
+  const addEvent = (eventData: Omit<TimetableEvent, 'id'>) => {
+    const newEvent: TimetableEvent = {
+      ...eventData,
+      id: `evt-${Date.now()}`,
+    };
+    setEvents(prev => [...prev, newEvent]);
+    toast({
+      title: "Cours ajouté",
+      description: `Le cours "${newEvent.label}" a été ajouté à l'emploi du temps.`,
+    });
+  }
+
+  const updateEvent = (eventId: string, eventData: Partial<Omit<TimetableEvent, 'id' | 'schoolId'>>) => {
+    setEvents(prev => prev.map(e => e.id === eventId ? { ...e, ...eventData } : e));
+     toast({
+      title: "Cours mis à jour",
+      description: `Le cours a été modifié.`,
+    });
+  }
+
+  const deleteEvent = (eventId: string) => {
+    setEvents(prev => prev.filter(e => e.id !== eventId));
+    toast({
+      title: "Cours supprimé",
+      description: "Le cours a été retiré de l'emploi du temps.",
+      variant: "destructive"
+    });
+  }
+
   const value = {
     schools,
     classes,
     students,
     notes,
+    events,
     activeSchoolId,
     addSchool,
     updateSchool,
@@ -341,6 +390,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
     getStudentCountForClass,
     saveNotes,
     getNotesFor,
+    addEvent,
+    updateEvent,
+    deleteEvent,
   };
 
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>;
