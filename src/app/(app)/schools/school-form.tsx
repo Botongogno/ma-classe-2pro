@@ -83,9 +83,14 @@ export default function SchoolForm({ initialData }: SchoolFormProps) {
   const router = useRouter();
   const isEditMode = !!initialData;
 
-  const getDefaultValues = () => {
-    if (!isEditMode || !initialData) {
-      return {
+  const form = useForm<z.infer<typeof formSchema>>({
+    resolver: zodResolver(formSchema),
+    defaultValues: initialData ? {
+        ...initialData,
+        region: initialData.fullAddress?.split(', ')[2] || '',
+        department: initialData.fullAddress?.split(', ')[1] || '',
+        arrondissement: initialData.fullAddress?.split(', ')[0] || '',
+    } : {
         name: "",
         establishmentType: "",
         orders: [],
@@ -100,34 +105,7 @@ export default function SchoolForm({ initialData }: SchoolFormProps) {
         status: "",
         otherDenomination: "",
         regime: "",
-      };
-    }
-    
-    // Deconstruct fullAddress if it exists
-    const addressParts = initialData.fullAddress?.split(', ').reverse() || [];
-    const [region, department, arrondissement] = addressParts;
-
-    return {
-      name: initialData.name,
-      establishmentType: initialData.type,
-      orders: initialData.orders,
-      address: initialData.address,
-      phone: initialData.phone,
-      whatsapp: initialData.whatsapp,
-      email: initialData.email,
-      nationalRanking: initialData.nationalRanking,
-      region: region || '',
-      department: department || '',
-      arrondissement: arrondissement || '',
-      status: initialData.status || '',
-      otherDenomination: initialData.otherDenomination || '',
-      regime: initialData.regime || '',
-    };
-  };
-
-  const form = useForm<z.infer<typeof formSchema>>({
-    resolver: zodResolver(formSchema),
-    defaultValues: getDefaultValues(),
+    },
   })
 
   const watchRegion = form.watch('region');
@@ -138,17 +116,18 @@ export default function SchoolForm({ initialData }: SchoolFormProps) {
   const selectedDepartmentData = selectedRegionData?.departments.find(d => d.name === watchDepartment);
 
   React.useEffect(() => {
-    if (!isEditMode) {
-      form.resetField('department');
-      form.resetField('arrondissement');
+    if (form.getValues('region') !== selectedRegionData?.name) {
+      form.setValue('department', '');
+      form.setValue('arrondissement', '');
     }
-  }, [watchRegion, form, isEditMode]);
+  }, [watchRegion, selectedRegionData, form]);
 
   React.useEffect(() => {
-     if (!isEditMode) {
-      form.resetField('arrondissement');
+    if (form.getValues('department') !== selectedDepartmentData?.name) {
+      form.setValue('arrondissement', '');
     }
-  }, [watchDepartment, form, isEditMode]);
+  }, [watchDepartment, selectedDepartmentData, form]);
+
 
   function onSubmit(values: z.infer<typeof formSchema>) {
     const fullAddress = `${values.arrondissement}, ${values.department}, ${values.region}`;
