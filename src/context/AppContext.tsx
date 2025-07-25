@@ -32,6 +32,7 @@ interface AppState {
   classes: Class[];
   activeSchoolId: string | null;
   addSchool: (school: Omit<School, 'id' | 'students' | 'classes' | 'image' | 'hint' | 'address'>) => void;
+  addClass: (classData: Omit<Class, 'id' | 'students'>) => void;
   deleteSchool: (schoolId: string) => void;
   setActiveSchoolId: (schoolId: string | null) => void;
   getSchoolById: (schoolId: string | null) => School | undefined;
@@ -75,9 +76,9 @@ const initialSchools: School[] = [
 ];
 
 const initialClasses: Class[] = [
-  { id: 't-a4-lbm', name: 'Terminale A4 Espagnol', schoolId: 'lycee-bilingue-de-mfou', students: 45, type: 'ESG', cycle: '2nd Cycle' },
-  { id: 'p-c-lm2', name: 'Première C', schoolId: 'lycee-de-mballa-2', students: 52, type: 'ESG', cycle: '2nd Cycle' },
-  { id: 's-lm2', name: 'Seconde', schoolId: 'lycee-de-mballa-2', students: 78, type: 'ESG', cycle: '2nd Cycle' },
+  { id: 't-a4-lby', name: 'Terminale A4 Espagnol', schoolId: 'lycee-bilingue-de-yaounde', students: 45, type: 'ESG', cycle: '2nd Cycle' },
+  { id: 'p-c-cv', name: 'Première C', schoolId: 'college-vogt', students: 52, type: 'ESG', cycle: '2nd Cycle' },
+  { id: 's-ll', name: 'Seconde', schoolId: 'lycee-leclerc', students: 78, type: 'ESG', cycle: '2nd Cycle' },
 ];
 
 
@@ -112,6 +113,21 @@ export function AppProvider({ children }: { children: ReactNode }) {
     });
     router.push('/schools');
   };
+
+  const addClass = (classData: Omit<Class, 'id' | 'students'>) => {
+    const newClass: Class = {
+        ...classData,
+        id: `${classData.schoolId}-${classData.name.toLowerCase().replace(/\s+/g, '-')}`,
+        students: 0,
+    };
+    setClasses(prev => [...prev, newClass]);
+    setSchools(prev => prev.map(s => s.id === newClass.schoolId ? {...s, classes: s.classes + 1} : s));
+    toast({
+      title: "Classe créée avec succès !",
+      description: `La classe ${newClass.name} a été ajoutée.`,
+    });
+    router.push('/classes');
+  }
 
   const deleteSchool = (schoolId: string) => {
     const schoolToDelete = schools.find(s => s.id === schoolId);
@@ -156,6 +172,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     classes,
     activeSchoolId,
     addSchool,
+    addClass,
     deleteSchool,
     setActiveSchoolId: handleSetActiveSchoolId,
     getSchoolById,

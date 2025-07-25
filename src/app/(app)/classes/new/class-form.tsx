@@ -23,7 +23,6 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
-import { useToast } from "@/hooks/use-toast"
 import { Separator } from "@/components/ui/separator"
 import { Input } from "@/components/ui/input"
 import React from "react"
@@ -92,9 +91,15 @@ const sectionsForInd = [
   'Arts et Modes',
 ];
 
+const cycleLabels: { [key: string]: string } = {
+  '1er-cycle-esg': '1er Cycle (ESG)',
+  '2nd-cycle-esg': '2nd Cycle (ESG)',
+  '1er-cycle-estp': '1er Cycle (ESTP)',
+  '2nd-cycle-estp': '2nd Cycle (ESTP)',
+};
+
 export default function ClassForm() {
-  const { toast } = useToast()
-  const { activeSchoolId, getSchoolById } = useAppContext();
+  const { addClass, activeSchoolId, getSchoolById } = useAppContext();
   
   const activeSchool = getSchoolById(activeSchoolId);
 
@@ -119,7 +124,7 @@ export default function ClassForm() {
     });
   }, [watchOrder, form]);
 
-  if (!activeSchool) {
+  if (!activeSchoolId || !activeSchool) {
     return (
       <Alert>
         <Info className="h-4 w-4" />
@@ -135,16 +140,30 @@ export default function ClassForm() {
   }
 
   function onSubmit(values: z.infer<typeof formSchema>) {
-    console.log(values);
-    let className = `${values.level}`;
-    if ('series' in values && values.series) className += ` ${values.series}`;
-    if ('subSpecialty' in values && values.subSpecialty) className += ` ${values.subSpecialty}`;
+    let classNameParts: (string | undefined)[] = [values.level];
+
+    if (values.order === 'esg') {
+        classNameParts.push(values.series);
+        if (values.series === 'A4' && values.subSpecialty) {
+            classNameParts.push(values.subSpecialty);
+        }
+    } else if (values.order === 'estp') {
+        classNameParts.push(values.series);
+    }
+    if (values.section_libre) {
+        classNameParts.push(values.section_libre);
+    }
+
+    const className = classNameParts.filter(Boolean).join(' ');
+
+    const cycleLabel = values.cycle ? cycleLabels[values.cycle] : 'Cycle non défini';
     
-    // TODO: Connect this to AppContext to actually create a class
-    toast({
-      title: "Classe créée avec succès !",
-      description: `La classe ${className} a été ajoutée à ${activeSchool?.name}.`,
-    })
+    addClass({
+        name: className,
+        schoolId: activeSchoolId!,
+        type: values.order.toUpperCase() as 'ESG' | 'ESTP',
+        cycle: cycleLabel
+    });
   }
 
   return (
