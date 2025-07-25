@@ -1,7 +1,7 @@
 
 'use client'
 
-import React, { createContext, useContext, useState, ReactNode, useEffect } from 'react';
+import React, { createContext, useContext, useState, ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
 import { useToast } from "@/hooks/use-toast"
 
@@ -29,6 +29,9 @@ export interface Student {
     name: string;
     classId: string;
     matricule?: string;
+    dateOfBirth: string; // YYYY-MM-DD
+    gender: 'male' | 'female';
+    parentContact?: string;
 }
 
 interface AppState {
@@ -39,6 +42,7 @@ interface AppState {
   addSchool: (school: Omit<School, 'id' | 'image' | 'hint' | 'address'>) => void;
   addClass: (classData: Omit<Class, 'id'>) => void;
   addStudent: (studentData: Omit<Student, 'id'>) => void;
+  updateStudent: (studentId: string, studentData: Omit<Student, 'id'>) => void;
   deleteSchool: (schoolId: string) => void;
   deleteClass: (classId: string) => void;
   deleteStudent: (studentId: string) => void;
@@ -138,6 +142,14 @@ export function AppProvider({ children }: { children: ReactNode }) {
       description: `${newStudent.name} a été ajouté à la classe.`,
     });
   }
+  
+  const updateStudent = (studentId: string, studentData: Omit<Student, 'id'>) => {
+    setStudents(prev => prev.map(s => s.id === studentId ? { ...studentData, id: studentId } : s));
+    toast({
+      title: "Élève mis à jour",
+      description: `Les informations de ${studentData.name} ont été mises à jour.`,
+    });
+  };
 
   const deleteSchool = (schoolId: string) => {
     const schoolToDelete = schools.find(s => s.id === schoolId);
@@ -225,6 +237,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     addSchool,
     addClass,
     addStudent,
+    updateStudent,
     deleteSchool,
     deleteClass,
     deleteStudent,

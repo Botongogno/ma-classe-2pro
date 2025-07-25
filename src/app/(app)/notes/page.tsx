@@ -17,59 +17,19 @@ import {
 import { Badge } from '@/components/ui/badge'
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
 import { Label } from "@/components/ui/label"
-
-const classes = [
-    { id: 't-a4', label: 'Terminale A4 Espagnol', order: 'esg', cycle: '2nd' },
-    { id: 'p-c', label: 'Première C', order: 'esg', cycle: '2nd' },
-    { id: '3-esp', label: 'Troisième Espagnol', order: 'esg', cycle: '1er' },
-    { id: '4-an-esf', label: '4ème Année ESF', order: 'estp', cycle: '1er' },
-    { id: 't-cg', label: 'Terminale CG', order: 'estp', cycle: '2nd' },
-]
+import { useAppContext } from '@/context/AppContext'
+import { Student } from '@/context/AppContext'
+import Link from 'next/link'
+import { Info } from 'lucide-react'
 
 const epreuvesByOrderAndCycle = {
-    'esg-1er': ['Correction Orthographique/Dictée', 'Étude de Texte', 'Expression Écrite', 'Expression Orale'],
-    'esg-2nd': ['Langue Française', 'Littérature'],
-    'estp-1er': ['Correction Orthographique/Dictée', 'Français'],
-    'estp-2nd': ['Français'],
+    'ESG-1er Cycle (ESG)': ['Correction Orthographique/Dictée', 'Étude de Texte', 'Expression Écrite', 'Expression Orale'],
+    'ESG-2nd Cycle (ESG)': ['Langue Française', 'Littérature'],
+    'ESTP-1er Cycle (ESTP)': ['Correction Orthographique/Dictée', 'Français'],
+    'ESTP-2nd Cycle (ESTP)': ['Français'],
 }
 
-const studentsByClass: { [key: string]: { id: number; name: string }[] } = {
-  't-a4': [
-    { id: 1, name: 'Abena, Marie Claire' },
-    { id: 2, name: 'Bouba, Adama' },
-    { id: 3, name: 'Choupo, Eric' },
-    { id: 4, name: 'Djemba, Solange' },
-    { id: 5, name: 'Eto\'o, Samuel' },
-  ],
-  'p-c': [
-    { id: 6, name: 'Fofana, Aïcha' },
-    { id: 7, name: 'Gouiffi, Jean-Pierre' },
-    { id: 8, name: 'Hamidou, Salif' },
-  ],
-  '3-esp': [
-    { id: 9, name: 'Kamga, Joseph' },
-    { id: 10, name: 'Léa, Françoise' },
-    { id: 11, name: 'Mbappé, Kylian' },
-    { id: 12, name: 'Ndong, Pierre' },
-  ],
-  '4-an-esf': [
-    { id: 13, name: 'Onana, André' },
-    { id: 14, name: 'Pascaline, Mvodo' },
-    { id: 15, name: 'Tchinda, Rina' },
-  ],
-  't-cg': [
-    { id: 16, name: 'Umtiti, Samuel' },
-    { id: 17, name: 'Viera, Patrick' },
-    { id: 18, name: 'Wome, Pierre' },
-    { id: 19, name: 'Yaya, Banana' },
-    { id: 20, name: 'Zambo, Anguissa' },
-  ],
-};
-
-
-type StudentWithNotes = {
-  id: number;
-  name: string;
+type StudentWithNotes = Student & {
   cc: number | null;
   ds: number | null;
 };
@@ -77,27 +37,41 @@ type StudentWithNotes = {
 type EvaluationMode = 'complete' | 'cc_only' | 'ds_only';
 
 export default function NotesPage() {
+  const { classes, students: allStudents, activeSchoolId } = useAppContext();
+  const schoolClasses = useMemo(() => classes.filter(c => c.schoolId === activeSchoolId), [classes, activeSchoolId]);
+  
+  const [selectedClassId, setSelectedClassId] = useState<string | undefined>(schoolClasses[0]?.id);
   const [students, setStudents] = useState<StudentWithNotes[]>([])
   const [evaluationMode, setEvaluationMode] = useState<EvaluationMode>('complete')
-  const [selectedClassId, setSelectedClassId] = useState(classes[0].id)
   const [selectedEpreuve, setSelectedEpreuve] = useState('')
 
-  const selectedClass = useMemo(() => classes.find(c => c.id === selectedClassId), [selectedClassId])
+  const selectedClass = useMemo(() => classes.find(c => c.id === selectedClassId), [selectedClassId, classes]);
   
   const availableEpreuves = useMemo(() => {
-    if (!selectedClass) return []
-    const key = `${selectedClass.order}-${selectedClass.cycle}`
-    return epreuvesByOrderAndCycle[key as keyof typeof epreuvesByOrderAndCycle] || []
+    if (!selectedClass) return [];
+    const key = `${selectedClass.type}-${selectedClass.cycle}`;
+    const cleanedKey = key.replace(/\s+/g, '-');
+    
+    // A bit of fuzzy matching for keys
+    const foundKey = Object.keys(epreuvesByOrderAndCycle).find(k => k.replace(/\s+/g, '-').includes(cleanedKey));
+    
+    return foundKey ? epreuvesByOrderAndCycle[foundKey as keyof typeof epreuvesByOrderAndCycle] : [];
   }, [selectedClass])
 
   useEffect(() => {
-    const classStudents = studentsByClass[selectedClassId] || [];
+    const classStudents = allStudents.filter(s => s.classId === selectedClassId)
     setStudents(classStudents.map(s => ({ ...s, cc: null, ds: null })));
     setSelectedEpreuve('');
-  }, [selectedClassId]);
+  }, [selectedClassId, allStudents]);
+
+  // Effect to reset selected class when active school changes
+  useEffect(() => {
+    const newSchoolClasses = classes.filter(c => c.schoolId === activeSchoolId);
+    setSelectedClassId(newSchoolClasses[0]?.id);
+  }, [activeSchoolId, classes]);
 
 
-  const handleNoteChange = (studentId: number, type: 'cc' | 'ds', value: string) => {
+  const handleNoteChange = (studentId: string, type: 'cc' | 'ds', value: string) => {
     const note = value === '' ? null : parseFloat(value);
     if (note !== null && (isNaN(note) || note < 0 || note > 20)) {
         return;
@@ -172,11 +146,48 @@ export default function NotesPage() {
   }, [students, evaluationMode]);
   
   const pageTitle = `Saisie des notes ${selectedEpreuve ? `- ${selectedEpreuve}` : ''}`;
+  
+  if (!activeSchoolId) {
+     return (
+        <Card className="shadow-lg mt-8 text-center">
+            <CardHeader>
+                <CardTitle className="flex items-center justify-center gap-2"><Info className="w-6 h-6 text-primary"/> Aucun établissement actif</CardTitle>
+            </CardHeader>
+            <CardContent>
+                <p>Veuillez vous rendre sur la page des établissements et en sélectionner un pour continuer.</p>
+                <Button asChild className="mt-4">
+                    <Link href="/schools">
+                        Sélectionner un établissement
+                    </Link>
+                </Button>
+            </CardContent>
+        </Card>
+      );
+  }
+
+  if (schoolClasses.length === 0) {
+      return (
+         <Card className="shadow-lg mt-8 text-center">
+            <CardHeader>
+                <CardTitle>Aucune classe disponible</CardTitle>
+            </CardHeader>
+            <CardContent>
+                <p>Veuillez d'abord créer une classe pour cet établissement.</p>
+                <Button asChild className="mt-4">
+                    <Link href="/classes/new">
+                        Créer une classe
+                    </Link>
+                </Button>
+            </CardContent>
+        </Card>
+      );
+  }
+
 
   return (
     <>
       <PageHeader title={pageTitle}>
-        <Button size="lg">Enregistrer les notes</Button>
+        <Button size="lg" disabled={!selectedClassId || !selectedEpreuve}>Enregistrer les notes</Button>
       </PageHeader>
       
       <div className="flex flex-col md:flex-row flex-wrap gap-4 mb-6">
@@ -185,10 +196,10 @@ export default function NotesPage() {
             <SelectValue placeholder="Sélectionner une classe" />
           </SelectTrigger>
           <SelectContent>
-            {classes.map(c => <SelectItem key={c.id} value={c.id}>{c.label}</SelectItem>)}
+            {schoolClasses.map(c => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}
           </SelectContent>
         </Select>
-        <Select value={selectedEpreuve} onValueChange={setSelectedEpreuve} disabled={!selectedClass}>
+        <Select value={selectedEpreuve} onValueChange={setSelectedEpreuve} disabled={!selectedClassId}>
             <SelectTrigger className="w-full md:w-[240px]">
                 <SelectValue placeholder="Choisir une épreuve" />
             </SelectTrigger>
@@ -243,71 +254,88 @@ export default function NotesPage() {
           </div>
         </RadioGroup>
       </Card>
-
-      <Card className="shadow-lg">
-        <CardContent className="p-0">
-          <div className="overflow-x-auto">
-            <Table>
-              <TableHeader>
-                <TableRow className="bg-muted/50">
-                  <TableHead className="w-[250px] font-bold text-primary sticky left-0 bg-muted/50">Élève</TableHead>
-                  <TableHead className="text-center">Contrôle Continu (CC)</TableHead>
-                  <TableHead className="text-center">Devoir Surveillé (DS)</TableHead>
-                  <TableHead className="w-[120px] text-center font-bold text-primary">Note Séquentielle</TableHead>
-                  <TableHead className="w-[100px] text-center font-bold text-primary">Rang</TableHead>
-                  <TableHead className="w-[150px] text-center font-bold text-primary">Appréciation</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {studentData.map((student) => {
-                  return (
-                    <TableRow key={student.id}>
-                      <TableCell className="font-medium sticky left-0 bg-card">{student.name}</TableCell>
-                      <TableCell>
-                        <Input 
-                          type="number" 
-                          step="0.25"
-                          min="0"
-                          max="20"
-                          className="min-w-[100px] text-center mx-auto" 
-                          placeholder="/ 20"
-                          value={student.cc ?? ''}
-                          onChange={(e) => handleNoteChange(student.id, 'cc', e.target.value)}
-                          disabled={evaluationMode === 'ds_only'}
-                        />
-                      </TableCell>
-                      <TableCell>
-                        <Input 
-                          type="number" 
-                          step="0.25"
-                          min="0"
-                          max="20"
-                          className="min-w-[100px] text-center mx-auto" 
-                          placeholder="/ 20"
-                          value={student.ds ?? ''}
-                          onChange={(e) => handleNoteChange(student.id, 'ds', e.target.value)}
-                          disabled={evaluationMode === 'cc_only'}
-                        />
-                      </TableCell>
-                      <TableCell className="text-center font-bold font-headline text-lg text-primary">
-                        {student.sequentialNote !== null ? student.sequentialNote.toFixed(2) : '--.--'}
-                      </TableCell>
-                      <TableCell className="text-center font-bold text-lg">
-                        {student.rank}
-                      </TableCell>
-                       <TableCell className="text-center">
-                          {student.appreciation.text && (
-                              <Badge className={`text-white ${student.appreciation.color}`}>{student.appreciation.text}</Badge>
-                          )}
-                      </TableCell>
-                    </TableRow>
-                  )
-                })}
-              </TableBody>
-            </Table>
-          </div>
-        </CardContent>
-      </Card>
+      
+      {selectedClassId && selectedEpreuve ? (
+        <Card className="shadow-lg">
+          <CardContent className="p-0">
+            <div className="overflow-x-auto">
+              <Table>
+                <TableHeader>
+                  <TableRow className="bg-muted/50">
+                    <TableHead className="w-[250px] font-bold text-primary sticky left-0 bg-muted/50">Élève</TableHead>
+                    <TableHead className="text-center">Contrôle Continu (CC)</TableHead>
+                    <TableHead className="text-center">Devoir Surveillé (DS)</TableHead>
+                    <TableHead className="w-[120px] text-center font-bold text-primary">Note Séquentielle</TableHead>
+                    <TableHead className="w-[100px] text-center font-bold text-primary">Rang</TableHead>
+                    <TableHead className="w-[150px] text-center font-bold text-primary">Appréciation</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {studentData.length > 0 ? studentData.map((student) => {
+                    return (
+                      <TableRow key={student.id}>
+                        <TableCell className="font-medium sticky left-0 bg-card">{student.name}</TableCell>
+                        <TableCell>
+                          <Input 
+                            type="number" 
+                            step="0.25"
+                            min="0"
+                            max="20"
+                            className="min-w-[100px] text-center mx-auto" 
+                            placeholder="/ 20"
+                            value={student.cc ?? ''}
+                            onChange={(e) => handleNoteChange(student.id, 'cc', e.target.value)}
+                            disabled={evaluationMode === 'ds_only'}
+                          />
+                        </TableCell>
+                        <TableCell>
+                          <Input 
+                            type="number" 
+                            step="0.25"
+                            min="0"
+                            max="20"
+                            className="min-w-[100px] text-center mx-auto" 
+                            placeholder="/ 20"
+                            value={student.ds ?? ''}
+                            onChange={(e) => handleNoteChange(student.id, 'ds', e.target.value)}
+                            disabled={evaluationMode === 'cc_only'}
+                          />
+                        </TableCell>
+                        <TableCell className="text-center font-bold font-headline text-lg text-primary">
+                          {student.sequentialNote !== null ? student.sequentialNote.toFixed(2) : '--.--'}
+                        </TableCell>
+                        <TableCell className="text-center font-bold text-lg">
+                          {student.rank}
+                        </TableCell>
+                        <TableCell className="text-center">
+                            {student.appreciation.text && (
+                                <Badge className={`text-white ${student.appreciation.color}`}>{student.appreciation.text}</Badge>
+                            )}
+                        </TableCell>
+                      </TableRow>
+                    )
+                  }) : (
+                     <TableRow>
+                        <TableCell colSpan={6} className="h-24 text-center text-muted-foreground">
+                            Aucun élève dans cette classe.
+                        </TableCell>
+                     </TableRow>
+                  )}
+                </TableBody>
+              </Table>
+            </div>
+          </CardContent>
+        </Card>
+      ) : (
+        <Card className="shadow-lg text-center p-8">
+            <CardHeader>
+                <CardTitle>Prêt à commencer ?</CardTitle>
+            </CardHeader>
+            <CardContent>
+                <p>Veuillez sélectionner une classe et une épreuve pour commencer la saisie des notes.</p>
+            </CardContent>
+        </Card>
+      )}
     </>
   )
 }

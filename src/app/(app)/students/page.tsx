@@ -44,51 +44,101 @@ import {
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
-import { useAppContext } from '@/context/AppContext'
+import { useAppContext, Student } from '@/context/AppContext'
 import Link from 'next/link'
+import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
 
-function AddStudentDialog({ classId, onAdd }: { classId: string, onAdd: (name: string, matricule?: string) => void }) {
-  const [name, setName] = useState('')
-  const [matricule, setMatricule] = useState('')
-  const [open, setOpen] = useState(false)
+type StudentFormData = Omit<Student, 'id' | 'classId'>;
 
-  const handleAdd = () => {
-    if (name.trim()) {
-      onAdd(name.trim(), matricule.trim() || undefined)
-      setName('')
-      setMatricule('')
-      setOpen(false)
+function StudentFormDialog({
+  classId,
+  student,
+  onSave,
+  trigger
+}: {
+  classId: string,
+  student?: Student,
+  onSave: (data: Student) => void,
+  trigger: React.ReactNode,
+}) {
+  const [open, setOpen] = useState(false);
+  const [formData, setFormData] = useState<StudentFormData>({
+    name: student?.name || '',
+    matricule: student?.matricule || '',
+    gender: student?.gender || 'male',
+    dateOfBirth: student?.dateOfBirth || '',
+    parentContact: student?.parentContact || '',
+  });
+
+  const handleSave = () => {
+    if (formData.name.trim()) {
+      const studentData: Student = {
+        id: student?.id || '', // Will be set in context if new
+        classId: student?.classId || classId,
+        ...formData
+      };
+      onSave(studentData);
+      setOpen(false);
     }
-  }
+  };
+  
+  React.useEffect(() => {
+    if(open) {
+        setFormData({
+            name: student?.name || '',
+            matricule: student?.matricule || '',
+            gender: student?.gender || 'male',
+            dateOfBirth: student?.dateOfBirth || '',
+            parentContact: student?.parentContact || '',
+        })
+    }
+  }, [open, student])
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild>
-        <Button>
-          <PlusCircle />
-          Ajouter un élève
-        </Button>
-      </DialogTrigger>
+      <DialogTrigger asChild>{trigger}</DialogTrigger>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Ajouter un nouvel élève</DialogTitle>
-          <DialogDescription>
-            Entrez les informations de l'élève. Le matricule est optionnel.
-          </DialogDescription>
+          <DialogTitle>{student ? "Modifier l'élève" : "Ajouter un nouvel élève"}</DialogTitle>
         </DialogHeader>
         <div className="grid gap-4 py-4">
           <div className="grid grid-cols-4 items-center gap-4">
             <Label htmlFor="name" className="text-right">Nom complet</Label>
-            <Input id="name" value={name} onChange={(e) => setName(e.target.value)} className="col-span-3" placeholder="Ex: Jean Dupont"/>
+            <Input id="name" value={formData.name} onChange={(e) => setFormData({...formData, name: e.target.value})} className="col-span-3" placeholder="Ex: Jean Dupont"/>
           </div>
           <div className="grid grid-cols-4 items-center gap-4">
             <Label htmlFor="matricule" className="text-right">Matricule</Label>
-            <Input id="matricule" value={matricule} onChange={(e) => setMatricule(e.target.value)} className="col-span-3" placeholder="Optionnel"/>
+            <Input id="matricule" value={formData.matricule} onChange={(e) => setFormData({...formData, matricule: e.target.value})} className="col-span-3" placeholder="Optionnel"/>
+          </div>
+           <div className="grid grid-cols-4 items-center gap-4">
+            <Label htmlFor="dob" className="text-right">Date de naiss.</Label>
+            <Input id="dob" type="date" value={formData.dateOfBirth} onChange={(e) => setFormData({...formData, dateOfBirth: e.target.value})} className="col-span-3"/>
+          </div>
+           <div className="grid grid-cols-4 items-center gap-4">
+            <Label className="text-right">Sexe</Label>
+            <RadioGroup
+              value={formData.gender}
+              onValueChange={(value: 'male' | 'female') => setFormData({...formData, gender: value})}
+              className="col-span-3 flex gap-4"
+            >
+              <div className="flex items-center space-x-2">
+                <RadioGroupItem value="male" id="g-male" />
+                <Label htmlFor="g-male">Masculin</Label>
+              </div>
+              <div className="flex items-center space-x-2">
+                <RadioGroupItem value="female" id="g-female" />
+                <Label htmlFor="g-female">Féminin</Label>
+              </div>
+            </RadioGroup>
+          </div>
+          <div className="grid grid-cols-4 items-center gap-4">
+            <Label htmlFor="parentContact" className="text-right">Contact parent</Label>
+            <Input id="parentContact" value={formData.parentContact} onChange={(e) => setFormData({...formData, parentContact: e.target.value})} className="col-span-3" placeholder="Numéro de téléphone"/>
           </div>
         </div>
         <DialogFooter>
           <DialogClose asChild><Button variant="outline">Annuler</Button></DialogClose>
-          <Button onClick={handleAdd} disabled={!name.trim()}>Ajouter l'élève</Button>
+          <Button onClick={handleSave} disabled={!formData.name.trim()}>Enregistrer</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
@@ -124,7 +174,7 @@ function ImportStudentsDialog({ classId, onImport }: { classId: string, onImport
         <DialogHeader>
           <DialogTitle>Importer une liste d'élèves</DialogTitle>
           <DialogDescription>
-            Collez la liste des noms des élèves, un par ligne. Les matricules ne peuvent pas être importés par cette méthode.
+            Collez la liste des noms des élèves, un par ligne. Les autres informations ne peuvent pas être importées par cette méthode.
           </DialogDescription>
         </DialogHeader>
         <div className="py-4">
@@ -143,7 +193,6 @@ function ImportStudentsDialog({ classId, onImport }: { classId: string, onImport
     </Dialog>
     )
 }
-
 
 function DeleteStudentDialog({ studentId, studentName, onDelete }: { studentId: string, studentName: string, onDelete: (id: string) => void }) {
   return (
@@ -174,7 +223,7 @@ function DeleteStudentDialog({ studentId, studentName, onDelete }: { studentId: 
 
 
 export default function StudentsPage() {
-  const { schools, classes, students, activeSchoolId, addStudent, deleteStudent } = useAppContext();
+  const { schools, classes, students, activeSchoolId, addStudent, updateStudent, deleteStudent } = useAppContext();
   
   const activeSchool = useMemo(() => schools.find(s => s.id === activeSchoolId), [schools, activeSchoolId]);
   const schoolClasses = useMemo(() => classes.filter(c => c.schoolId === activeSchoolId), [classes, activeSchoolId]);
@@ -185,15 +234,24 @@ export default function StudentsPage() {
     return selectedClassId ? students.filter(s => s.classId === selectedClassId) : [];
   }, [students, selectedClassId]);
   
-  const handleAddStudent = (name: string, matricule?: string) => {
-    if (selectedClassId) {
-      addStudent({ name, matricule, classId: selectedClassId });
+  const handleSaveStudent = (studentData: Student) => {
+    if (studentData.id) { // Existing student
+      updateStudent(studentData.id, studentData);
+    } else { // New student
+      addStudent(studentData);
     }
   };
 
   const handleImportStudents = (studentData: { name: string, matricule?: string }[]) => {
       if (selectedClassId) {
-          studentData.forEach(student => addStudent({ ...student, classId: selectedClassId }));
+          studentData.forEach(s => addStudent({ 
+              name: s.name, 
+              matricule: s.matricule, 
+              classId: selectedClassId,
+              gender: 'male',
+              dateOfBirth: '',
+              parentContact: ''
+          }));
       }
   }
 
@@ -209,7 +267,16 @@ export default function StudentsPage() {
         {selectedClassId && (
             <div className="flex gap-2">
                 <ImportStudentsDialog classId={selectedClassId} onImport={handleImportStudents} />
-                <AddStudentDialog classId={selectedClassId} onAdd={handleAddStudent} />
+                <StudentFormDialog
+                    classId={selectedClassId}
+                    onSave={handleSaveStudent}
+                    trigger={
+                        <Button>
+                          <PlusCircle />
+                          Ajouter un élève
+                        </Button>
+                    }
+                />
             </div>
         )}
       </PageHeader>
@@ -273,6 +340,8 @@ export default function StudentsPage() {
                             <TableRow>
                             <TableHead className="w-[100px]">Matricule</TableHead>
                             <TableHead>Nom complet</TableHead>
+                            <TableHead>Sexe</TableHead>
+                            <TableHead>Date de naissance</TableHead>
                             <TableHead className="text-right">Actions</TableHead>
                             </TableRow>
                         </TableHeader>
@@ -282,6 +351,8 @@ export default function StudentsPage() {
                                 <TableRow key={student.id}>
                                     <TableCell className="font-mono text-muted-foreground">{student.matricule || 'N/A'}</TableCell>
                                     <TableCell className="font-medium">{student.name}</TableCell>
+                                    <TableCell>{student.gender === 'male' ? 'Masculin' : 'Féminin'}</TableCell>
+                                    <TableCell>{student.dateOfBirth || 'N/A'}</TableCell>
                                     <TableCell className="text-right">
                                     <DropdownMenu>
                                         <DropdownMenuTrigger asChild>
@@ -291,11 +362,18 @@ export default function StudentsPage() {
                                         </Button>
                                         </DropdownMenuTrigger>
                                         <DropdownMenuContent align="end">
-                                        <DropdownMenuItem disabled>
-                                            <Edit className="mr-2 h-4 w-4" />
-                                            Modifier
-                                        </DropdownMenuItem>
-                                        <DeleteStudentDialog studentId={student.id} studentName={student.name} onDelete={deleteStudent} />
+                                            <StudentFormDialog
+                                                classId={selectedClassId}
+                                                student={student}
+                                                onSave={handleSaveStudent}
+                                                trigger={
+                                                    <button className="relative flex cursor-default select-none items-center gap-2 rounded-sm px-2 py-1.5 text-sm outline-none transition-colors focus:bg-accent focus:text-accent-foreground data-[disabled]:pointer-events-none data-[disabled]:opacity-50 w-full">
+                                                        <Edit className="mr-2 h-4 w-4" />
+                                                        Modifier
+                                                    </button>
+                                                }
+                                            />
+                                            <DeleteStudentDialog studentId={student.id} studentName={student.name} onDelete={deleteStudent} />
                                         </DropdownMenuContent>
                                     </DropdownMenu>
                                     </TableCell>
@@ -303,7 +381,7 @@ export default function StudentsPage() {
                                 ))
                             ) : (
                                 <TableRow>
-                                    <TableCell colSpan={3} className="text-center h-24 text-muted-foreground">
+                                    <TableCell colSpan={5} className="text-center h-24 text-muted-foreground">
                                         Aucun élève dans cette classe.
                                     </TableCell>
                                 </TableRow>

@@ -1,25 +1,18 @@
 
 'use client'
 
-import React, { useState } from 'react'
+import React, { useState, useMemo } from 'react'
 import PageHeader from '@/components/page-header'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
-import { Badge } from '@/components/ui/badge'
 import { ArrowRight, Book, Briefcase, Calendar, Clock, Home, Plus, Users } from 'lucide-react'
 import Link from 'next/link'
 import { Button } from '@/components/ui/button'
+import { useAppContext } from '@/context/AppContext'
 
 const upcomingClasses = [
   { time: '07:30 - 09:30', subject: 'Littérature', class: 'Terminale A4', school: 'Lycée Bilingue de Mfou', color: 'bg-blue-100 text-blue-800 border-blue-500' },
   { time: '10:00 - 12:00', subject: 'Langue Française', class: 'Seconde C', school: 'Lycée de Mballa 2', color: 'bg-red-100 text-red-800 border-red-500' },
   { time: '14:30 - 16:30', subject: 'Méthodologie', class: 'Première D', school: 'Lycée Bilingue de Mfou', color: 'bg-green-100 text-green-800 border-green-500' },
-]
-
-const stats = [
-  { title: 'Établissements', value: '3', icon: Home },
-  { title: 'Classes', value: '6', icon: Users },
-  { title: 'Matières enseignées', value: '8', icon: Book },
-  { title: 'Heures/semaine', value: '18', icon: Clock },
 ]
 
 const quickLinks = [
@@ -29,13 +22,21 @@ const quickLinks = [
 ]
 
 export default function DashboardPage() {
-    const [currentDate, setCurrentDate] = useState('')
+  const { schools, classes, students } = useAppContext();
+  const [currentDate, setCurrentDate] = useState('')
 
-    React.useEffect(() => {
-        const today = new Date();
-        const options: Intl.DateTimeFormatOptions = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
-        setCurrentDate(today.toLocaleDateString('fr-FR', options));
-    }, []);
+  React.useEffect(() => {
+      const today = new Date();
+      const options: Intl.DateTimeFormatOptions = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
+      setCurrentDate(today.toLocaleDateString('fr-FR', options));
+  }, []);
+
+  const stats = useMemo(() => [
+    { title: 'Établissements', value: schools.length, icon: Home },
+    { title: 'Classes', value: classes.length, icon: Users },
+    { title: 'Total Élèves', value: students.length, icon: Book },
+    { title: 'Heures/semaine', value: '18', icon: Clock },
+  ], [schools, classes, students]);
 
   return (
     <>
