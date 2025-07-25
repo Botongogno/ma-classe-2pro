@@ -19,6 +19,9 @@ export interface School {
   image: string;
   hint: string;
   orders: ('esg' | 'estp')[];
+  status?: string;
+  otherDenomination?: string;
+  regime?: string;
 }
 
 export interface Class {
@@ -121,7 +124,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   
   // Set the first school as active when the component mounts and schools are loaded
    useEffect(() => {
-    if (schools.length > 0 && activeSchoolId === null) {
+    if (activeSchoolId === null && schools.length > 0) {
       setActiveSchoolId(schools[0].id);
     }
   }, [schools, activeSchoolId]);
@@ -350,5 +353,3 @@ export function useAppContext() {
   }
   return context;
 }
-
-    

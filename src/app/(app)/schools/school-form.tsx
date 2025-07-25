@@ -83,26 +83,51 @@ export default function SchoolForm({ initialData }: SchoolFormProps) {
   const router = useRouter();
   const isEditMode = !!initialData;
 
+  const getDefaultValues = () => {
+    if (!isEditMode || !initialData) {
+      return {
+        name: "",
+        establishmentType: "",
+        orders: [],
+        address: "",
+        phone: "",
+        whatsapp: "",
+        email: "",
+        nationalRanking: "",
+        region: "",
+        department: "",
+        arrondissement: "",
+        status: "",
+        otherDenomination: "",
+        regime: "",
+      };
+    }
+    
+    // Deconstruct fullAddress if it exists
+    const addressParts = initialData.fullAddress?.split(', ').reverse() || [];
+    const [region, department, arrondissement] = addressParts;
+
+    return {
+      name: initialData.name,
+      establishmentType: initialData.type,
+      orders: initialData.orders,
+      address: initialData.address,
+      phone: initialData.phone,
+      whatsapp: initialData.whatsapp,
+      email: initialData.email,
+      nationalRanking: initialData.nationalRanking,
+      region: region || '',
+      department: department || '',
+      arrondissement: arrondissement || '',
+      status: initialData.status || '',
+      otherDenomination: initialData.otherDenomination || '',
+      regime: initialData.regime || '',
+    };
+  };
+
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
-    defaultValues: {
-      name: initialData?.name || "",
-      establishmentType: initialData?.type || "",
-      orders: initialData?.orders || [],
-      address: initialData?.address || "",
-      phone: initialData?.phone || "",
-      whatsapp: initialData?.whatsapp || "",
-      email: initialData?.email || "",
-      nationalRanking: initialData?.nationalRanking || "",
-      // Administrative data isn't stored, so we can't pre-fill it for now.
-      // This will be added in a future step.
-      region: '',
-      department: '',
-      arrondissement: '',
-      status: '',
-      otherDenomination: '',
-      regime: '',
-    },
+    defaultValues: getDefaultValues(),
   })
 
   const watchRegion = form.watch('region');
@@ -113,35 +138,34 @@ export default function SchoolForm({ initialData }: SchoolFormProps) {
   const selectedDepartmentData = selectedRegionData?.departments.find(d => d.name === watchDepartment);
 
   React.useEffect(() => {
-    if (isEditMode && initialData) {
-        // This is a placeholder for when we store the full address object
-        // For now, we manually set the address fields that are part of the model.
-        form.setValue('address', initialData.address);
+    if (!isEditMode) {
+      form.resetField('department');
+      form.resetField('arrondissement');
     }
-  }, [initialData, isEditMode, form]);
+  }, [watchRegion, form, isEditMode]);
 
   React.useEffect(() => {
-    form.resetField('department');
-    form.resetField('arrondissement');
-  }, [watchRegion, form]);
-
-  React.useEffect(() => {
-    form.resetField('arrondissement');
-  }, [watchDepartment, form]);
+     if (!isEditMode) {
+      form.resetField('arrondissement');
+    }
+  }, [watchDepartment, form, isEditMode]);
 
   function onSubmit(values: z.infer<typeof formSchema>) {
     const fullAddress = `${values.arrondissement}, ${values.department}, ${values.region}`;
     
-    const schoolData: Omit<School, 'id' | 'image' | 'hint'> = {
+    const schoolData = {
         name: values.name,
         type: values.establishmentType,
         orders: values.orders,
         address: values.address,
-        fullAddress: fullAddress, // This would be the composed address
+        fullAddress: fullAddress,
         phone: values.phone,
         whatsapp: values.whatsapp,
         email: values.email,
         nationalRanking: values.nationalRanking,
+        status: values.status,
+        otherDenomination: values.otherDenomination,
+        regime: values.regime,
     };
 
     if (isEditMode && initialData) {
@@ -181,7 +205,7 @@ export default function SchoolForm({ initialData }: SchoolFormProps) {
                     render={({ field }) => (
                     <FormItem>
                         <FormLabel>Type d'établissement</FormLabel>
-                        <Select onValueChange={field.onChange} defaultValue={field.value}>
+                        <Select onValueChange={field.onChange} value={field.value}>
                             <FormControl><SelectTrigger><SelectValue placeholder="Sélectionnez un type" /></SelectTrigger></FormControl>
                             <SelectContent>
                                 {establishmentTypes.map(type => <SelectItem key={type} value={type}>{type}</SelectItem>)}
@@ -270,7 +294,7 @@ export default function SchoolForm({ initialData }: SchoolFormProps) {
           <Card className="max-w-4xl mx-auto shadow-lg">
              <CardHeader>
                 <CardTitle className="font-headline text-xl">Informations Administratives</CardTitle>
-                <CardDescription>Pour l'en-tête des documents officiels. (Non modifiable pour le moment)</CardDescription>
+                <CardDescription>Pour l'en-tête des documents officiels.</CardDescription>
              </CardHeader>
             <CardContent className="space-y-6">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -290,7 +314,7 @@ export default function SchoolForm({ initialData }: SchoolFormProps) {
                         render={({ field }) => (
                         <FormItem>
                             <FormLabel>Région</FormLabel>
-                            <Select onValueChange={field.onChange} defaultValue={field.value}>
+                            <Select onValueChange={field.onChange} value={field.value}>
                                 <FormControl><SelectTrigger><SelectValue placeholder="Sélectionnez une région" /></SelectTrigger></FormControl>
                                 <SelectContent>
                                     {regions.map(region => <SelectItem key={region.name} value={region.name}>{region.name}</SelectItem>)}
@@ -306,7 +330,7 @@ export default function SchoolForm({ initialData }: SchoolFormProps) {
                         render={({ field }) => (
                         <FormItem>
                             <FormLabel>Département</FormLabel>
-                            <Select onValueChange={field.onChange} defaultValue={field.value} disabled={!watchRegion}>
+                            <Select onValueChange={field.onChange} value={field.value} disabled={!watchRegion}>
                                 <FormControl><SelectTrigger><SelectValue placeholder="Sélectionnez un département" /></SelectTrigger></FormControl>
                                 <SelectContent>
                                     {selectedRegionData?.departments.map(dept => <SelectItem key={dept.name} value={dept.name}>{dept.name}</SelectItem>)}
@@ -322,7 +346,7 @@ export default function SchoolForm({ initialData }: SchoolFormProps) {
                         render={({ field }) => (
                         <FormItem>
                             <FormLabel>Arrondissement</FormLabel>
-                            <Select onValueChange={field.onChange} defaultValue={field.value} disabled={!watchDepartment}>
+                            <Select onValueChange={field.onChange} value={field.value} disabled={!watchDepartment}>
                                 <FormControl><SelectTrigger><SelectValue placeholder="Sélectionnez un arrondissement" /></SelectTrigger></FormControl>
                                 <SelectContent>
                                     {selectedDepartmentData?.arrondissements.map(arr => <SelectItem key={arr} value={arr}>{arr}</SelectItem>)}
@@ -390,7 +414,7 @@ export default function SchoolForm({ initialData }: SchoolFormProps) {
                         render={({ field }) => (
                         <FormItem>
                             <FormLabel>Statut / Type d'établissement</FormLabel>
-                            <Select onValueChange={field.onChange} defaultValue={field.value}>
+                            <Select onValueChange={field.onChange} value={field.value}>
                                 <FormControl><SelectTrigger><SelectValue placeholder="Sélectionnez un statut" /></SelectTrigger></FormControl>
                                 <SelectContent>
                                     {statuses.map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}
@@ -423,7 +447,7 @@ export default function SchoolForm({ initialData }: SchoolFormProps) {
                     render={({ field }) => (
                     <FormItem>
                         <FormLabel>Régime</FormLabel>
-                        <Select onValueChange={field.onChange} defaultValue={field.value}>
+                        <Select onValueChange={field.onChange} value={field.value}>
                             <FormControl><SelectTrigger><SelectValue placeholder="Sélectionnez un régime" /></SelectTrigger></FormControl>
                             <SelectContent>
                                 {regimes.map(r => <SelectItem key={r} value={r}>{r}</SelectItem>)}
@@ -447,5 +471,3 @@ export default function SchoolForm({ initialData }: SchoolFormProps) {
       </Form>
   )
 }
-
-    
