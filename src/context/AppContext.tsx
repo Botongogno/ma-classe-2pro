@@ -34,15 +34,26 @@ export interface Student {
     parentContact?: string;
 }
 
+export interface Note {
+    studentId: string;
+    epreuve: string;
+    sequence: string; // e.g., 'sequence-1'
+    trimestre: string; // e.g., 'trimestre-1'
+    cc: number | null;
+    ds: number | null;
+}
+
+
 interface AppState {
   schools: School[];
   classes: Class[];
   students: Student[];
+  notes: Note[];
   activeSchoolId: string | null;
   addSchool: (school: Omit<School, 'id' | 'image' | 'hint' | 'address'>) => void;
   addClass: (classData: Omit<Class, 'id'>) => void;
   addStudent: (studentData: Omit<Student, 'id'>) => void;
-  updateStudent: (studentId: string, studentData: Omit<Student, 'id'>) => void;
+  updateStudent: (studentId: string, studentData: Omit<Student, 'id' | 'classId'>) => void;
   deleteSchool: (schoolId: string) => void;
   deleteClass: (classId: string) => void;
   deleteStudent: (studentId: string) => void;
@@ -50,12 +61,15 @@ interface AppState {
   getSchoolById: (schoolId: string | null) => School | undefined;
   getSchoolStats: (schoolId: string) => { students: number; classes: number };
   getStudentCountForClass: (classId: string) => number;
+  saveNotes: (notesToSave: Note[]) => void;
+  getNotesFor: (epreuve: string, sequence: string, trimestre: string) => Note[];
 }
 
 // --- INITIAL DATA (start with empty arrays) ---
 const initialSchools: School[] = [];
 const initialClasses: Class[] = [];
 const initialStudents: Student[] = [];
+const initialNotes: Note[] = [];
 
 // --- CONTEXT ---
 const AppContext = createContext<AppState | undefined>(undefined);
@@ -65,6 +79,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [schools, setSchools] = useState<School[]>(initialSchools);
   const [classes, setClasses] = useState<Class[]>(initialClasses);
   const [students, setStudents] = useState<Student[]>(initialStudents);
+  const [notes, setNotes] = useState<Note[]>(initialNotes);
   const [activeSchoolId, setActiveSchoolId] = useState<string | null>(null);
   const router = useRouter();
   const { toast } = useToast();
@@ -134,8 +149,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
     });
   }
   
-  const updateStudent = (studentId: string, studentData: Omit<Student, 'id'>) => {
-    setStudents(prev => prev.map(s => s.id === studentId ? { ...studentData, id: studentId } : s));
+  const updateStudent = (studentId: string, studentData: Omit<Student, 'id' | 'classId'>) => {
+    setStudents(prev => prev.map(s => s.id === studentId ? { ...s, ...studentData } : s));
     toast({
       title: "Élève mis à jour",
       description: `Les informations de ${studentData.name} ont été mises à jour.`,
@@ -220,10 +235,33 @@ export function AppProvider({ children }: { children: ReactNode }) {
     }
   }
 
+  const saveNotes = (notesToSave: Note[]) => {
+    setNotes(prevNotes => {
+        const otherNotes = prevNotes.filter(n => 
+            !notesToSave.some(nts => 
+                nts.studentId === n.studentId &&
+                nts.epreuve === n.epreuve &&
+                nts.sequence === n.sequence &&
+                nts.trimestre === n.trimestre
+            )
+        );
+        return [...otherNotes, ...notesToSave];
+    });
+    toast({
+        title: "Notes enregistrées !",
+        description: "Les notes ont été sauvegardées avec succès.",
+    });
+  };
+
+  const getNotesFor = (epreuve: string, sequence: string, trimestre: string): Note[] => {
+    return notes.filter(n => n.epreuve === epreuve && n.sequence === sequence && n.trimestre === trimestre);
+  }
+
   const value = {
     schools,
     classes,
     students,
+    notes,
     activeSchoolId,
     addSchool,
     addClass,
@@ -236,6 +274,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
     getSchoolById,
     getSchoolStats,
     getStudentCountForClass,
+    saveNotes,
+    getNotesFor,
   };
 
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>;

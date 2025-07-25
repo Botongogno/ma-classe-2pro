@@ -18,7 +18,7 @@ import { Badge } from '@/components/ui/badge'
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
 import { Label } from "@/components/ui/label"
 import { useAppContext } from '@/context/AppContext'
-import { Student } from '@/context/AppContext'
+import { Student, Note } from '@/context/AppContext'
 import Link from 'next/link'
 import { Info } from 'lucide-react'
 
@@ -37,13 +37,16 @@ type StudentWithNotes = Student & {
 type EvaluationMode = 'complete' | 'cc_only' | 'ds_only';
 
 export default function NotesPage() {
-  const { classes, students: allStudents, activeSchoolId } = useAppContext();
+  const { classes, students: allStudents, activeSchoolId, saveNotes, getNotesFor } = useAppContext();
   const schoolClasses = useMemo(() => classes.filter(c => c.schoolId === activeSchoolId), [classes, activeSchoolId]);
   
   const [selectedClassId, setSelectedClassId] = useState<string | undefined>(schoolClasses[0]?.id);
-  const [students, setStudents] = useState<StudentWithNotes[]>([])
+  const [studentsWithNotes, setStudentsWithNotes] = useState<StudentWithNotes[]>([])
   const [evaluationMode, setEvaluationMode] = useState<EvaluationMode>('complete')
   const [selectedEpreuve, setSelectedEpreuve] = useState('')
+  const [selectedSequence, setSelectedSequence] = useState('sequence-1');
+  const [selectedTrimestre, setSelectedTrimestre] = useState('trimestre-1');
+
 
   const selectedClass = useMemo(() => classes.find(c => c.id === selectedClassId), [selectedClassId, classes]);
   
@@ -58,21 +61,40 @@ export default function NotesPage() {
     return foundKey ? epreuvesByOrderAndCycle[foundKey as keyof typeof epreuvesByOrderAndCycle] : [];
   }, [selectedClass])
 
+  // Load students for the selected class and populate with existing notes
   useEffect(() => {
-    const classStudents = allStudents.filter(s => s.classId === selectedClassId)
-    setStudents(classStudents.map(s => ({ ...s, cc: null, ds: null })));
-    setSelectedEpreuve('');
-  }, [selectedClassId, allStudents]);
+    if (!selectedClassId || !selectedEpreuve || !selectedSequence || !selectedTrimestre) {
+        setStudentsWithNotes([]);
+        return;
+    }
+    
+    const classStudents = allStudents
+        .filter(s => s.classId === selectedClassId)
+        .sort((a, b) => a.name.localeCompare(b.name));
+
+    const existingNotes = getNotesFor(selectedEpreuve, selectedSequence, selectedTrimestre);
+
+    const populatedStudents = classStudents.map(student => {
+        const note = existingNotes.find(n => n.studentId === student.id);
+        return {
+            ...student,
+            cc: note?.cc ?? null,
+            ds: note?.ds ?? null,
+        };
+    });
+    setStudentsWithNotes(populatedStudents);
+  }, [selectedClassId, allStudents, selectedEpreuve, selectedSequence, selectedTrimestre, getNotesFor]);
+
 
   // Effect to reset selected class when active school changes
   useEffect(() => {
     const newSchoolClasses = classes.filter(c => c.schoolId === activeSchoolId);
-    if (newSchoolClasses.length > 0 && !newSchoolClasses.find(c => c.id === selectedClassId)) {
+    if (newSchoolClasses.length > 0) {
       setSelectedClassId(newSchoolClasses[0]?.id);
-    } else if (newSchoolClasses.length === 0) {
+    } else {
       setSelectedClassId(undefined);
     }
-  }, [activeSchoolId, classes, selectedClassId]);
+  }, [activeSchoolId, classes]);
 
 
   const handleNoteChange = (studentId: string, type: 'cc' | 'ds', value: string) => {
@@ -81,12 +103,25 @@ export default function NotesPage() {
         return;
     }
 
-    setStudents(prevStudents =>
+    setStudentsWithNotes(prevStudents =>
       prevStudents.map(student =>
         student.id === studentId ? { ...student, [type]: note } : student
       )
     )
   }
+
+  const handleSaveNotes = () => {
+    const notesToSave: Note[] = studentsWithNotes.map(s => ({
+        studentId: s.id,
+        epreuve: selectedEpreuve,
+        sequence: selectedSequence,
+        trimestre: selectedTrimestre,
+        cc: s.cc,
+        ds: s.ds,
+    }));
+    saveNotes(notesToSave);
+  };
+
 
   const calculateSequentialNote = (student: StudentWithNotes): number | null => {
     const { cc, ds } = student;
@@ -124,30 +159,32 @@ export default function NotesPage() {
   }
   
   const studentData = useMemo(() => {
-    const studentsWithNotes = students.map(student => ({
+    const studentsWithCalculatedNotes = studentsWithNotes.map(student => ({
       ...student,
       sequentialNote: calculateSequentialNote(student),
     }));
 
-    const sortedStudents = [...studentsWithNotes]
+    // Create a temporary array for sorting to get ranks
+    const sortedForRank = [...studentsWithCalculatedNotes]
       .sort((a, b) => (b.sequentialNote ?? -1) - (a.sequentialNote ?? -1));
 
-    let rank = 1;
-    let lastNote = -1;
-    return sortedStudents.map((student, index) => {
-       if (student.sequentialNote !== null) {
-         if (index > 0 && student.sequentialNote < lastNote) {
-            rank = index + 1;
-         }
-         lastNote = student.sequentialNote;
-       } else {
-         rank = sortedStudents.length - sortedStudents.filter(s => s.sequentialNote === null).length + 1;
-       }
-
+    return studentsWithCalculatedNotes.map(student => {
+      let rank: number | string = '-';
+      if (student.sequentialNote !== null) {
+        const rankIndex = sortedForRank.findIndex(s => s.id === student.id);
+        if (rankIndex > 0 && sortedForRank[rankIndex].sequentialNote === sortedForRank[rankIndex - 1].sequentialNote) {
+            // Find the rank of the first student with the same note
+            const firstWithSameNote = sortedForRank.find(s => s.sequentialNote === student.sequentialNote)!;
+            rank = sortedForRank.findIndex(s => s.id === firstWithSameNote.id) + 1;
+        } else {
+            rank = rankIndex + 1;
+        }
+      }
+      
       const appreciation = getAppreciation(student.sequentialNote);
-      return { ...student, rank: student.sequentialNote !== null ? rank : '-', appreciation };
+      return { ...student, rank, appreciation };
     });
-  }, [students, evaluationMode]);
+  }, [studentsWithNotes, evaluationMode]);
   
   const pageTitle = `Saisie des notes ${selectedEpreuve ? `- ${selectedEpreuve}` : ''}`;
   
@@ -191,7 +228,7 @@ export default function NotesPage() {
   return (
     <>
       <PageHeader title={pageTitle}>
-        <Button size="lg" disabled={!selectedClassId || !selectedEpreuve}>Enregistrer les notes</Button>
+        <Button size="lg" disabled={!selectedClassId || !selectedEpreuve} onClick={handleSaveNotes}>Enregistrer les notes</Button>
       </PageHeader>
       
       <div className="flex flex-col md:flex-row flex-wrap gap-4 mb-6">
@@ -211,7 +248,7 @@ export default function NotesPage() {
                 {availableEpreuves.map(e => <SelectItem key={e} value={e}>{e}</SelectItem>)}
             </SelectContent>
         </Select>
-        <Select defaultValue="sequence-1">
+        <Select value={selectedSequence} onValueChange={setSelectedSequence}>
           <SelectTrigger className="w-full md:w-[200px]">
             <SelectValue placeholder="Séquence" />
           </SelectTrigger>
@@ -224,7 +261,7 @@ export default function NotesPage() {
             <SelectItem value="sequence-6">Séquence 6</SelectItem>
           </SelectContent>
         </Select>
-         <Select defaultValue="trimestre-1">
+         <Select value={selectedTrimestre} onValueChange={setSelectedTrimestre}>
           <SelectTrigger className="w-full md:w-[200px]">
             <SelectValue placeholder="Trimestre" />
           </SelectTrigger>
@@ -276,6 +313,7 @@ export default function NotesPage() {
                 </TableHeader>
                 <TableBody>
                   {studentData.length > 0 ? studentData.map((student) => {
+                    const sequentialNote = calculateSequentialNote(student);
                     return (
                       <TableRow key={student.id}>
                         <TableCell className="font-medium sticky left-0 bg-card">{student.name}</TableCell>
@@ -306,7 +344,7 @@ export default function NotesPage() {
                           />
                         </TableCell>
                         <TableCell className="text-center font-bold font-headline text-lg text-primary">
-                          {student.sequentialNote !== null ? student.sequentialNote.toFixed(2) : '--.--'}
+                          {sequentialNote !== null ? sequentialNote.toFixed(2) : '--.--'}
                         </TableCell>
                         <TableCell className="text-center font-bold text-lg">
                           {student.rank}
