@@ -19,7 +19,6 @@ import {
   FormMessage,
 } from "@/components/ui/form"
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
-import { useToast } from "@/hooks/use-toast"
 import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Checkbox } from "@/components/ui/checkbox"
@@ -71,7 +70,6 @@ const teachingOrders = [
 
 
 export default function NewSchoolPage() {
-  const { toast } = useToast()
   const { addSchool } = useAppContext();
   
   const form = useForm<z.infer<typeof formSchema>>({
@@ -97,7 +95,6 @@ export default function NewSchoolPage() {
   React.useEffect(() => {
     form.resetField('arrondissement');
   }, [watchDepartment, form]);
-
 
   function onSubmit(values: z.infer<typeof formSchema>) {
     addSchool({
@@ -154,7 +151,7 @@ export default function NewSchoolPage() {
              <CardHeader>
                 <CardTitle className="font-headline text-xl">Informations Administratives</CardTitle>
                 <CardDescription>Pour l'en-tête des documents officiels.</CardDescription>
-             </Header>
+             </CardHeader>
             <CardContent className="space-y-6">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                      <FormItem>
