@@ -1,7 +1,7 @@
 
 'use client'
 
-import React, { useState, useMemo, useCallback } from 'react'
+import React, { useState, useMemo, useCallback, useEffect } from 'react'
 import PageHeader from '@/components/page-header'
 import {
   Select,
@@ -16,6 +16,17 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import Link from 'next/link'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogTrigger, DialogClose } from '@/components/ui/dialog'
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog"
 import { useForm, Controller } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import * as z from 'zod'
@@ -52,12 +63,12 @@ const eventSchema = z.object({
 type EventFormData = z.infer<typeof eventSchema>;
 
 
-function EventFormDialog({ trigger, eventToEdit, onSave }: { trigger: React.ReactNode, eventToEdit?: TimetableEvent, onSave: (data: EventFormData) => void }) {
+function EventFormDialog({ trigger, eventToEdit, onSave }: { trigger: React.ReactNode, eventToEdit?: TimetableEvent, onSave: (id: string | null, data: EventFormData) => void }) {
   const { classes, activeSchoolId } = useAppContext();
   const schoolClasses = useMemo(() => classes.filter(c => c.schoolId === activeSchoolId), [classes, activeSchoolId]);
   const [open, setOpen] = useState(false);
 
-  const { control, handleSubmit, register, formState: { errors } } = useForm<EventFormData>({
+  const { control, handleSubmit, register, formState: { errors }, reset } = useForm<EventFormData>({
     resolver: zodResolver(eventSchema),
     defaultValues: eventToEdit || {
       classIds: [],
@@ -68,8 +79,20 @@ function EventFormDialog({ trigger, eventToEdit, onSave }: { trigger: React.Reac
     }
   });
 
+  useEffect(() => {
+    if (open) {
+      reset(eventToEdit || {
+        classIds: [],
+        day: '',
+        startTime: '',
+        endTime: '',
+        label: ''
+      });
+    }
+  }, [open, eventToEdit, reset]);
+
   const onSubmit = (data: EventFormData) => {
-    onSave(data);
+    onSave(eventToEdit?.id || null, data);
     setOpen(false);
   }
 
@@ -108,7 +131,7 @@ function EventFormDialog({ trigger, eventToEdit, onSave }: { trigger: React.Reac
                 name="day"
                 control={control}
                 render={({ field }) => (
-                  <Select onValueChange={field.onChange} defaultValue={field.value}>
+                  <Select onValueChange={field.onChange} value={field.value} defaultValue={field.value}>
                     <SelectTrigger id="day"><SelectValue placeholder="Choisir un jour" /></SelectTrigger>
                     <SelectContent>
                       {days.map(day => <SelectItem key={day} value={day}>{day}</SelectItem>)}
@@ -131,7 +154,7 @@ function EventFormDialog({ trigger, eventToEdit, onSave }: { trigger: React.Reac
                 name="startTime"
                 control={control}
                 render={({ field }) => (
-                  <Select onValueChange={field.onChange} defaultValue={field.value}>
+                  <Select onValueChange={field.onChange} value={field.value} defaultValue={field.value}>
                     <SelectTrigger id="startTime"><SelectValue placeholder="Choisir" /></SelectTrigger>
                     <SelectContent>{timeSlots.map(t => <SelectItem key={t} value={t}>{t}</SelectItem>)}</SelectContent>
                   </Select>
@@ -145,7 +168,7 @@ function EventFormDialog({ trigger, eventToEdit, onSave }: { trigger: React.Reac
                 name="endTime"
                 control={control}
                 render={({ field }) => (
-                  <Select onValueChange={field.onChange} defaultValue={field.value}>
+                  <Select onValueChange={field.onChange} value={field.value} defaultValue={field.value}>
                     <SelectTrigger id="endTime"><SelectValue placeholder="Choisir" /></SelectTrigger>
                     <SelectContent>{timeSlots.map(t => <SelectItem key={t} value={t}>{t}</SelectItem>)}</SelectContent>
                   </Select>
@@ -234,8 +257,10 @@ export default function TimetablePage() {
     });
   }, [activeSchoolId, selectedClassId, events]);
 
-  const handleSaveEvent = (data: EventFormData) => {
-    if (activeSchoolId) {
+  const handleSaveEvent = (id: string | null, data: EventFormData) => {
+    if (id) {
+      updateEvent(id, data);
+    } else if (activeSchoolId) {
       addEvent({ ...data, schoolId: activeSchoolId });
     }
   }
@@ -253,14 +278,14 @@ export default function TimetablePage() {
     const height = ((endTimeInMinutes - startTimeInMinutes) / 30) * 2;
 
     return {
-      gridColumn: `${dayIndex + 1} / span 1`, // Corrected to use gridColumn shorthand
-      gridRow: '1 / -1', // Span all rows within the day column
+      gridColumnStart: dayIndex + 2,
+      gridRowStart: 2,
       top: `${top}rem`,
       height: `${height}rem`,
     }
   }
   
-  const eventColors = ['bg-blue-200', 'bg-green-200', 'bg-yellow-200', 'bg-purple-200', 'bg-pink-200'];
+  const eventColors = ['bg-blue-200/80', 'bg-green-200/80', 'bg-yellow-200/80', 'bg-purple-200/80', 'bg-pink-200/80'];
 
 
   if (!activeSchoolId) {
@@ -305,8 +330,8 @@ export default function TimetablePage() {
             />
         </div>
       </PageHeader>
-      <div className="bg-card rounded-lg shadow-lg border border-border h-[75vh] overflow-auto">
-        <div className="grid grid-cols-[60px,repeat(6,minmax(180px,1fr))] relative">
+      <div className="bg-card rounded-lg shadow-lg border border-border h-[75vh] overflow-auto relative">
+        <div className="grid grid-cols-[60px,repeat(6,1fr)] min-w-[900px]">
           {/* Header row */}
           <div className="sticky top-0 left-0 bg-card z-30 border-b border-r border-border"></div>
           {days.map(day => (
@@ -315,23 +340,20 @@ export default function TimetablePage() {
             </div>
           ))}
 
-          {/* Time column */}
+          {/* Time column and Grid body */}
           <div className="row-start-2 sticky left-0 bg-card z-20 border-r border-border">
              {timeSlots.map((time, i) => (
-                <div key={time} className={`h-[2rem] relative text-right text-xs pr-2 text-muted-foreground ${i % 2 === 0 ? 'border-b border-border' : 'border-b border-border border-dashed'}`}>
+                <div key={time} className={`h-[2rem] relative text-right text-xs pr-2 text-muted-foreground ${i % 2 === 0 ? 'border-b' : 'border-b border-dashed'}`}>
                     {i % 2 === 0 && <span className="absolute -top-2 right-2">{time}</span>}
                 </div>
             ))}
           </div>
           
-           {/* Grid body */}
            <div className="row-start-2 col-start-2 col-span-6 grid grid-cols-6 relative">
-              {/* Day columns */}
               {days.map((day) => (
                 <div key={day} className="border-r last:border-r-0 border-border relative">
-                  {/* Time slots for background lines */}
                   {timeSlots.map((_, i) => (
-                    <div key={i} className={`h-[2rem] ${i % 2 === 0 ? 'border-b border-border' : 'border-b border-border border-dashed'}`}></div>
+                    <div key={i} className={`h-[2rem] ${i % 2 === 0 ? 'border-b' : 'border-b border-dashed'}`}></div>
                   ))}
                 </div>
               ))}
@@ -347,21 +369,59 @@ export default function TimetablePage() {
               )}
 
               {filteredEvents.map((event, index) => {
-                const position = getEventPosition(event);
-                if (!position) return null;
+                const dayIndex = days.indexOf(event.day);
+                if (dayIndex === -1) return null;
+
+                const startTimeInMinutes = timeToMinutes(event.startTime);
+                const endTimeInMinutes = timeToMinutes(event.endTime);
+                const startOffsetMinutes = startTimeInMinutes - timeToMinutes('07:00');
                 
-                const eventClassNames = "absolute w-[calc(100%-4px)] m-[2px] p-2 rounded-md border text-sm flex flex-col overflow-hidden";
+                const top = (startOffsetMinutes / 30) * 2;
+                const height = ((endTimeInMinutes - startTimeInMinutes) / 30) * 2;
+                
+                const eventClassNames = "absolute w-[calc(100%-4px)] m-[2px] p-2 rounded-md border text-sm flex flex-col overflow-hidden group/event";
                 const colorClass = eventColors[index % eventColors.length];
 
                 return (
                   <div 
                     key={event.id} 
-                    style={position} 
+                    style={{
+                      gridColumnStart: dayIndex + 1,
+                      top: `${top}rem`,
+                      height: `${height}rem`,
+                    }} 
                     className={cn(eventClassNames, colorClass, 'border-gray-400')}
                   >
+                    <div className="absolute top-1 right-1 flex gap-1 opacity-0 group-hover/event:opacity-100 transition-opacity">
+                      <EventFormDialog 
+                        eventToEdit={event}
+                        onSave={handleSaveEvent}
+                        trigger={
+                          <Button variant="ghost" size="icon" className="h-6 w-6"><Edit className="h-3 w-3"/></Button>
+                        }
+                      />
+                      <AlertDialog>
+                          <AlertDialogTrigger asChild>
+                              <Button variant="ghost" size="icon" className="h-6 w-6 bg-red-500/50 hover:bg-red-500/80 text-white"><Trash2 className="h-3 w-3"/></Button>
+                          </AlertDialogTrigger>
+                          <AlertDialogContent>
+                              <AlertDialogHeader>
+                                  <AlertDialogTitle>Supprimer ce cours ?</AlertDialogTitle>
+                                  <AlertDialogDescription>
+                                      Êtes-vous sûr de vouloir supprimer le cours "{event.label}" ? Cette action est irréversible.
+                                  </AlertDialogDescription>
+                              </AlertDialogHeader>
+                              <AlertDialogFooter>
+                                  <AlertDialogCancel>Annuler</AlertDialogCancel>
+                                  <AlertDialogAction onClick={() => deleteEvent(event.id)} className="bg-destructive hover:bg-destructive/90">Supprimer</AlertDialogAction>
+                              </AlertDialogFooter>
+                          </AlertDialogContent>
+                      </AlertDialog>
+                    </div>
+
                     <p className="font-bold truncate">{event.label}</p>
                     <p className="text-xs">{event.startTime} - {event.endTime}</p>
-                    <div className="flex flex-wrap gap-1 mt-1">
+                    <div className="flex flex-wrap gap-1 mt-1 overflow-y-auto">
                       {event.classIds.map(id => {
                           const c = classes.find(cl => cl.id === id);
                           return c ? <Badge key={id} variant="secondary" className="text-xs">{c.name}</Badge> : null;

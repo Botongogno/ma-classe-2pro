@@ -89,7 +89,7 @@ interface AppState {
   saveNotes: (notesToSave: Note[], silent?: boolean) => void;
   getNotesFor: (epreuve: string, sequence: string, trimestre: string) => Note[];
   addEvent: (eventData: Omit<TimetableEvent, 'id'>) => void;
-  updateEvent: (eventId: string, eventData: Partial<Omit<TimetableEvent, 'id' | 'schoolId'>>) => void;
+  updateEvent: (eventId: string, eventData: Omit<TimetableEvent, 'id' | 'schoolId'>) => void;
   deleteEvent: (eventId: string) => void;
 }
 
@@ -350,8 +350,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
     });
   }
 
-  const updateEvent = (eventId: string, eventData: Partial<Omit<TimetableEvent, 'id' | 'schoolId'>>) => {
-    setEvents(prev => prev.map(e => e.id === eventId ? { ...e, ...eventData } : e));
+  const updateEvent = (eventId: string, eventData: Omit<TimetableEvent, 'id' | 'schoolId'>) => {
+    setEvents(prev => prev.map(e => e.id === eventId ? { ...e, ...eventData, schoolId: e.schoolId } : e));
      toast({
       title: "Cours mis à jour",
       description: `Le cours a été modifié.`,
