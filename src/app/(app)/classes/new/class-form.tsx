@@ -134,8 +134,11 @@ export default function ClassForm({ initialData }: ClassFormProps) {
         }
     }
     const order = initialData.type.toLowerCase() as 'esg' | 'estp';
+    // This part is complex due to the data structure. For now, we only pre-fill the order.
+    // A full pre-fill would require reverse-engineering the class name into form fields.
     return {
         order: order,
+        // TODO: Populate other fields based on initialData for a complete edit experience
     };
   }
 
@@ -205,8 +208,16 @@ export default function ClassForm({ initialData }: ClassFormProps) {
 
     let finalClassName = baseClassName;
     if (existingClassesWithName.length > 0) {
-      const nextChar = String.fromCharCode('A'.charCodeAt(0) + existingClassesWithName.length);
-      finalClassName = `${baseClassName} ${nextChar}`;
+      // Find the next available letter (A, B, C...)
+      const existingSuffixes = existingClassesWithName
+        .map(c => c.name.substring(baseClassName.length).trim())
+        .filter(s => s.length === 1 && s >= 'A' && s <= 'Z');
+      
+      let nextSuffixCharCode = 'A'.charCodeAt(0);
+      while (existingSuffixes.includes(String.fromCharCode(nextSuffixCharCode))) {
+        nextSuffixCharCode++;
+      }
+      finalClassName = `${baseClassName} ${String.fromCharCode(nextSuffixCharCode)}`;
     }
     
     const cycleLabel = values.cycle ? cycleLabels[values.cycle] : 'Cycle non défini';
@@ -227,8 +238,8 @@ export default function ClassForm({ initialData }: ClassFormProps) {
   const getEstpSeries = () => {
     if (!watchCycle || !watchCategoryEstp) return [];
     if (watchCategoryEstp === 'stt') {
-        const key = `${watchCycle.split('-')[0]}-stt`;
-        return seriesByCycleCategoryEstp[key] || [];
+        const key = `${watchCycle.split('-')[0]}-cycle-stt`;
+        return seriesByCycleCategoryEstp[key.replace('-cycle', '')] || [];
     }
     if (watchCategoryEstp === 'ind') {
         if (!watchSectionInd) return [];
@@ -255,7 +266,7 @@ export default function ClassForm({ initialData }: ClassFormProps) {
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>Ordre d'enseignement</FormLabel>
-                  <Select onValueChange={field.onChange} value={field.value} defaultValue={field.value}>
+                  <Select onValueChange={field.onChange} value={field.value} defaultValue={field.value} disabled={isEditMode}>
                     <FormControl>
                       <SelectTrigger>
                         <SelectValue placeholder="Sélectionnez un ordre" />

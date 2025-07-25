@@ -22,7 +22,7 @@ export default function EditClassPage() {
         <Info className="h-4 w-4" />
         <AlertTitle>Classe non trouvée</AlertTitle>
         <AlertDescription>
-          La classe que vous essayez de modifier n'existe pas.
+          La classe que vous essayez de modifier n'existe pas. Les données sont actuellement stockées en mémoire et peuvent être perdues lors du rafraîchissement.
           <Link href="/classes" className="ml-2 underline">Retour à la liste des classes</Link>
         </AlertDescription>
       </Alert>
