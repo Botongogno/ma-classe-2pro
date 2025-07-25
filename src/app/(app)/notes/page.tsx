@@ -3,7 +3,7 @@
 
 import React, { useState, useMemo, useEffect } from 'react'
 import PageHeader from '@/components/page-header'
-import { Card, CardContent } from '@/components/ui/card'
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Table, TableHeader, TableRow, TableHead, TableBody, TableCell } from '@/components/ui/table'
 import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
@@ -67,8 +67,12 @@ export default function NotesPage() {
   // Effect to reset selected class when active school changes
   useEffect(() => {
     const newSchoolClasses = classes.filter(c => c.schoolId === activeSchoolId);
-    setSelectedClassId(newSchoolClasses[0]?.id);
-  }, [activeSchoolId, classes]);
+    if (newSchoolClasses.length > 0 && !newSchoolClasses.find(c => c.id === selectedClassId)) {
+      setSelectedClassId(newSchoolClasses[0]?.id);
+    } else if (newSchoolClasses.length === 0) {
+      setSelectedClassId(undefined);
+    }
+  }, [activeSchoolId, classes, selectedClassId]);
 
 
   const handleNoteChange = (studentId: string, type: 'cc' | 'ds', value: string) => {
@@ -238,7 +242,7 @@ export default function NotesPage() {
           defaultValue="complete"
           className="flex flex-col sm:flex-row gap-4 mt-2"
           value={evaluationMode}
-          onValueChange={(value: EvaluationMode) => setEvaluationMode(value)}
+          onValueChange={(value: any) => setEvaluationMode(value)}
         >
           <div className="flex items-center space-x-2">
             <RadioGroupItem value="complete" id="r1" />
