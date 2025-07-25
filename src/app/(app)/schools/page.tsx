@@ -175,9 +175,11 @@ export default function SchoolsPage() {
                         {isActive ? 'Actif' : 'Sélectionner'}
                     </Button>
                     <div className="flex gap-1">
-                        <Button variant="ghost" size="sm" disabled>
-                            <Edit className="h-4 w-4 mr-1" />
-                            Modifier
+                        <Button variant="ghost" size="sm" asChild>
+                            <Link href={`/schools/edit/${school.id}`}>
+                               <Edit className="h-4 w-4 mr-1" />
+                               Modifier
+                            </Link>
                         </Button>
                         <DeleteSchoolDialog school={school} onDelete={deleteSchool} />
                     </div>

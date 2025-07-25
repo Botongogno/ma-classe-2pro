@@ -43,6 +43,7 @@ export interface Note {
     ds: number | null;
 }
 
+type SchoolUpdatePayload = Omit<School, 'id' | 'image' | 'hint' | 'address'>;
 
 interface AppState {
   schools: School[];
@@ -51,7 +52,9 @@ interface AppState {
   notes: Note[];
   activeSchoolId: string | null;
   addSchool: (school: Omit<School, 'id' | 'image' | 'hint' | 'address'>) => void;
+  updateSchool: (schoolId: string, data: SchoolUpdatePayload) => void;
   addClass: (classData: Omit<Class, 'id'>) => void;
+  updateClass: (classId: string, data: Omit<Class, 'id' | 'schoolId'>) => void;
   addStudent: (studentData: Omit<Student, 'id'>) => void;
   updateStudent: (studentId: string, studentData: Omit<Student, 'id' | 'classId'>) => void;
   deleteSchool: (schoolId: string) => void;
@@ -59,6 +62,7 @@ interface AppState {
   deleteStudent: (studentId: string) => void;
   setActiveSchoolId: (schoolId: string | null) => void;
   getSchoolById: (schoolId: string | null) => School | undefined;
+  getClassById: (classId: string | null) => Class | undefined;
   getSchoolStats: (schoolId: string) => { students: number; classes: number };
   getStudentCountForClass: (classId: string) => number;
   saveNotes: (notesToSave: Note[], silent?: boolean) => void;
@@ -94,7 +98,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const addSchool = (schoolData: Omit<School, 'id' | 'image' | 'hint' | 'address'>) => {
     const isDuplicate = schools.some(school => {
         const nameMatch = school.name.toLowerCase() === schoolData.name.toLowerCase();
-        // Check if there is any intersection between the orders arrays
         const orderMatch = school.orders.some(order => schoolData.orders.includes(order));
         return nameMatch && orderMatch;
     });
@@ -110,7 +113,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
     const newSchool: School = {
       ...schoolData,
-      id: schoolData.name.toLowerCase().replace(/\s+/g, '-'),
+      id: schoolData.name.toLowerCase().replace(/\s+/g, '-') + `-${Date.now()}`,
       image: 'https://placehold.co/600x400',
       hint: 'new school',
       address: 'Adresse à définir',
@@ -124,6 +127,15 @@ export function AppProvider({ children }: { children: ReactNode }) {
     router.push('/schools');
   };
 
+  const updateSchool = (schoolId: string, data: SchoolUpdatePayload) => {
+    setSchools(prev => prev.map(s => s.id === schoolId ? { ...s, ...data } : s));
+    toast({
+        title: "Établissement mis à jour !",
+        description: `Les informations de l'établissement ${data.name} ont été modifiées.`,
+    });
+    router.push('/schools');
+  }
+
   const addClass = (classData: Omit<Class, 'id'>) => {
     const newClass: Class = {
         ...classData,
@@ -133,6 +145,15 @@ export function AppProvider({ children }: { children: ReactNode }) {
     toast({
       title: "Classe créée avec succès !",
       description: `La classe ${newClass.name} a été ajoutée.`,
+    });
+    router.push('/classes');
+  }
+
+  const updateClass = (classId: string, data: Omit<Class, 'id' | 'schoolId'>) => {
+    setClasses(prev => prev.map(c => c.id === classId ? { ...c, ...data } : c));
+     toast({
+      title: "Classe mise à jour !",
+      description: `La classe ${data.name} a été modifiée.`,
     });
     router.push('/classes');
   }
@@ -221,6 +242,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
       if(!schoolId) return undefined;
       return schools.find(s => s.id === schoolId);
   }
+
+  const getClassById = (classId: string | null) => {
+      if(!classId) return undefined;
+      return classes.find(c => c.id === classId);
+  }
   
   const getStudentCountForClass = (classId: string) => {
     return students.filter(s => s.classId === classId).length;
@@ -267,7 +293,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
     notes,
     activeSchoolId,
     addSchool,
+    updateSchool,
     addClass,
+    updateClass,
     addStudent,
     updateStudent,
     deleteSchool,
@@ -275,6 +303,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     deleteStudent,
     setActiveSchoolId: handleSetActiveSchoolId,
     getSchoolById,
+    getClassById,
     getSchoolStats,
     getStudentCountForClass,
     saveNotes,

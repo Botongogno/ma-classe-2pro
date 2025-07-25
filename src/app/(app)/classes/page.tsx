@@ -25,7 +25,6 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-  AlertDialogTrigger,
 } from "@/components/ui/alert-dialog"
 
 function DeleteClassDialog({ classId, className, onDelete }: { classId: string, className: string, onDelete: (id: string) => void }) {
@@ -110,9 +109,11 @@ export default function ClassesPage() {
                           </Button>
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end">
-                          <DropdownMenuItem disabled>
-                            <Edit className="mr-2 h-4 w-4" />
-                            Modifier
+                           <DropdownMenuItem asChild>
+                              <Link href={`/classes/edit/${c.id}`} className="flex items-center gap-2 cursor-pointer">
+                                  <Edit className="mr-2 h-4 w-4" />
+                                  Modifier
+                              </Link>
                           </DropdownMenuItem>
                           <DeleteClassDialog classId={c.id} className={c.name} onDelete={deleteClass} />
                         </DropdownMenuContent>
