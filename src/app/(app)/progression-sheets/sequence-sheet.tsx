@@ -1,5 +1,4 @@
 
-
 'use client'
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
@@ -19,8 +18,6 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 const headerStyles = "text-center font-bold p-1 border-r"
 const subHeaderStyles = "text-center font-semibold p-1 border-r text-sm"
 const cellStyles = "p-0 border-r align-top text-xs leading-tight"
-const phaseCellStyles = "p-2 border-r align-middle text-center font-bold text-sm"
-const cellStylesFirst = "p-0 border-r align-top text-xs leading-tight border-b"
 
 interface EditableFieldProps {
     label: string;
@@ -229,11 +226,19 @@ export default function SequenceSheet({ sequenceNumber, forClass }: SequenceShee
     const renderWeekRow = (weekNumber: number) => {
         const isLastNotionalWeek = weekNumber === 3;
         const cellClassName = isLastNotionalWeek ? "border-b" : "";
-        
+        const activityText = "Enseignement des savoirs notionnels";
+
         return (
              <TableRow>
-                <TableCell className={cn("p-2", cellStyles, cellClassName)}>{getWeekDateRange(sequenceStartDate, weekNumber)}</TableCell>
-                {weekNumber === 1 && <TableCell className={cn(phaseCellStyles)} rowSpan={3}>Enseignement des savoirs notionnels</TableCell>}
+                <TableCell className={cn("p-2 text-center align-middle", cellStyles, cellClassName)}>{getWeekDateRange(sequenceStartDate, weekNumber)}</TableCell>
+                 <TableCell className={cn("text-center align-middle font-bold text-sm", cellStyles, cellClassName, {
+                     'border-transparent text-transparent': weekNumber > 1,
+                     'border-b-0': weekNumber < 3,
+                 })}
+                 style={weekNumber > 1 ? { borderTop: 'none', borderBottom: 'none' } : {}}
+                 >
+                     {weekNumber === 1 ? activityText : '.'}
+                 </TableCell>
                 <EditableCell cellId={`w${weekNumber}-situation`} classId={forClass.id} sequenceNumber={sequenceNumber} defaultValue={sequenceLessons.situation[weekNumber - 1]} subject="situation" level={classLevel} className={cellClassName}/>
                 <EditableCell cellId={`w${weekNumber}-lec-meth`} classId={forClass.id} sequenceNumber={sequenceNumber} defaultValue={sequenceLessons.lectureMethodique[weekNumber - 1]} subject="lectureMethodique" level={classLevel} className={cellClassName}/>
                 <EditableCell cellId={`w${weekNumber}-lec-suiv`} classId={forClass.id} sequenceNumber={sequenceNumber} defaultValue={sequenceLessons.lectureSuivie[weekNumber - 1]} subject="lectureSuivie" level={classLevel} className={cellClassName}/>
@@ -305,8 +310,8 @@ export default function SequenceSheet({ sequenceNumber, forClass }: SequenceShee
                             {renderWeekRow(3)}
                              {/* Semaine 4 */}
                             <TableRow>
-                                <TableCell className={cn("p-2", cellStyles)}>{getWeekDateRange(sequenceStartDate, 4)}</TableCell>
-                                <TableCell className={cn(phaseCellStyles, "border-b")}>Intégration</TableCell>
+                                <TableCell className={cn("p-2 text-center align-middle", cellStyles, "border-b")}>{getWeekDateRange(sequenceStartDate, 4)}</TableCell>
+                                <TableCell className={cn("text-center align-middle font-bold text-sm", cellStyles, "border-b")}>Intégration</TableCell>
                                 <EditableCell 
                                   cellId="w4-integration"
                                   classId={forClass.id}
@@ -320,8 +325,8 @@ export default function SequenceSheet({ sequenceNumber, forClass }: SequenceShee
                             </TableRow>
                              {/* Semaine 5 */}
                             <TableRow>
-                                <TableCell className={cn("p-2", cellStyles)}>{getWeekDateRange(sequenceStartDate, 5)}</TableCell>
-                                <TableCell className={cn(phaseCellStyles, "border-b")}>Évaluations</TableCell>
+                                <TableCell className={cn("p-2 text-center align-middle", cellStyles, "border-b")}>{getWeekDateRange(sequenceStartDate, 5)}</TableCell>
+                                <TableCell className={cn("text-center align-middle font-bold text-sm", cellStyles, "border-b")}>Évaluations</TableCell>
                                 <EditableCell 
                                   cellId="w5-evaluation"
                                   classId={forClass.id}
@@ -335,8 +340,8 @@ export default function SequenceSheet({ sequenceNumber, forClass }: SequenceShee
                             </TableRow>
                              {/* Semaine 6 */}
                             <TableRow>
-                                <TableCell className={cn("p-2", cellStyles)}>{getWeekDateRange(sequenceStartDate, 6)}</TableCell>
-                                <TableCell className={cn(phaseCellStyles)}>Remédiation</TableCell>
+                                <TableCell className={cn("p-2 text-center align-middle", cellStyles)}>{getWeekDateRange(sequenceStartDate, 6)}</TableCell>
+                                <TableCell className={cn("text-center align-middle font-bold text-sm", cellStyles)}>Remédiation</TableCell>
                                 <EditableCell 
                                   cellId="w6-remediation"
                                   classId={forClass.id}
@@ -365,3 +370,5 @@ export default function SequenceSheet({ sequenceNumber, forClass }: SequenceShee
         </Card>
     )
 }
+
+    
