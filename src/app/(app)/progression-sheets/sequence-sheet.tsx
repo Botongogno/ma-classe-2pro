@@ -1,0 +1,160 @@
+
+'use client'
+
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { Separator } from "@/components/ui/separator"
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
+import { cn } from "@/lib/utils"
+
+const headerStyles = "text-center font-bold p-1 border-r"
+const subHeaderStyles = "text-center font-semibold p-1 border-r text-sm"
+const cellStyles = "p-2 border-r align-top text-xs leading-tight"
+const phaseCellStyles = "p-2 border-r align-middle text-center font-bold text-sm"
+
+export default function SequenceSheet() {
+    const schoolYear = "2025-2026"
+    // Rentrée scolaire 2025-2026 est le Lundi 8 Septembre 2025
+    const startDate = new Date('2025-09-08T00:00:00')
+
+    const getWeekDateRange = (startDate: Date, weekNumber: number) => {
+        const weekStart = new Date(startDate)
+        // Les semaines commencent le Lundi, donc l'offset est bon
+        weekStart.setDate(weekStart.getDate() + (weekNumber - 1) * 7)
+        // La semaine se termine le Vendredi (4 jours après Lundi)
+        const weekEnd = new Date(weekStart)
+        weekEnd.setDate(weekEnd.getDate() + 4)
+        const options: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'short' }
+        return `${weekStart.toLocaleDateString('fr-FR', options)} au ${weekEnd.toLocaleDateString('fr-FR', options)}`
+    }
+    
+    // Une séquence s'étend sur 6 semaines
+    const sequenceEndDate = new Date(startDate)
+    sequenceEndDate.setDate(startDate.getDate() + (6 * 7) - 3); // 6 semaines, terminant un vendredi
+    const options: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'short', year: 'numeric' }
+    const periodString = `Du ${startDate.toLocaleDateString('fr-FR', options)} au ${sequenceEndDate.toLocaleDateString('fr-FR', options)}`
+
+
+    return (
+        <Card className="shadow-lg overflow-hidden">
+            <CardHeader className="p-4">
+                <CardTitle className="text-center font-headline text-2xl uppercase">
+                    Séquence Didactique N°1
+                </CardTitle>
+            </CardHeader>
+            <CardContent className="p-4">
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-x-4 gap-y-2 text-sm mb-4">
+                    <div><strong className="font-semibold">PÉRIODE :</strong> {periodString}</div>
+                    <div><strong className="font-semibold">MODULE :</strong> Vie quotidienne</div>
+                    <div className="md:col-span-2 lg:col-span-3"><strong className="font-semibold">COMPÉTENCE ATTENDUE :</strong> A la fin de cette séquence, l'élève sera capable d'utiliser le vocabulaire approprié pour décrire sa famille et son environnement scolaire.</div>
+                    <div className="lg:col-span-3"><strong className="font-semibold">VOLUME HORAIRE :</strong> 32H (18H Notionnels | 6H Intégration | 6H Évaluation | 2H Remédiation)</div>
+                </div>
+
+                <Separator className="my-4"/>
+
+                <div className="overflow-x-auto">
+                    <Table className="border-collapse border w-full table-fixed">
+                        <TableHeader>
+                            <TableRow className="bg-muted/50">
+                                <TableHead className={cn(headerStyles, "w-[12%]")} rowSpan={2}>Semaines</TableHead>
+                                <TableHead className={cn(headerStyles, "w-[10%]")} rowSpan={2}>Activités à mener</TableHead>
+                                <TableHead className={cn(headerStyles, "w-[13%]")} rowSpan={2}>Situations de vie</TableHead>
+                                <TableHead className={cn(headerStyles, "w-[15%]")} colSpan={2}>Réception des textes</TableHead>
+                                <TableHead className={cn(headerStyles, "w-[35%]")} colSpan={4}>Outils de la langue</TableHead>
+                                <TableHead className={cn(headerStyles, "w-[15%]")} colSpan={2}>Production des textes</TableHead>
+                            </TableRow>
+                            <TableRow className="bg-muted/50">
+                                <TableHead className={subHeaderStyles}>Lecture Méthodique</TableHead>
+                                <TableHead className={subHeaderStyles}>Lecture suivie</TableHead>
+                                <TableHead className={subHeaderStyles}>Grammaire</TableHead>
+                                <TableHead className={subHeaderStyles}>Conjugaison</TableHead>
+                                <TableHead className={subHeaderStyles}>Orthographe</TableHead>
+                                <TableHead className={subHeaderStyles}>Vocabulaire</TableHead>
+                                <TableHead className={subHeaderStyles}>Oral</TableHead>
+                                <TableHead className={cn(subHeaderStyles, "border-r-0")}>Écrit</TableHead>
+                            </TableRow>
+                        </TableHeader>
+                        <TableBody>
+                            <TableRow>
+                                <TableCell className={cellStyles}>{getWeekDateRange(startDate, 1)}</TableCell>
+                                <TableCell className={phaseCellStyles} rowSpan={4}>Enseignement des savoirs notionnels</TableCell>
+                                <TableCell className={cellStyles} rowSpan={4}>L'élève dans son environnement familial et scolaire.</TableCell>
+                                <TableCell className={cellStyles}>Lecture méthodique N°1 (1H)</TableCell>
+                                <TableCell className={cellStyles}>Lecture de l'extrait du texte N°1 (1H)</TableCell>
+                                <TableCell className={cellStyles}>La phrase simple (1H)</TableCell>
+                                <TableCell className={cellStyles}></TableCell>
+                                <TableCell className={cellStyles}></TableCell>
+                                <TableCell className={cellStyles}>Champs lexicaux (famille, école) (1H)</TableCell>
+                                <TableCell className={cellStyles}></TableCell>
+                                <TableCell className={cn(cellStyles, "border-r-0")}>La description (1H)</TableCell>
+                            </TableRow>
+                            <TableRow>
+                                <TableCell className={cellStyles}>{getWeekDateRange(startDate, 2)}</TableCell>
+                                <TableCell className={cellStyles}>Le commentaire de l'image (1H)</TableCell>
+                                <TableCell className={cellStyles}>Lecture de l'extrait du texte N°2 (1H)</TableCell>
+                                <TableCell className={cellStyles}></TableCell>
+                                <TableCell className={cellStyles}>Présent de l'indicatif (1H)</TableCell>
+                                <TableCell className={cellStyles}>L'accord sujet-verbe (1H)</TableCell>
+                                <TableCell className={cellStyles}></TableCell>
+                                <TableCell className={cellStyles}>Le compte rendu oral (1H)</TableCell>
+                                <TableCell className={cn(cellStyles, "border-r-0")}></TableCell>
+                            </TableRow>
+                            <TableRow>
+                                <TableCell className={cellStyles}>{getWeekDateRange(startDate, 3)}</TableCell>
+                                <TableCell className={cellStyles}>Lecture méthodique N°2 (1H)</TableCell>
+                                <TableCell className={cellStyles}>Lecture de l'extrait du texte N°3 (1H)</TableCell>
+                                <TableCell className={cellStyles}>La phrase complexe (1H)</TableCell>
+                                <TableCell className={cellStyles}>Imparfait de l'indicatif (1H)</TableCell>
+                                <TableCell className={cellStyles}></TableCell>
+                                <TableCell className={cellStyles}></TableCell>
+                                <TableCell className={cellStyles}></TableCell>
+                                <TableCell className={cn(cellStyles, "border-r-0")}>La narration (1H)</TableCell>
+                            </TableRow>
+                                <TableRow>
+                                <TableCell className={cellStyles}>{getWeekDateRange(startDate, 4)}</TableCell>
+                                <TableCell className={cellStyles}></TableCell>
+                                <TableCell className={cellStyles}></TableCell>
+                                <TableCell className={cellStyles}>Le style direct et indirect (1H)</TableCell>
+                                <TableCell className={cellStyles}>Les temps du récit (1H)</TableCell>
+                                <TableCell className={cellStyles}>Technique de dictée (1H)</TableCell>
+                                <TableCell className={cellStyles}></TableCell>
+                                <TableCell className={cellStyles}></TableCell>
+                                <TableCell className={cn(cellStyles, "border-r-0")}>Description associée au récit (1H)</TableCell>
+                            </TableRow>
+                            <TableRow>
+                                <TableCell className={cellStyles}>{getWeekDateRange(startDate, 5)}</TableCell>
+                                <TableCell className={phaseCellStyles}>Intégration</TableCell>
+                                <TableCell className={cellStyles} colSpan={8}>
+                                    <p className="font-semibold">Activité d'intégration</p>
+                                    <p>En vue de la rédaction d'un portrait, l'élève sera amené à mobiliser les connaissances acquises sur la description, la narration et les outils de la langue pour présenter un membre de sa famille à ses camarades.</p>
+                                </TableCell>
+                            </TableRow>
+                            <TableRow>
+                                <TableCell className={cellStyles}>{getWeekDateRange(startDate, 6)}</TableCell>
+                                <TableCell className={phaseCellStyles}>Évaluations</TableCell>
+                                <TableCell className={cellStyles} colSpan={8}>
+                                    <p className="font-semibold">Épreuves d'évaluation (6H)</p>
+                                    <ul className="list-disc list-inside">
+                                        <li>Correction orthographique/dictée : 1H</li>
+                                        <li>Étude de texte : 1H</li>
+                                        <li>Expression écrite : 2H</li>
+                                        <li>Expression orale : 2H</li>
+                                    </ul>
+                                </TableCell>
+                            </TableRow>
+                        </TableBody>
+                    </Table>
+                </div>
+
+                <Separator className="my-4"/>
+
+                <div>
+                    <h4 className="font-bold font-headline text-lg text-primary mb-2">Savoir-être</h4>
+                    <p className="text-sm text-muted-foreground">
+                        Écoute, Observation, Créativité, Confiance en soi, Esprit critique.
+                    </p>
+                </div>
+
+            </CardContent>
+        </Card>
+    )
+}
