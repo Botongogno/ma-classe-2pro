@@ -7,12 +7,11 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Class, useAppContext } from "@/context/AppContext"
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
-import { Edit, PlusCircle } from "lucide-react"
+import { Edit } from "lucide-react"
 import React, { useState } from "react"
 import { Dialog, DialogTrigger, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogClose } from "@/components/ui/dialog"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
-import { Input } from "@/components/ui/input"
 
 const headerStyles = "text-center font-bold p-1 border-r"
 const subHeaderStyles = "text-center font-semibold p-1 border-r text-sm"
@@ -106,7 +105,7 @@ function EditableCell({ cellId, classId, sequenceNumber, defaultValue, className
     }
 
     return (
-        <TableCell className={cn(cellStyles, "relative group", className)} rowSpan={rowSpan} colSpan={colSpan}>
+        <TableCell className={cn(cellStyles, "relative group hover:bg-muted/30", className)} rowSpan={rowSpan} colSpan={colSpan}>
             <div className="min-h-[4rem]">
                 {value || <span className="text-muted-foreground italic">Vide</span>}
             </div>
@@ -213,9 +212,10 @@ export default function SequenceSheet({ sequenceNumber, forClass }: SequenceShee
     const volumeHoraireString = `${totalHours}H (${notionnelHours}H Notionnels | ${integrationHours}H Intégration | ${evaluationHours}H Évaluation | ${remediationHours}H Remédiation)`
 
     const competenceAttendue = pedagogicalData?.competenceAttendue ?? defaultCompetences[sequenceNumber - 1];
+    const familleDeSituations = pedagogicalData?.familleDeSituations ?? "L'élève est confronté à des situations de communication liées à son environnement proche.";
     
-    const handleSaveCompetence = (newValue: string) => {
-        updatePedagogicalData(forClass.id, sequenceNumber, { ...pedagogicalData, competenceAttendue: newValue });
+    const handleSaveField = (fieldName: 'competenceAttendue' | 'familleDeSituations', newValue: string) => {
+        updatePedagogicalData(forClass.id, sequenceNumber, { ...pedagogicalData, [fieldName]: newValue });
     }
 
     return (
@@ -233,11 +233,17 @@ export default function SequenceSheet({ sequenceNumber, forClass }: SequenceShee
                        <EditableField 
                             label="COMPÉTENCE ATTENDUE"
                             value={competenceAttendue}
-                            onSave={handleSaveCompetence}
+                            onSave={(v) => handleSaveField('competenceAttendue', v)}
                        />
                     </div>
                     <div className="lg:col-span-3"><strong className="font-semibold">VOLUME HORAIRE :</strong> {volumeHoraireString}</div>
-                    <div className="lg:col-span-3"><strong className="font-semibold">FAMILLE DE SITUATIONS :</strong> L'élève est confronté à des situations de communication liées à son environnement proche.</div>
+                    <div className="lg:col-span-3">
+                         <EditableField 
+                            label="FAMILLE DE SITUATIONS"
+                            value={familleDeSituations}
+                            onSave={(v) => handleSaveField('familleDeSituations', v)}
+                       />
+                    </div>
                 </div>
 
                 <Separator className="my-4"/>
@@ -266,9 +272,9 @@ export default function SequenceSheet({ sequenceNumber, forClass }: SequenceShee
                         </TableHeader>
                         <TableBody>
                              <TableRow>
-                                <TableCell className={cn(cellStyles, "hover:bg-card")}>{getWeekDateRange(sequenceStartDate, 1)}</TableCell>
-                                <TableCell className={cn(phaseCellStyles, "hover:bg-card")} rowSpan={3}>Enseignement des savoirs notionnels</TableCell>
-                                <TableCell className={cn(cellStyles, "hover:bg-card")} rowSpan={3}>L'élève dans son environnement familial et scolaire.</TableCell>
+                                <TableCell className={cn(cellStyles)}>{getWeekDateRange(sequenceStartDate, 1)}</TableCell>
+                                <EditableCell cellId="w1-activite" classId={forClass.id} sequenceNumber={sequenceNumber} defaultValue="Enseignement des savoirs notionnels" rowSpan={3} className={phaseCellStyles}/>
+                                <EditableCell cellId="w1-situation" classId={forClass.id} sequenceNumber={sequenceNumber} defaultValue="L'élève dans son environnement familial et scolaire." rowSpan={3}/>
                                 <EditableCell cellId="w1-lec-meth" classId={forClass.id} sequenceNumber={sequenceNumber} defaultValue="Lecture méthodique N°1 (1H)" />
                                 <EditableCell cellId="w1-lec-suiv" classId={forClass.id} sequenceNumber={sequenceNumber} defaultValue="Lecture de l'extrait du texte N°1 (1H)" />
                                 <EditableCell cellId="w1-gram" classId={forClass.id} sequenceNumber={sequenceNumber} defaultValue="La phrase simple (1H)" />
@@ -279,7 +285,7 @@ export default function SequenceSheet({ sequenceNumber, forClass }: SequenceShee
                                 <EditableCell cellId="w1-ecrit" classId={forClass.id} sequenceNumber={sequenceNumber} defaultValue="La description (1H)" className="border-r-0" />
                             </TableRow>
                             <TableRow>
-                                <TableCell className={cn(cellStyles, "hover:bg-card")}>{getWeekDateRange(sequenceStartDate, 2)}</TableCell>
+                                <TableCell className={cn(cellStyles)}>{getWeekDateRange(sequenceStartDate, 2)}</TableCell>
                                 <EditableCell cellId="w2-lec-meth" classId={forClass.id} sequenceNumber={sequenceNumber} defaultValue="Le commentaire de l'image (1H)" />
                                 <EditableCell cellId="w2-lec-suiv" classId={forClass.id} sequenceNumber={sequenceNumber} defaultValue="Lecture de l'extrait du texte N°2 (1H)" />
                                 <EditableCell cellId="w2-gram" classId={forClass.id} sequenceNumber={sequenceNumber} defaultValue="" />
@@ -290,7 +296,7 @@ export default function SequenceSheet({ sequenceNumber, forClass }: SequenceShee
                                 <EditableCell cellId="w2-ecrit" classId={forClass.id} sequenceNumber={sequenceNumber} defaultValue="" className="border-r-0" />
                             </TableRow>
                             <TableRow>
-                                <TableCell className={cn(cellStyles, "hover:bg-card")}>{getWeekDateRange(sequenceStartDate, 3)}</TableCell>
+                                <TableCell className={cn(cellStyles)}>{getWeekDateRange(sequenceStartDate, 3)}</TableCell>
                                 <EditableCell cellId="w3-lec-meth" classId={forClass.id} sequenceNumber={sequenceNumber} defaultValue="Lecture méthodique N°2 (1H)" />
                                 <EditableCell cellId="w3-lec-suiv" classId={forClass.id} sequenceNumber={sequenceNumber} defaultValue="Lecture de l'extrait du texte N°3 (1H)" />
                                 <EditableCell cellId="w3-gram" classId={forClass.id} sequenceNumber={sequenceNumber} defaultValue="La phrase complexe (1H)" />
@@ -301,37 +307,37 @@ export default function SequenceSheet({ sequenceNumber, forClass }: SequenceShee
                                 <EditableCell cellId="w3-ecrit" classId={forClass.id} sequenceNumber={sequenceNumber} defaultValue="La narration (1H)" className="border-r-0" />
                             </TableRow>
                             <TableRow>
-                                <TableCell className={cn(cellStyles, "hover:bg-card")}>{getWeekDateRange(sequenceStartDate, 4)}</TableCell>
-                                <TableCell className={cn(phaseCellStyles, "hover:bg-card")}>Intégration</TableCell>
+                                <TableCell className={cn(cellStyles)}>{getWeekDateRange(sequenceStartDate, 4)}</TableCell>
+                                <EditableCell cellId="w4-activite" classId={forClass.id} sequenceNumber={sequenceNumber} defaultValue="Intégration" className={phaseCellStyles}/>
                                 <EditableCell 
                                   cellId="w4-integration"
                                   classId={forClass.id}
                                   sequenceNumber={sequenceNumber}
-                                  colSpan={9}
+                                  colSpan={10}
                                   defaultValue="Activité d'intégration : En vue de la rédaction d'un portrait, l'élève sera amené à mobiliser les connaissances acquises sur la description, la narration et les outils de la langue pour présenter un membre de sa famille à ses camarades."
                                   className="border-r-0"
                                 />
                             </TableRow>
                             <TableRow>
-                                <TableCell className={cn(cellStyles, "hover:bg-card")}>{getWeekDateRange(sequenceStartDate, 5)}</TableCell>
-                                <TableCell className={cn(phaseCellStyles, "hover:bg-card")}>Évaluations</TableCell>
+                                <TableCell className={cn(cellStyles)}>{getWeekDateRange(sequenceStartDate, 5)}</TableCell>
+                                <EditableCell cellId="w5-activite" classId={forClass.id} sequenceNumber={sequenceNumber} defaultValue="Évaluations" className={phaseCellStyles}/>
                                 <EditableCell 
                                   cellId="w5-evaluation"
                                   classId={forClass.id}
                                   sequenceNumber={sequenceNumber}
-                                  colSpan={9}
+                                  colSpan={10}
                                   defaultValue="Épreuves d'évaluation (6H) : Correction orthographique/dictée, Étude de texte, Expression écrite, Expression orale."
                                   className="border-r-0"
                                 />
                             </TableRow>
                             <TableRow>
-                                <TableCell className={cn(cellStyles, "hover:bg-card")}>{getWeekDateRange(sequenceStartDate, 6)}</TableCell>
-                                <TableCell className={cn(phaseCellStyles, "hover:bg-card")}>Remédiation</TableCell>
+                                <TableCell className={cn(cellStyles)}>{getWeekDateRange(sequenceStartDate, 6)}</TableCell>
+                                <EditableCell cellId="w6-activite" classId={forClass.id} sequenceNumber={sequenceNumber} defaultValue="Remédiation" className={phaseCellStyles}/>
                                 <EditableCell 
                                   cellId="w6-remediation"
                                   classId={forClass.id}
                                   sequenceNumber={sequenceNumber}
-                                  colSpan={9}
+                                  colSpan={10}
                                   defaultValue="Compte rendu des évaluations et remédiations."
                                   className="border-r-0"
                                 />
@@ -353,7 +359,3 @@ export default function SequenceSheet({ sequenceNumber, forClass }: SequenceShee
         </Card>
     )
 }
-
-    
-
-    

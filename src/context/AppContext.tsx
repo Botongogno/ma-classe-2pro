@@ -65,6 +65,7 @@ export interface PedagogicalData {
   [classId: string]: {
     [sequenceNumber: number]: {
       competenceAttendue?: string;
+      familleDeSituations?: string;
       cellData?: { [cellId: string]: string }; // For table cell content
     };
   };
@@ -444,5 +445,3 @@ export function useAppContext() {
   }
   return context;
 }
-
-    
