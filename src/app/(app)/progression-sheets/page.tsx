@@ -1,5 +1,4 @@
 
-
 'use client'
 
 import React from 'react'
@@ -7,7 +6,7 @@ import PageHeader from "@/components/page-header"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from '@/components/ui/button'
 import Link from 'next/link'
-import { PlusCircle, Info, BookOpen, Sparkles } from 'lucide-react'
+import { PlusCircle, Info, BookOpen } from 'lucide-react'
 import { useAppContext } from '@/context/AppContext'
 import SequenceSheet from './sequence-sheet'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
@@ -72,12 +71,7 @@ export default function ProgressionSheetsPage() {
 
     return (
         <>
-            <PageHeader title="Projets Pédagogiques">
-                 <Button disabled>
-                    <Sparkles className="mr-2" />
-                    Générer avec l'IA
-                </Button>
-            </PageHeader>
+            <PageHeader title="Projets Pédagogiques" />
             
             <div className="mb-6 max-w-sm">
                 <Label htmlFor="class-select">Voir le projet de la classe</Label>
@@ -127,5 +121,3 @@ export default function ProgressionSheetsPage() {
         </>
     )
 }
-
-    
