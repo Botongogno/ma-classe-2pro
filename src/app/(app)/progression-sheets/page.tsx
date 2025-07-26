@@ -7,7 +7,7 @@ import PageHeader from "@/components/page-header"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from '@/components/ui/button'
 import Link from 'next/link'
-import { PlusCircle, Info, BookOpen } from 'lucide-react'
+import { PlusCircle, Info, BookOpen, Sparkles } from 'lucide-react'
 import { useAppContext } from '@/context/AppContext'
 import SequenceSheet from './sequence-sheet'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
@@ -73,9 +73,9 @@ export default function ProgressionSheetsPage() {
     return (
         <>
             <PageHeader title="Projets Pédagogiques">
-                <Button disabled>
-                    <PlusCircle className="mr-2" />
-                    Nouveau Projet Pédagogique
+                 <Button disabled>
+                    <Sparkles className="mr-2" />
+                    Générer avec l'IA
                 </Button>
             </PageHeader>
             

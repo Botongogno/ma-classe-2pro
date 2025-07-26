@@ -16,7 +16,7 @@ import { Textarea } from "@/components/ui/textarea"
 
 const headerStyles = "text-center font-bold p-1 border-r"
 const subHeaderStyles = "text-center font-semibold p-1 border-r text-sm"
-const cellStyles = "p-2 border-r align-top text-xs leading-tight"
+const cellStyles = "p-0 border-r align-top text-xs leading-tight"
 const phaseCellStyles = "p-2 border-r align-middle text-center font-bold text-sm"
 
 interface EditableFieldProps {
@@ -94,7 +94,6 @@ function EditableCell({ cellId, classId, sequenceNumber, defaultValue, className
     const [currentValue, setCurrentValue] = useState(value);
 
     React.useEffect(() => {
-        // Update local state when value from context changes or when dialog is opened
         setCurrentValue(value);
     }, [value, open]);
 
@@ -106,37 +105,37 @@ function EditableCell({ cellId, classId, sequenceNumber, defaultValue, className
     }
 
     return (
-        <TableCell className={cn(cellStyles, "relative group", className)} rowSpan={rowSpan} colSpan={colSpan}>
-             <div className="min-h-[4rem] p-1 rounded transition-colors group-hover:bg-muted/50">
+        <TableCell className={cn(cellStyles, className)} rowSpan={rowSpan} colSpan={colSpan}>
+             <div className="relative group min-h-[4rem] p-1 rounded transition-colors hover:bg-muted/50">
                 {value || <span className="text-muted-foreground italic">Vide</span>}
+                 <Dialog open={open} onOpenChange={setOpen}>
+                    <DialogTrigger asChild>
+                        <Button variant="outline" size="icon" className="h-6 w-6 shrink-0 absolute top-1 right-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                            <Edit className="h-3 w-3" />
+                        </Button>
+                    </DialogTrigger>
+                    <DialogContent>
+                        <DialogHeader>
+                            <DialogTitle>Modifier la cellule</DialogTitle>
+                            <DialogDescription>Entrez le nouveau contenu pour cette partie de la leçon.</DialogDescription>
+                        </DialogHeader>
+                        <div className="py-4">
+                            <Label htmlFor="cell-content" className="sr-only">Contenu</Label>
+                            <Textarea 
+                                id="cell-content"
+                                value={currentValue}
+                                onChange={(e) => setCurrentValue(e.target.value)}
+                                className="h-32 mt-1"
+                                placeholder="Ex: Titre de la leçon (1H)"
+                            />
+                        </div>
+                        <DialogFooter>
+                            <DialogClose asChild><Button variant="outline">Annuler</Button></DialogClose>
+                            <Button onClick={handleSave}>Enregistrer</Button>
+                        </DialogFooter>
+                    </DialogContent>
+                </Dialog>
             </div>
-             <Dialog open={open} onOpenChange={setOpen}>
-                <DialogTrigger asChild>
-                    <Button variant="outline" size="icon" className="h-6 w-6 shrink-0 absolute top-1 right-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                        <Edit className="h-3 w-3" />
-                    </Button>
-                </DialogTrigger>
-                <DialogContent>
-                    <DialogHeader>
-                        <DialogTitle>Modifier la cellule</DialogTitle>
-                        <DialogDescription>Entrez le nouveau contenu pour cette partie de la leçon.</DialogDescription>
-                    </DialogHeader>
-                    <div className="py-4">
-                        <Label htmlFor="cell-content" className="sr-only">Contenu</Label>
-                        <Textarea 
-                            id="cell-content"
-                            value={currentValue}
-                            onChange={(e) => setCurrentValue(e.target.value)}
-                            className="h-32 mt-1"
-                            placeholder="Ex: Titre de la leçon (1H)"
-                        />
-                    </div>
-                    <DialogFooter>
-                        <DialogClose asChild><Button variant="outline">Annuler</Button></DialogClose>
-                        <Button onClick={handleSave}>Enregistrer</Button>
-                    </DialogFooter>
-                </DialogContent>
-            </Dialog>
         </TableCell>
     )
 }
@@ -170,12 +169,10 @@ export default function SequenceSheet({ sequenceNumber, forClass }: SequenceShee
     const pedagogicalData = getPedagogicalData(forClass.id, sequenceNumber);
 
     const schoolYear = "2025-2026"
-    // Rentrée scolaire 2025-2026 est le Lundi 8 Septembre 2025
     const schoolStartDate = new Date('2025-09-08T00:00:00')
 
     const getSequenceStartDate = (schoolStart: Date, sequenceNum: number) => {
         const startDate = new Date(schoolStart);
-        // Chaque séquence dure 6 semaines
         const weeksOffset = (sequenceNum - 1) * 6;
         startDate.setDate(startDate.getDate() + weeksOffset * 7);
         return startDate;
@@ -185,9 +182,7 @@ export default function SequenceSheet({ sequenceNumber, forClass }: SequenceShee
 
     const getWeekDateRange = (startDate: Date, weekNumber: number) => {
         const weekStart = new Date(startDate)
-        // Les semaines commencent le Lundi, donc l'offset est bon
         weekStart.setDate(weekStart.getDate() + (weekNumber - 1) * 7)
-        // La semaine se termine le Vendredi (4 jours après Lundi)
         const weekEnd = new Date(weekStart)
         weekEnd.setDate(weekEnd.getDate() + 4)
         const options: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'short' }
@@ -199,12 +194,10 @@ export default function SequenceSheet({ sequenceNumber, forClass }: SequenceShee
     const options: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'short', year: 'numeric' }
     const periodString = `Du ${sequenceStartDate.toLocaleDateString('fr-FR', options)} au ${sequenceEndDate.toLocaleDateString('fr-FR', options)}`
 
-    // Logique pour le volume horaire
     const group1Classes = ['6ème', '5ème', '1ère année', '2ème année'];
     const isInGroup1 = group1Classes.some(className => forClass.name.includes(className));
     
     const weeklyHours = isInGroup1 ? 6 : 4;
-    // 3 semaines de savoirs notionnels, 1 d'intégration, 1 d'évaluation, 1 de remédiation
     const notionnelHours = weeklyHours * 3;
     const integrationHours = weeklyHours;
     const evaluationHours = weeklyHours;
@@ -273,9 +266,11 @@ export default function SequenceSheet({ sequenceNumber, forClass }: SequenceShee
                         </TableHeader>
                         <TableBody>
                              <TableRow>
-                                <TableCell className={cn(cellStyles)}>{getWeekDateRange(sequenceStartDate, 1)}</TableCell>
-                                <EditableCell cellId="w1-activite" classId={forClass.id} sequenceNumber={sequenceNumber} defaultValue="Enseignement des savoirs notionnels" className={cn(phaseCellStyles, 'border-b-0')} />
-                                <EditableCell cellId="w1-situation" classId={forClass.id} sequenceNumber={sequenceNumber} defaultValue="L'élève dans son environnement familial et scolaire." className="border-b-0" />
+                                <TableCell className={cn("p-2", cellStyles)}>{getWeekDateRange(sequenceStartDate, 1)}</TableCell>
+                                <TableCell className={cn(phaseCellStyles, "border-b-transparent")}>Enseignement des savoirs notionnels</TableCell>
+                                <TableCell className={cn(cellStyles, "border-b-transparent")}>
+                                     <EditableCell cellId="w1-situation" classId={forClass.id} sequenceNumber={sequenceNumber} defaultValue="L'élève dans son environnement familial et scolaire." />
+                                </TableCell>
                                 <EditableCell cellId="w1-lec-meth" classId={forClass.id} sequenceNumber={sequenceNumber} defaultValue="Lecture méthodique N°1 (1H)" />
                                 <EditableCell cellId="w1-lec-suiv" classId={forClass.id} sequenceNumber={sequenceNumber} defaultValue="Lecture de l'extrait du texte N°1 (1H)" />
                                 <EditableCell cellId="w1-gram" classId={forClass.id} sequenceNumber={sequenceNumber} defaultValue="La phrase simple (1H)" />
@@ -286,9 +281,11 @@ export default function SequenceSheet({ sequenceNumber, forClass }: SequenceShee
                                 <EditableCell cellId="w1-ecrit" classId={forClass.id} sequenceNumber={sequenceNumber} defaultValue="La description (1H)" className="border-r-0" />
                             </TableRow>
                             <TableRow>
-                                <TableCell className={cn(cellStyles)}>{getWeekDateRange(sequenceStartDate, 2)}</TableCell>
-                                <EditableCell cellId="w2-activite" classId={forClass.id} sequenceNumber={sequenceNumber} defaultValue="Enseignement des savoirs notionnels" className={cn(phaseCellStyles, 'border-b-0 border-t-0')} />
-                                <EditableCell cellId="w2-situation" classId={forClass.id} sequenceNumber={sequenceNumber} defaultValue="L'élève dans son environnement familial et scolaire." className="border-b-0 border-t-0" />
+                                <TableCell className={cn("p-2", cellStyles)}>{getWeekDateRange(sequenceStartDate, 2)}</TableCell>
+                                <TableCell className={cn(phaseCellStyles, "border-y-transparent")}>Enseignement des savoirs notionnels</TableCell>
+                                <TableCell className={cn(cellStyles, "border-y-transparent")}>
+                                    <EditableCell cellId="w2-situation" classId={forClass.id} sequenceNumber={sequenceNumber} defaultValue="L'élève dans son environnement familial et scolaire." />
+                                </TableCell>
                                 <EditableCell cellId="w2-lec-meth" classId={forClass.id} sequenceNumber={sequenceNumber} defaultValue="Le commentaire de l'image (1H)" />
                                 <EditableCell cellId="w2-lec-suiv" classId={forClass.id} sequenceNumber={sequenceNumber} defaultValue="Lecture de l'extrait du texte N°2 (1H)" />
                                 <EditableCell cellId="w2-gram" classId={forClass.id} sequenceNumber={sequenceNumber} defaultValue="" />
@@ -299,9 +296,11 @@ export default function SequenceSheet({ sequenceNumber, forClass }: SequenceShee
                                 <EditableCell cellId="w2-ecrit" classId={forClass.id} sequenceNumber={sequenceNumber} defaultValue="" className="border-r-0" />
                             </TableRow>
                             <TableRow>
-                                <TableCell className={cn(cellStyles)}>{getWeekDateRange(sequenceStartDate, 3)}</TableCell>
-                                <EditableCell cellId="w3-activite" classId={forClass.id} sequenceNumber={sequenceNumber} defaultValue="Enseignement des savoirs notionnels" className={cn(phaseCellStyles, 'border-t-0')} />
-                                <EditableCell cellId="w3-situation" classId={forClass.id} sequenceNumber={sequenceNumber} defaultValue="L'élève dans son environnement familial et scolaire." className="border-t-0" />
+                                <TableCell className={cn("p-2", cellStyles)}>{getWeekDateRange(sequenceStartDate, 3)}</TableCell>
+                                <TableCell className={cn(phaseCellStyles, "border-t-transparent")}>Enseignement des savoirs notionnels</TableCell>
+                                <TableCell className={cn(cellStyles, "border-t-transparent")}>
+                                    <EditableCell cellId="w3-situation" classId={forClass.id} sequenceNumber={sequenceNumber} defaultValue="L'élève dans son environnement familial et scolaire." />
+                                </TableCell>
                                 <EditableCell cellId="w3-lec-meth" classId={forClass.id} sequenceNumber={sequenceNumber} defaultValue="Lecture méthodique N°2 (1H)" />
                                 <EditableCell cellId="w3-lec-suiv" classId={forClass.id} sequenceNumber={sequenceNumber} defaultValue="Lecture de l'extrait du texte N°3 (1H)" />
                                 <EditableCell cellId="w3-gram" classId={forClass.id} sequenceNumber={sequenceNumber} defaultValue="La phrase complexe (1H)" />
@@ -312,7 +311,7 @@ export default function SequenceSheet({ sequenceNumber, forClass }: SequenceShee
                                 <EditableCell cellId="w3-ecrit" classId={forClass.id} sequenceNumber={sequenceNumber} defaultValue="La narration (1H)" className="border-r-0" />
                             </TableRow>
                             <TableRow>
-                                <TableCell className={cn(cellStyles)}>{getWeekDateRange(sequenceStartDate, 4)}</TableCell>
+                                <TableCell className={cn("p-2", cellStyles)}>{getWeekDateRange(sequenceStartDate, 4)}</TableCell>
                                 <EditableCell cellId="w4-activite" classId={forClass.id} sequenceNumber={sequenceNumber} defaultValue="Intégration" className={phaseCellStyles}/>
                                 <EditableCell 
                                   cellId="w4-integration"
@@ -324,7 +323,7 @@ export default function SequenceSheet({ sequenceNumber, forClass }: SequenceShee
                                 />
                             </TableRow>
                             <TableRow>
-                                <TableCell className={cn(cellStyles)}>{getWeekDateRange(sequenceStartDate, 5)}</TableCell>
+                                <TableCell className={cn("p-2", cellStyles)}>{getWeekDateRange(sequenceStartDate, 5)}</TableCell>
                                 <EditableCell cellId="w5-activite" classId={forClass.id} sequenceNumber={sequenceNumber} defaultValue="Évaluations" className={phaseCellStyles}/>
                                 <EditableCell 
                                   cellId="w5-evaluation"
@@ -336,7 +335,7 @@ export default function SequenceSheet({ sequenceNumber, forClass }: SequenceShee
                                 />
                             </TableRow>
                             <TableRow>
-                                <TableCell className={cn(cellStyles)}>{getWeekDateRange(sequenceStartDate, 6)}</TableCell>
+                                <TableCell className={cn("p-2", cellStyles)}>{getWeekDateRange(sequenceStartDate, 6)}</TableCell>
                                 <EditableCell cellId="w6-activite" classId={forClass.id} sequenceNumber={sequenceNumber} defaultValue="Remédiation" className={phaseCellStyles}/>
                                 <EditableCell 
                                   cellId="w6-remediation"
