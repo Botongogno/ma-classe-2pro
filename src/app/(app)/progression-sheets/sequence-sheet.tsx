@@ -13,7 +13,7 @@ import React, { useState } from "react"
 import { Dialog, DialogTrigger, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogClose } from "@/components/ui/dialog"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
-import { pedagogicalContent, getLessonsForSequence, getAnnualLessonsForSubject, LessonSubject } from "@/lib/pedagogical-content"
+import { getLessonsForSequence, getAnnualLessonsForSubject, LessonSubject } from "@/lib/pedagogical-content"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 
 const headerStyles = "text-center font-bold p-1 border-r"
@@ -123,7 +123,7 @@ function EditableCell({ cellId, classId, sequenceNumber, defaultValue, subject, 
                         <div className="py-4 space-y-4">
                             {annualLessons && annualLessons.length > 0 && (
                                 <div>
-                                    <Label htmlFor="lesson-select">Suggéstion de leçon</Label>
+                                    <Label htmlFor="lesson-select">Suggestion de leçon</Label>
                                     <Select onValueChange={(selectedValue) => setCurrentValue(selectedValue)}>
                                         <SelectTrigger id="lesson-select" className="mt-1">
                                             <SelectValue placeholder="Choisir une leçon dans le programme" />
@@ -177,13 +177,12 @@ export default function SequenceSheet({ sequenceNumber, forClass }: SequenceShee
     const { getPedagogicalData, updatePedagogicalData } = useAppContext();
     
     const classLevel = forClass.name.split(' ')[0]; // e.g., "6ème"
-    const defaultContent = pedagogicalContent[classLevel as keyof typeof pedagogicalContent] || {};
     const sequenceLessons = getLessonsForSequence(classLevel, sequenceNumber);
 
     const pedagogicalData = getPedagogicalData(forClass.id, sequenceNumber);
 
-    const competenceAttendue = pedagogicalData?.competenceAttendue ?? defaultContent.sequences?.[`sequence${sequenceNumber}`]?.competenceAttendue ?? "";
-    const familleDeSituations = pedagogicalData?.familleDeSituations ?? defaultContent.sequences?.[`sequence${sequenceNumber}`]?.familleDeSituations ?? "";
+    const competenceAttendue = pedagogicalData?.competenceAttendue ?? sequenceLessons.competenceAttendue ?? "";
+    const familleDeSituations = pedagogicalData?.familleDeSituations ?? sequenceLessons.familleDeSituations ?? "";
     
     const handleSaveField = (fieldName: 'competenceAttendue' | 'familleDeSituations', newValue: string) => {
         updatePedagogicalData(forClass.id, sequenceNumber, { [fieldName]: newValue });
@@ -383,5 +382,3 @@ export default function SequenceSheet({ sequenceNumber, forClass }: SequenceShee
         </Card>
     )
 }
-
-    
