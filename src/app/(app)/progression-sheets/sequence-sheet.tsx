@@ -13,7 +13,7 @@ import React, { useState } from "react"
 import { Dialog, DialogTrigger, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogClose } from "@/components/ui/dialog"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
-import { pedagogicalContent } from "@/lib/pedagogical-content"
+import { pedagogicalContent, getLessonsForSequence } from "@/lib/pedagogical-content"
 
 const headerStyles = "text-center font-bold p-1 border-r"
 const subHeaderStyles = "text-center font-semibold p-1 border-r text-sm"
@@ -82,15 +82,12 @@ interface EditableCellProps {
     sequenceNumber: number;
     defaultValue: string;
     className?: string;
-    rowSpan?: number;
     colSpan?: number;
 }
 
-function EditableCell({ cellId, classId, sequenceNumber, defaultValue, className, rowSpan, colSpan }: EditableCellProps) {
-    const { getPedagogicalData, updatePedagogicalData } = useAppContext();
-    const data = getPedagogicalData(classId, sequenceNumber);
-    // Use saved data if it exists, otherwise use the passed defaultValue (from central db).
-    const value = data?.cellData?.[cellId] ?? defaultValue;
+function EditableCell({ cellId, classId, sequenceNumber, defaultValue, className, colSpan }: EditableCellProps) {
+    const { getPedagogicalCellData, updatePedagogicalCellData } = useAppContext();
+    const value = getPedagogicalCellData(classId, sequenceNumber, cellId) ?? defaultValue;
     
     const [open, setOpen] = useState(false);
     const [currentValue, setCurrentValue] = useState(value);
@@ -100,14 +97,12 @@ function EditableCell({ cellId, classId, sequenceNumber, defaultValue, className
     }, [value, open]);
 
     const handleSave = () => {
-        const currentCellData = data?.cellData || {};
-        const newCellData = { ...currentCellData, [cellId]: currentValue };
-        updatePedagogicalData(classId, sequenceNumber, { ...data, cellData: newCellData });
+        updatePedagogicalCellData(classId, sequenceNumber, cellId, currentValue);
         setOpen(false);
     }
 
     return (
-        <TableCell className={cn(cellStyles, className)} rowSpan={rowSpan} colSpan={colSpan}>
+        <TableCell className={cn(cellStyles, className)} colSpan={colSpan}>
              <div className="relative group min-h-[4rem] p-1 rounded transition-colors hover:bg-muted/50">
                 {value || <span className="text-muted-foreground italic">Vide</span>}
                  <Dialog open={open} onOpenChange={setOpen}>
@@ -159,11 +154,19 @@ const modules = [
 
 export default function SequenceSheet({ sequenceNumber, forClass }: SequenceSheetProps) {
     const { getPedagogicalData, updatePedagogicalData } = useAppContext();
-    const pedagogicalData = getPedagogicalData(forClass.id, sequenceNumber);
     
     const classLevel = forClass.name.split(' ')[0]; // e.g., "6ème"
-    const defaultContent = pedagogicalContent[classLevel]?.[sequenceNumber] || {};
-    const defaultCellData = defaultContent.cellData || {};
+    const defaultContent = pedagogicalContent[classLevel as keyof typeof pedagogicalContent] || {};
+    const sequenceLessons = getLessonsForSequence(classLevel, sequenceNumber);
+
+    const pedagogicalData = getPedagogicalData(forClass.id, sequenceNumber);
+
+    const competenceAttendue = pedagogicalData?.competenceAttendue ?? defaultContent.sequences?.[sequenceNumber]?.competenceAttendue ?? "";
+    const familleDeSituations = pedagogicalData?.familleDeSituations ?? defaultContent.sequences?.[sequenceNumber]?.familleDeSituations ?? "";
+    
+    const handleSaveField = (fieldName: 'competenceAttendue' | 'familleDeSituations', newValue: string) => {
+        updatePedagogicalData(forClass.id, sequenceNumber, { [fieldName]: newValue });
+    }
 
     const schoolYear = "2025-2026"
     const schoolStartDate = new Date('2025-09-08T00:00:00')
@@ -191,23 +194,16 @@ export default function SequenceSheet({ sequenceNumber, forClass }: SequenceShee
     const options: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'short', year: 'numeric' }
     const periodString = `Du ${sequenceStartDate.toLocaleDateString('fr-FR', options)} au ${sequenceEndDate.toLocaleDateString('fr-FR', options)}`
 
-    const group1Classes = ['6ème', '5ème', '1ère année', '2ème année'];
-    const isInGroup1 = group1Classes.some(className => forClass.name.includes(className));
+    const group1Classes = ['6ème', '5ème', '1ère', '2ème'];
+    const isGroup1 = group1Classes.some(c => forClass.name.startsWith(c));
+    const weeklyHours = isGroup1 ? 6 : 4;
     
-    const weeklyHours = isInGroup1 ? 6 : 4;
     const notionnelHours = weeklyHours * 3;
     const integrationHours = weeklyHours;
     const evaluationHours = weeklyHours;
     const remediationHours = weeklyHours;
     const totalHours = notionnelHours + integrationHours + evaluationHours + remediationHours;
     const volumeHoraireString = `${totalHours}H (${notionnelHours}H Notionnels | ${integrationHours}H Intégration | ${evaluationHours}H Évaluation | ${remediationHours}H Remédiation)`
-
-    const competenceAttendue = pedagogicalData?.competenceAttendue ?? defaultContent.competenceAttendue ?? "Compétence par défaut.";
-    const familleDeSituations = pedagogicalData?.familleDeSituations ?? defaultContent.familleDeSituations ?? "Famille de situations par défaut.";
-    
-    const handleSaveField = (fieldName: 'competenceAttendue' | 'familleDeSituations', newValue: string) => {
-        updatePedagogicalData(forClass.id, sequenceNumber, { ...pedagogicalData, [fieldName]: newValue });
-    }
 
     return (
         <Card className="shadow-lg overflow-hidden">
@@ -264,42 +260,42 @@ export default function SequenceSheet({ sequenceNumber, forClass }: SequenceShee
                         <TableBody>
                             <TableRow>
                                 <TableCell className={cn("p-2", cellStyles)}>{getWeekDateRange(sequenceStartDate, 1)}</TableCell>
-                                <TableCell className={cn(phaseCellStyles, "border-b")}>Enseignement des savoirs notionnels</TableCell>
-                                <EditableCell cellId="w1-situation" classId={forClass.id} sequenceNumber={sequenceNumber} defaultValue={defaultCellData['w1-situation'] || ''} className="border-b" />
-                                <EditableCell cellId="w1-lec-meth" classId={forClass.id} sequenceNumber={sequenceNumber} defaultValue={defaultCellData['w1-lec-meth'] || ''} className="border-b" />
-                                <EditableCell cellId="w1-lec-suiv" classId={forClass.id} sequenceNumber={sequenceNumber} defaultValue={defaultCellData['w1-lec-suiv'] || ''} className="border-b" />
-                                <EditableCell cellId="w1-gram" classId={forClass.id} sequenceNumber={sequenceNumber} defaultValue={defaultCellData['w1-gram'] || ''} className="border-b" />
-                                <EditableCell cellId="w1-conj" classId={forClass.id} sequenceNumber={sequenceNumber} defaultValue={defaultCellData['w1-conj'] || ''} className="border-b" />
-                                <EditableCell cellId="w1-orth" classId={forClass.id} sequenceNumber={sequenceNumber} defaultValue={defaultCellData['w1-orth'] || ''} className="border-b" />
-                                <EditableCell cellId="w1-vocab" classId={forClass.id} sequenceNumber={sequenceNumber} defaultValue={defaultCellData['w1-vocab'] || ''} className="border-b" />
-                                <EditableCell cellId="w1-oral" classId={forClass.id} sequenceNumber={sequenceNumber} defaultValue={defaultCellData['w1-oral'] || ''} className="border-b" />
-                                <EditableCell cellId="w1-ecrit" classId={forClass.id} sequenceNumber={sequenceNumber} defaultValue={defaultCellData['w1-ecrit'] || ''} className="border-b border-r-0" />
+                                <TableCell className={cn(phaseCellStyles)}>Enseignement des savoirs notionnels</TableCell>
+                                <EditableCell cellId="w1-situation" classId={forClass.id} sequenceNumber={sequenceNumber} defaultValue={sequenceLessons.situation[0]} />
+                                <EditableCell cellId="w1-lec-meth" classId={forClass.id} sequenceNumber={sequenceNumber} defaultValue={sequenceLessons.lectureMethodique[0]} />
+                                <EditableCell cellId="w1-lec-suiv" classId={forClass.id} sequenceNumber={sequenceNumber} defaultValue={sequenceLessons.lectureSuivie[0]} />
+                                <EditableCell cellId="w1-gram" classId={forClass.id} sequenceNumber={sequenceNumber} defaultValue={sequenceLessons.grammaire[0]} />
+                                <EditableCell cellId="w1-conj" classId={forClass.id} sequenceNumber={sequenceNumber} defaultValue={sequenceLessons.conjugaison[0]} />
+                                <EditableCell cellId="w1-orth" classId={forClass.id} sequenceNumber={sequenceNumber} defaultValue={sequenceLessons.orthographe[0]} />
+                                <EditableCell cellId="w1-vocab" classId={forClass.id} sequenceNumber={sequenceNumber} defaultValue={sequenceLessons.vocabulaire[0]} />
+                                <EditableCell cellId="w1-oral" classId={forClass.id} sequenceNumber={sequenceNumber} defaultValue={sequenceLessons.expressionOrale[0]} />
+                                <EditableCell cellId="w1-ecrit" classId={forClass.id} sequenceNumber={sequenceNumber} defaultValue={sequenceLessons.expressionEcrite[0]} className="border-r-0"/>
                             </TableRow>
-                            <TableRow>
+                             <TableRow>
                                 <TableCell className={cn("p-2", cellStyles)}>{getWeekDateRange(sequenceStartDate, 2)}</TableCell>
-                                <TableCell className={cn(phaseCellStyles, "border-b")}>Enseignement des savoirs notionnels</TableCell>
-                                <EditableCell cellId="w2-situation" classId={forClass.id} sequenceNumber={sequenceNumber} defaultValue={defaultCellData['w2-situation'] || ''} className="border-b" />
-                                <EditableCell cellId="w2-lec-meth" classId={forClass.id} sequenceNumber={sequenceNumber} defaultValue={defaultCellData['w2-lec-meth'] || ''} className="border-b" />
-                                <EditableCell cellId="w2-lec-suiv" classId={forClass.id} sequenceNumber={sequenceNumber} defaultValue={defaultCellData['w2-lec-suiv'] || ''} className="border-b" />
-                                <EditableCell cellId="w2-gram" classId={forClass.id} sequenceNumber={sequenceNumber} defaultValue={defaultCellData['w2-gram'] || ''} className="border-b" />
-                                <EditableCell cellId="w2-conj" classId={forClass.id} sequenceNumber={sequenceNumber} defaultValue={defaultCellData['w2-conj'] || ''} className="border-b" />
-                                <EditableCell cellId="w2-orth" classId={forClass.id} sequenceNumber={sequenceNumber} defaultValue={defaultCellData['w2-orth'] || ''} className="border-b" />
-                                <EditableCell cellId="w2-vocab" classId={forClass.id} sequenceNumber={sequenceNumber} defaultValue={defaultCellData['w2-vocab'] || ''} className="border-b" />
-                                <EditableCell cellId="w2-oral" classId={forClass.id} sequenceNumber={sequenceNumber} defaultValue={defaultCellData['w2-oral'] || ''} className="border-b" />
-                                <EditableCell cellId="w2-ecrit" classId={forClass.id} sequenceNumber={sequenceNumber} defaultValue={defaultCellData['w2-ecrit'] || ''} className="border-b border-r-0" />
+                                <TableCell className={cn(phaseCellStyles)}>Enseignement des savoirs notionnels</TableCell>
+                                <EditableCell cellId="w2-situation" classId={forClass.id} sequenceNumber={sequenceNumber} defaultValue={sequenceLessons.situation[1]} />
+                                <EditableCell cellId="w2-lec-meth" classId={forClass.id} sequenceNumber={sequenceNumber} defaultValue={sequenceLessons.lectureMethodique[1]} />
+                                <EditableCell cellId="w2-lec-suiv" classId={forClass.id} sequenceNumber={sequenceNumber} defaultValue={sequenceLessons.lectureSuivie[1]} />
+                                <EditableCell cellId="w2-gram" classId={forClass.id} sequenceNumber={sequenceNumber} defaultValue={sequenceLessons.grammaire[1]} />
+                                <EditableCell cellId="w2-conj" classId={forClass.id} sequenceNumber={sequenceNumber} defaultValue={sequenceLessons.conjugaison[1]} />
+                                <EditableCell cellId="w2-orth" classId={forClass.id} sequenceNumber={sequenceNumber} defaultValue={sequenceLessons.orthographe[1]} />
+                                <EditableCell cellId="w2-vocab" classId={forClass.id} sequenceNumber={sequenceNumber} defaultValue={sequenceLessons.vocabulaire[1]} />
+                                <EditableCell cellId="w2-oral" classId={forClass.id} sequenceNumber={sequenceNumber} defaultValue={sequenceLessons.expressionOrale[1]} />
+                                <EditableCell cellId="w2-ecrit" classId={forClass.id} sequenceNumber={sequenceNumber} defaultValue={sequenceLessons.expressionEcrite[1]} className="border-r-0"/>
                             </TableRow>
-                            <TableRow>
+                           <TableRow>
                                 <TableCell className={cn("p-2", cellStyles)}>{getWeekDateRange(sequenceStartDate, 3)}</TableCell>
                                 <TableCell className={cn(phaseCellStyles, "border-b")}>Enseignement des savoirs notionnels</TableCell>
-                                <EditableCell cellId="w3-situation" classId={forClass.id} sequenceNumber={sequenceNumber} defaultValue={defaultCellData['w3-situation'] || ''} className="border-b" />
-                                <EditableCell cellId="w3-lec-meth" classId={forClass.id} sequenceNumber={sequenceNumber} defaultValue={defaultCellData['w3-lec-meth'] || ''} className="border-b" />
-                                <EditableCell cellId="w3-lec-suiv" classId={forClass.id} sequenceNumber={sequenceNumber} defaultValue={defaultCellData['w3-lec-suiv'] || ''} className="border-b" />
-                                <EditableCell cellId="w3-gram" classId={forClass.id} sequenceNumber={sequenceNumber} defaultValue={defaultCellData['w3-gram'] || ''} className="border-b" />
-                                <EditableCell cellId="w3-conj" classId={forClass.id} sequenceNumber={sequenceNumber} defaultValue={defaultCellData['w3-conj'] || ''} className="border-b" />
-                                <EditableCell cellId="w3-orth" classId={forClass.id} sequenceNumber={sequenceNumber} defaultValue={defaultCellData['w3-orth'] || ''} className="border-b" />
-                                <EditableCell cellId="w3-vocab" classId={forClass.id} sequenceNumber={sequenceNumber} defaultValue={defaultCellData['w3-vocab'] || ''} className="border-b" />
-                                <EditableCell cellId="w3-oral" classId={forClass.id} sequenceNumber={sequenceNumber} defaultValue={defaultCellData['w3-oral'] || ''} className="border-b" />
-                                <EditableCell cellId="w3-ecrit" classId={forClass.id} sequenceNumber={sequenceNumber} defaultValue={defaultCellData['w3-ecrit'] || ''} className="border-b border-r-0" />
+                                <EditableCell cellId="w3-situation" classId={forClass.id} sequenceNumber={sequenceNumber} defaultValue={sequenceLessons.situation[2]} className="border-b" />
+                                <EditableCell cellId="w3-lec-meth" classId={forClass.id} sequenceNumber={sequenceNumber} defaultValue={sequenceLessons.lectureMethodique[2]} className="border-b" />
+                                <EditableCell cellId="w3-lec-suiv" classId={forClass.id} sequenceNumber={sequenceNumber} defaultValue={sequenceLessons.lectureSuivie[2]} className="border-b" />
+                                <EditableCell cellId="w3-gram" classId={forClass.id} sequenceNumber={sequenceNumber} defaultValue={sequenceLessons.grammaire[2]} className="border-b" />
+                                <EditableCell cellId="w3-conj" classId={forClass.id} sequenceNumber={sequenceNumber} defaultValue={sequenceLessons.conjugaison[2]} className="border-b" />
+                                <EditableCell cellId="w3-orth" classId={forClass.id} sequenceNumber={sequenceNumber} defaultValue={sequenceLessons.orthographe[2]} className="border-b" />
+                                <EditableCell cellId="w3-vocab" classId={forClass.id} sequenceNumber={sequenceNumber} defaultValue={sequenceLessons.vocabulaire[2]} className="border-b" />
+                                <EditableCell cellId="w3-oral" classId={forClass.id} sequenceNumber={sequenceNumber} defaultValue={sequenceLessons.expressionOrale[2]} className="border-b" />
+                                <EditableCell cellId="w3-ecrit" classId={forClass.id} sequenceNumber={sequenceNumber} defaultValue={sequenceLessons.expressionEcrite[2]} className="border-b border-r-0"/>
                             </TableRow>
                             <TableRow>
                                 <TableCell className={cn("p-2", cellStyles)}>{getWeekDateRange(sequenceStartDate, 4)}</TableCell>
@@ -309,7 +305,7 @@ export default function SequenceSheet({ sequenceNumber, forClass }: SequenceShee
                                   classId={forClass.id}
                                   sequenceNumber={sequenceNumber}
                                   colSpan={10}
-                                  defaultValue={defaultCellData['w4-integration'] || ''}
+                                  defaultValue={""}
                                   className="border-b border-r-0"
                                 />
                             </TableRow>
@@ -321,7 +317,7 @@ export default function SequenceSheet({ sequenceNumber, forClass }: SequenceShee
                                   classId={forClass.id}
                                   sequenceNumber={sequenceNumber}
                                   colSpan={10}
-                                  defaultValue={defaultCellData['w5-evaluation'] || ''}
+                                  defaultValue={""}
                                   className="border-b border-r-0"
                                 />
                             </TableRow>
@@ -333,7 +329,7 @@ export default function SequenceSheet({ sequenceNumber, forClass }: SequenceShee
                                   classId={forClass.id}
                                   sequenceNumber={sequenceNumber}
                                   colSpan={10}
-                                  defaultValue={defaultCellData['w6-remediation'] || ''}
+                                  defaultValue={""}
                                   className="border-r-0"
                                 />
                             </TableRow>

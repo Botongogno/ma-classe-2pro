@@ -1,53 +1,131 @@
 
-export const pedagogicalContent: { [level: string]: { [sequence: number]: any } } = {
+
+type LevelContent = {
+    sequences: {
+        [sequenceNumber: number]: {
+            competenceAttendue: string;
+            familleDeSituations: string;
+        }
+    };
+    lessons: {
+        situation: string[];
+        lectureMethodique: string[];
+        lectureSuivie: string[];
+        grammaire: string[];
+        conjugaison: string[];
+        orthographe: string[];
+        vocabulaire: string[];
+        expressionOrale: string[];
+        expressionEcrite: string[];
+    };
+};
+
+export const pedagogicalContent: { [level: string]: LevelContent } = {
     '6ème': {
-        1: {
-            competenceAttendue: "À la fin de cette séquence, l'élève sera capable de mobiliser les savoirs et savoir-faire appropriés pour comprendre et/ou produire un texte court et simple qui met en scène une situation de la vie quotidienne.",
-            familleDeSituations: "Utilisation de la lecture, de l’écriture et de l’oral pour satisfaire les besoins de la vie courante (déplacements, respect des consignes, divertissement, vie scolaire, etc.)",
-            cellData: {
-                // Semaine 1
-                'w1-situation': "Déplacements quotidiens. Respect des consignes.",
-                'w1-lec-meth': "Textes variés sur la vie quotidienne (1H)",
-                'w1-lec-suiv': "Lecture suivie : extrait N°1 (1H)",
-                'w1-gram': "Communication verbale/non verbale (1H)",
-                'w1-conj': "Les temps de l’indicatif (1H)",
-                'w1-orth': "Phonétique (voyelles, consonnes, semi-voyelles) (1H)",
-                'w1-vocab': "",
-                'w1-oral': "Le code oral (1H)",
-                'w1-ecrit': "",
-
-                // Semaine 2
-                'w2-situation': "Divertissement en famille et entre amis. Participation à la vie en milieu scolaire.",
-                'w2-lec-meth': "Textes sur l’EVF/EMP/VIH ET SIDA (1H)",
-                'w2-lec-suiv': "Lecture suivie : extrait N°2 (1H)",
-                'w2-gram': "Situations de communication. Phrase simple (1H)",
-                'w2-conj': "Les groupes des verbes (1H)",
-                'w2-orth': "Les lettres (majuscules et minuscules) (1H)",
-                'w2-vocab': "Utilisation du dictionnaire (1H)",
-                'w2-oral': "",
-                'w2-ecrit': "La narration : Indicateurs chronologiques, schéma narratif (1H)",
-
-                // Semaine 3
-                'w3-situation': "Pratique d’une activité de sport. Interaction avec des proches.",
-                'w3-lec-meth': "Lecture méthodique : Synthèse (1H)",
-                'w3-lec-suiv': "Lecture suivie : extrait N°3 (1H)",
-                'w3-gram': "Classes de mots. Verbes d’état/verbes d’action (1H)",
-                'w3-conj': "",
-                'w3-orth': "",
-                'w3-vocab': "Champs lexicaux : famille et milieu scolaire (1H)",
-                'w3-oral': "Le compte rendu oral. Le débat (1H)",
-                'w3-ecrit': "La description : désignation et qualification (1H)",
-
-                // Semaines 4, 5, 6
-                'w4-activite': "Intégration",
-                'w4-integration': "Activité d'intégration : En vue de la rédaction d'un portrait, l'élève sera amené à mobiliser les connaissances acquises sur la description, la narration et les outils de la langue pour présenter un membre de sa famille à ses camarades.",
-                'w5-activite': "Évaluation",
-                'w5-evaluation': "Épreuves d'évaluation (6H) : Correction orthographique/dictée, Étude de texte, Expression écrite, Expression orale.",
-                'w6-activite': "Remédiation",
-                'w6-remediation': "Compte rendu des évaluations et remédiations."
+        sequences: {
+            1: {
+                competenceAttendue: "À la fin de cette séquence, l'élève sera capable de mobiliser les savoirs et savoir-faire appropriés pour comprendre et/ou produire un texte court et simple qui met en scène une situation de la vie quotidienne.",
+                familleDeSituations: "Utilisation de la lecture, de l’écriture et de l’oral pour satisfaire les besoins de la vie courante (déplacements, respect des consignes, divertissement, vie scolaire, etc.)"
             }
         },
-        // Séquences 2 à 6 pour la 6ème peuvent être ajoutées ici
+        lessons: {
+            situation: [
+                "Déplacements quotidiens. Respect des consignes.",
+                "Divertissement en famille et entre amis. Participation à la vie en milieu scolaire.",
+                "Pratique d’une activité de sport. Interaction avec des proches.",
+                // ... add more for other sequences
+            ],
+            lectureMethodique: [
+                "Lecture texte 1 (Vie quotidienne)", "Lecture texte 2 (Vie quotidienne)", "Lecture texte 3 (EVF/EMP/VIH ET SIDA)",
+                "Lecture texte 4", "Lecture texte 5", "Lecture texte 6 (EVF/EMP/VIH ET SIDA)",
+                "Lecture texte 7", "Lecture texte 8", "Lecture texte 9 (EVF/EMP/VIH ET SIDA)",
+                "Lecture texte 10", "Lecture texte 11", "Lecture texte 12 (EVF/EMP/VIH ET SIDA)",
+                "Lecture texte 13", "Lecture texte 14", "Lecture texte 15 (EVF/EMP/VIH ET SIDA)",
+                "Lecture texte 16", "Lecture texte 17", "Lecture texte 18 (EVF/EMP/VIH ET SIDA)",
+            ],
+            lectureSuivie: [
+                "Activités augurales (Œuvre 1)", "Lecture extrait 1 (Œuvre 1)", "Lecture extrait 2 (Œuvre 1)",
+                "Lecture extrait 3 (Œuvre 1)", "Lecture extrait 4 (Œuvre 1)", "Bilan de l’étude de l’œuvre 1",
+                "Activités augurales (Œuvre 2)", "Lecture extrait 1 (Œuvre 2)", "Lecture extrait 2 (Œuvre 2)",
+                "Lecture extrait 3 (Œuvre 2)", "Lecture extrait 4 (Œuvre 2)", "Bilan de l’étude de l’œuvre 2",
+                "Activités augurales (Œuvre 3)", "Lecture extrait 1 (Œuvre 3)", "Lecture extrait 2 (Œuvre 3)",
+                "Lecture extrait 3 (Œuvre 3)", "Lecture extrait 4 (Œuvre 3)", "Bilan de l’étude de l’œuvre 3",
+            ],
+            grammaire: [
+                "Communication verbale/non verbale (1H)", "Situations de communication (1H)", "Classes de mots (1H)",
+                "Phrase simple (1H)", "Verbes d’état/verbes d’action (1H)",
+                 // Add more... (13 more for a total of 18)
+            ],
+            conjugaison: [
+                "Les temps de l’indicatif (1H)", "Les groupes des verbes (1H)", 
+                // Add more... (4 more for a total of 6)
+            ],
+            orthographe: [
+                "Phonétique (voyelles, consonnes, semi-voyelles) (1H)", "Les lettres (majuscules et minuscules) (1H)",
+                // Add more... (4 more for a total of 6)
+            ],
+            vocabulaire: [
+                "Utilisation du dictionnaire (1H)", "Champs lexicaux : famille et milieu scolaire (1H)",
+                // Add more... (4 more for a total of 6)
+            ],
+            expressionOrale: [
+                "Le code oral (1H)", "Le compte rendu oral (1H)", "Le débat (1H)",
+                "La récitation (1H)",
+                // Add more... (14 more for a total of 18)
+            ],
+            expressionEcrite: [
+                "La narration (1H)", "La description (1H)", "L’information (1H)",
+                // Add more... (15 more for a total of 18)
+            ],
+        }
     },
-    // Les niveaux 5ème, 4ème, 3ème etc. peuvent être ajoutés ici
 };
+
+const lessonCountsPerSequence: { [subject: string]: number } = {
+    situation: 3,
+    lectureMethodique: 3,
+    lectureSuivie: 3,
+    grammaire: 3,
+    conjugaison: 1,
+    orthographe: 1,
+    vocabulaire: 1,
+    expressionOrale: 3,
+    expressionEcrite: 3,
+};
+
+export function getLessonsForSequence(level: string, sequence: number) {
+    const levelContent = pedagogicalContent[level as keyof typeof pedagogicalContent];
+    if (!levelContent) {
+        // Return an empty structure if the level is not defined
+        return Object.keys(lessonCountsPerSequence).reduce((acc, subject) => {
+            acc[subject as keyof typeof lessonCountsPerSequence] = [];
+            return acc;
+        }, {} as { [subject: string]: string[] });
+    }
+
+    const sequenceLessons: { [subject: string]: string[] } = {};
+
+    for (const subject in lessonCountsPerSequence) {
+        const count = lessonCountsPerSequence[subject];
+        const startIndex = (sequence - 1) * count;
+        const endIndex = startIndex + count;
+        
+        const annualLessons = levelContent.lessons[subject as keyof typeof levelContent.lessons] || [];
+        
+        // Slice the lessons for the current sequence, padding with empty strings if necessary
+        const lessons = Array.from({ length: count }, (_, i) => annualLessons[startIndex + i] || "");
+        sequenceLessons[subject] = lessons;
+    }
+
+    return sequenceLessons as {
+        situation: string[];
+        lectureMethodique: string[];
+        lectureSuivie: string[];
+        grammaire: string[];
+        conjugaison: string[];
+        orthographe: string[];
+        vocabulaire: string[];
+        expressionOrale: string[];
+        expressionEcrite: string[];
+    };
+}

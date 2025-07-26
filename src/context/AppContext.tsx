@@ -1,4 +1,5 @@
 
+
 'use client'
 
 import React, { createContext, useContext, useState, ReactNode, useEffect, useCallback } from 'react';
@@ -61,13 +62,15 @@ export interface TimetableEvent {
     label: string; // "Grammaire", "Mathématiques"
 }
 
+export interface PedagogicalSheetData {
+  competenceAttendue?: string;
+  familleDeSituations?: string;
+  cellData?: { [cellId: string]: string };
+}
+
 export interface PedagogicalData {
   [classId: string]: {
-    [sequenceNumber: number]: {
-      competenceAttendue?: string;
-      familleDeSituations?: string;
-      cellData?: { [cellId: string]: string }; // For table cell content
-    };
+    [sequenceNumber: number]: PedagogicalSheetData;
   };
 }
 
@@ -103,8 +106,10 @@ interface AppState {
   addEvent: (eventData: Omit<TimetableEvent, 'id'>) => void;
   updateEvent: (eventId: string, eventData: Omit<TimetableEvent, 'id' | 'schoolId'>) => void;
   deleteEvent: (eventId: string) => void;
-  getPedagogicalData: (classId: string, sequenceNumber: number) => PedagogicalData[string][number] | undefined;
-  updatePedagogicalData: (classId: string, sequenceNumber: number, data: PedagogicalData[string][number]) => void;
+  getPedagogicalData: (classId: string, sequenceNumber: number) => PedagogicalSheetData | undefined;
+  updatePedagogicalData: (classId: string, sequenceNumber: number, data: Partial<PedagogicalSheetData>) => void;
+  getPedagogicalCellData: (classId: string, sequenceNumber: number, cellId: string) => string | undefined;
+  updatePedagogicalCellData: (classId: string, sequenceNumber: number, cellId: string, value: string) => void;
 }
 
 // --- CONTEXT ---
@@ -387,13 +392,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
     return pedagogicalData[classId]?.[sequenceNumber];
   };
 
-  const updatePedagogicalData = (classId: string, sequenceNumber: number, data: PedagogicalData[string][number]) => {
+  const updatePedagogicalData = (classId: string, sequenceNumber: number, data: Partial<PedagogicalSheetData>) => {
     setPedagogicalData(prev => {
         const updatedData = { ...(prev[classId]?.[sequenceNumber] || {}), ...data };
         return {
             ...prev,
             [classId]: {
-                ...prev[classId],
+                ...(prev[classId] || {}),
                 [sequenceNumber]: updatedData,
             },
         };
@@ -403,6 +408,30 @@ export function AppProvider({ children }: { children: ReactNode }) {
         description: "Les informations ont été enregistrées.",
     })
   };
+  
+  const getPedagogicalCellData = (classId: string, sequenceNumber: number, cellId: string): string | undefined => {
+    return pedagogicalData[classId]?.[sequenceNumber]?.cellData?.[cellId];
+  }
+
+  const updatePedagogicalCellData = (classId: string, sequenceNumber: number, cellId: string, value: string) => {
+    setPedagogicalData(prev => {
+        const currentSheetData = prev[classId]?.[sequenceNumber] || {};
+        const currentCellData = currentSheetData.cellData || {};
+        const newCellData = { ...currentCellData, [cellId]: value };
+        const updatedData = { ...currentSheetData, cellData: newCellData };
+        return {
+            ...prev,
+            [classId]: {
+                ...(prev[classId] || {}),
+                [sequenceNumber]: updatedData,
+            },
+        };
+    });
+     toast({
+        title: "Leçon mise à jour",
+        description: "Le contenu de la cellule a été enregistré.",
+    })
+  }
 
   const value = {
     schools,
@@ -433,6 +462,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
     deleteEvent,
     getPedagogicalData,
     updatePedagogicalData,
+    getPedagogicalCellData,
+    updatePedagogicalCellData
   };
 
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>;
