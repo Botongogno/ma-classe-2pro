@@ -103,7 +103,7 @@ interface AppState {
   updateEvent: (eventId: string, eventData: Omit<TimetableEvent, 'id' | 'schoolId'>) => void;
   deleteEvent: (eventId: string) => void;
   getPedagogicalData: (classId: string, sequenceNumber: number) => PedagogicalData[string][number] | undefined;
-  updatePedagogicalData: (classId: string, sequenceNumber: number, data: Partial<PedagogicalData[string][number]>) => void;
+  updatePedagogicalData: (classId: string, sequenceNumber: number, data: PedagogicalData[string][number]) => void;
 }
 
 // --- CONTEXT ---
@@ -386,11 +386,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
     return pedagogicalData[classId]?.[sequenceNumber];
   };
 
-  const updatePedagogicalData = (classId: string, sequenceNumber: number, data: Partial<PedagogicalData[string][number]>) => {
+  const updatePedagogicalData = (classId: string, sequenceNumber: number, data: PedagogicalData[string][number]) => {
     setPedagogicalData(prev => {
-        const currentData = prev[classId]?.[sequenceNumber] || {};
-        const updatedData = { ...currentData, ...data };
-
+        const updatedData = { ...(prev[classId]?.[sequenceNumber] || {}), ...data };
         return {
             ...prev,
             [classId]: {
@@ -446,3 +444,5 @@ export function useAppContext() {
   }
   return context;
 }
+
+    

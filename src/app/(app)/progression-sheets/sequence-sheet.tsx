@@ -94,18 +94,22 @@ function EditableCell({ cellId, classId, sequenceNumber, defaultValue, className
     const [currentValue, setCurrentValue] = useState(value);
 
     React.useEffect(() => {
+        // Update local state when value from context changes or when dialog is opened
         setCurrentValue(value);
     }, [value, open]);
 
     const handleSave = () => {
-        const newCellData = { ...data?.cellData, [cellId]: currentValue };
-        updatePedagogicalData(classId, sequenceNumber, { cellData: newCellData });
+        const currentCellData = data?.cellData || {};
+        const newCellData = { ...currentCellData, [cellId]: currentValue };
+        updatePedagogicalData(classId, sequenceNumber, { ...data, cellData: newCellData });
         setOpen(false);
     }
 
     return (
         <TableCell className={cn(cellStyles, "relative group", className)} rowSpan={rowSpan} colSpan={colSpan}>
-            {value || <span className="text-muted-foreground italic">Vide</span>}
+            <div className="min-h-[4rem]">
+                {value || <span className="text-muted-foreground italic">Vide</span>}
+            </div>
              <Dialog open={open} onOpenChange={setOpen}>
                 <DialogTrigger asChild>
                     <Button variant="outline" size="icon" className="h-6 w-6 shrink-0 absolute top-1 right-1 opacity-0 group-hover:opacity-100 transition-opacity">
@@ -114,15 +118,16 @@ function EditableCell({ cellId, classId, sequenceNumber, defaultValue, className
                 </DialogTrigger>
                 <DialogContent>
                     <DialogHeader>
-                        <DialogTitle>Modifier la leçon</DialogTitle>
+                        <DialogTitle>Modifier la cellule</DialogTitle>
+                        <DialogDescription>Entrez le nouveau contenu pour cette partie de la leçon.</DialogDescription>
                     </DialogHeader>
                     <div className="py-4">
-                        <Label htmlFor="cell-content">Contenu de la cellule</Label>
+                        <Label htmlFor="cell-content" className="sr-only">Contenu</Label>
                         <Textarea 
                             id="cell-content"
                             value={currentValue}
                             onChange={(e) => setCurrentValue(e.target.value)}
-                            className="h-24 mt-1"
+                            className="h-32 mt-1"
                             placeholder="Ex: Titre de la leçon (1H)"
                         />
                     </div>
@@ -208,7 +213,7 @@ export default function SequenceSheet({ sequenceNumber, forClass }: SequenceShee
     const competenceAttendue = pedagogicalData?.competenceAttendue ?? defaultCompetences[sequenceNumber - 1];
     
     const handleSaveCompetence = (newValue: string) => {
-        updatePedagogicalData(forClass.id, sequenceNumber, { competenceAttendue: newValue });
+        updatePedagogicalData(forClass.id, sequenceNumber, { ...pedagogicalData, competenceAttendue: newValue });
     }
 
     return (
@@ -238,7 +243,7 @@ export default function SequenceSheet({ sequenceNumber, forClass }: SequenceShee
                 <div className="overflow-x-auto">
                     <Table className="border-collapse border w-full table-fixed">
                         <TableHeader>
-                            <TableRow className="bg-muted/50">
+                            <TableRow className="bg-muted/50 hover:bg-muted/50">
                                 <TableHead className={cn(headerStyles, "w-[12%]")} rowSpan={2}>Semaines</TableHead>
                                 <TableHead className={cn(headerStyles, "w-[10%]")} rowSpan={2}>Activités à mener</TableHead>
                                 <TableHead className={cn(headerStyles, "w-[13%]")} rowSpan={2}>Situations de vie</TableHead>
@@ -246,7 +251,7 @@ export default function SequenceSheet({ sequenceNumber, forClass }: SequenceShee
                                 <TableHead className={cn(headerStyles, "w-[35%]")} colSpan={4}>Outils de la langue</TableHead>
                                 <TableHead className={cn(headerStyles, "w-[15%]")} colSpan={2}>Production des textes</TableHead>
                             </TableRow>
-                            <TableRow className="bg-muted/50">
+                            <TableRow className="bg-muted/50 hover:bg-muted/50">
                                 <TableHead className={subHeaderStyles}>Lecture Méthodique</TableHead>
                                 <TableHead className={subHeaderStyles}>Lecture suivie</TableHead>
                                 <TableHead className={subHeaderStyles}>Grammaire</TableHead>
@@ -259,9 +264,9 @@ export default function SequenceSheet({ sequenceNumber, forClass }: SequenceShee
                         </TableHeader>
                         <TableBody>
                             <TableRow>
-                                <TableCell className={cellStyles}>{getWeekDateRange(sequenceStartDate, 1)}</TableCell>
-                                <TableCell className={phaseCellStyles} rowSpan={4}>Enseignement des savoirs notionnels</TableCell>
-                                <TableCell className={cellStyles} rowSpan={4}>L'élève dans son environnement familial et scolaire.</TableCell>
+                                <TableCell className={cn(cellStyles, "hover:bg-card")}>{getWeekDateRange(sequenceStartDate, 1)}</TableCell>
+                                <TableCell className={cn(phaseCellStyles, "hover:bg-card")} rowSpan={4}>Enseignement des savoirs notionnels</TableCell>
+                                <TableCell className={cn(cellStyles, "hover:bg-card")} rowSpan={4}>L'élève dans son environnement familial et scolaire.</TableCell>
                                 <EditableCell cellId="w1-lec-meth" classId={forClass.id} sequenceNumber={sequenceNumber} defaultValue="Lecture méthodique N°1 (1H)" />
                                 <EditableCell cellId="w1-lec-suiv" classId={forClass.id} sequenceNumber={sequenceNumber} defaultValue="Lecture de l'extrait du texte N°1 (1H)" />
                                 <EditableCell cellId="w1-gram" classId={forClass.id} sequenceNumber={sequenceNumber} defaultValue="La phrase simple (1H)" />
@@ -272,7 +277,7 @@ export default function SequenceSheet({ sequenceNumber, forClass }: SequenceShee
                                 <EditableCell cellId="w1-ecrit" classId={forClass.id} sequenceNumber={sequenceNumber} defaultValue="La description (1H)" className="border-r-0" />
                             </TableRow>
                             <TableRow>
-                                <TableCell className={cellStyles}>{getWeekDateRange(sequenceStartDate, 2)}</TableCell>
+                                <TableCell className={cn(cellStyles, "hover:bg-card")}>{getWeekDateRange(sequenceStartDate, 2)}</TableCell>
                                 <EditableCell cellId="w2-lec-meth" classId={forClass.id} sequenceNumber={sequenceNumber} defaultValue="Le commentaire de l'image (1H)" />
                                 <EditableCell cellId="w2-lec-suiv" classId={forClass.id} sequenceNumber={sequenceNumber} defaultValue="Lecture de l'extrait du texte N°2 (1H)" />
                                 <EditableCell cellId="w2-gram" classId={forClass.id} sequenceNumber={sequenceNumber} defaultValue="" />
@@ -283,7 +288,7 @@ export default function SequenceSheet({ sequenceNumber, forClass }: SequenceShee
                                 <EditableCell cellId="w2-ecrit" classId={forClass.id} sequenceNumber={sequenceNumber} defaultValue="" className="border-r-0" />
                             </TableRow>
                             <TableRow>
-                                <TableCell className={cellStyles}>{getWeekDateRange(sequenceStartDate, 3)}</TableCell>
+                                <TableCell className={cn(cellStyles, "hover:bg-card")}>{getWeekDateRange(sequenceStartDate, 3)}</TableCell>
                                 <EditableCell cellId="w3-lec-meth" classId={forClass.id} sequenceNumber={sequenceNumber} defaultValue="Lecture méthodique N°2 (1H)" />
                                 <EditableCell cellId="w3-lec-suiv" classId={forClass.id} sequenceNumber={sequenceNumber} defaultValue="Lecture de l'extrait du texte N°3 (1H)" />
                                 <EditableCell cellId="w3-gram" classId={forClass.id} sequenceNumber={sequenceNumber} defaultValue="La phrase complexe (1H)" />
@@ -294,7 +299,7 @@ export default function SequenceSheet({ sequenceNumber, forClass }: SequenceShee
                                 <EditableCell cellId="w3-ecrit" classId={forClass.id} sequenceNumber={sequenceNumber} defaultValue="La narration (1H)" className="border-r-0" />
                             </TableRow>
                             <TableRow>
-                                <TableCell className={cellStyles}>{getWeekDateRange(sequenceStartDate, 4)}</TableCell>
+                                <TableCell className={cn(cellStyles, "hover:bg-card")}>{getWeekDateRange(sequenceStartDate, 4)}</TableCell>
                                 <EditableCell cellId="w4-lec-meth" classId={forClass.id} sequenceNumber={sequenceNumber} defaultValue="" />
                                 <EditableCell cellId="w4-lec-suiv" classId={forClass.id} sequenceNumber={sequenceNumber} defaultValue="" />
                                 <EditableCell cellId="w4-gram" classId={forClass.id} sequenceNumber={sequenceNumber} defaultValue="Le style direct et indirect (1H)" />
@@ -305,8 +310,8 @@ export default function SequenceSheet({ sequenceNumber, forClass }: SequenceShee
                                 <EditableCell cellId="w4-ecrit" classId={forClass.id} sequenceNumber={sequenceNumber} defaultValue="Description associée au récit (1H)" className="border-r-0" />
                             </TableRow>
                             <TableRow>
-                                <TableCell className={cellStyles}>{getWeekDateRange(sequenceStartDate, 5)}</TableCell>
-                                <TableCell className={phaseCellStyles}>Intégration</TableCell>
+                                <TableCell className={cn(cellStyles, "hover:bg-card")}>{getWeekDateRange(sequenceStartDate, 5)}</TableCell>
+                                <TableCell className={cn(phaseCellStyles, "hover:bg-card")}>Intégration</TableCell>
                                 <EditableCell 
                                   cellId="w5-integration"
                                   classId={forClass.id}
@@ -317,8 +322,8 @@ export default function SequenceSheet({ sequenceNumber, forClass }: SequenceShee
                                 />
                             </TableRow>
                             <TableRow>
-                                <TableCell className={cellStyles}>{getWeekDateRange(sequenceStartDate, 6)}</TableCell>
-                                <TableCell className={phaseCellStyles}>Évaluations</TableCell>
+                                <TableCell className={cn(cellStyles, "hover:bg-card")}>{getWeekDateRange(sequenceStartDate, 6)}</TableCell>
+                                <TableCell className={cn(phaseCellStyles, "hover:bg-card")}>Évaluations</TableCell>
                                 <EditableCell 
                                   cellId="w6-evaluation"
                                   classId={forClass.id}
@@ -345,3 +350,5 @@ export default function SequenceSheet({ sequenceNumber, forClass }: SequenceShee
         </Card>
     )
 }
+
+    
