@@ -11,7 +11,11 @@ const subHeaderStyles = "text-center font-semibold p-1 border-r text-sm"
 const cellStyles = "p-2 border-r align-top text-xs leading-tight"
 const phaseCellStyles = "p-2 border-r align-middle text-center font-bold text-sm"
 
-export default function SequenceSheet() {
+interface SequenceSheetProps {
+    sequenceNumber: number;
+}
+
+export default function SequenceSheet({ sequenceNumber }: SequenceSheetProps) {
     const schoolYear = "2025-2026"
     // Rentrée scolaire 2025-2026 est le Lundi 8 Septembre 2025
     const startDate = new Date('2025-09-08T00:00:00')
@@ -38,7 +42,7 @@ export default function SequenceSheet() {
         <Card className="shadow-lg overflow-hidden">
             <CardHeader className="p-4">
                 <CardTitle className="text-center font-headline text-2xl uppercase">
-                    Séquence Didactique N°1
+                    Séquence Didactique N°{sequenceNumber}
                 </CardTitle>
             </CardHeader>
             <CardContent className="p-4">
@@ -47,6 +51,7 @@ export default function SequenceSheet() {
                     <div><strong className="font-semibold">MODULE :</strong> Vie quotidienne</div>
                     <div className="md:col-span-2 lg:col-span-3"><strong className="font-semibold">COMPÉTENCE ATTENDUE :</strong> A la fin de cette séquence, l'élève sera capable d'utiliser le vocabulaire approprié pour décrire sa famille et son environnement scolaire.</div>
                     <div className="lg:col-span-3"><strong className="font-semibold">VOLUME HORAIRE :</strong> 32H (18H Notionnels | 6H Intégration | 6H Évaluation | 2H Remédiation)</div>
+                     <div className="lg:col-span-3"><strong className="font-semibold">FAMILLE DE SITUATIONS :</strong> L'élève est confronté à des situations de communication liées à son environnement proche.</div>
                 </div>
 
                 <Separator className="my-4"/>

@@ -9,6 +9,8 @@ import Link from 'next/link'
 import { PlusCircle, Info } from 'lucide-react'
 import { useAppContext } from '@/context/AppContext'
 import SequenceSheet from './sequence-sheet'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
+
 
 export default function ProgressionSheetsPage() {
     const { activeSchoolId, classes } = useAppContext();
@@ -46,7 +48,34 @@ export default function ProgressionSheetsPage() {
             </PageHeader>
             
             {hasContent ? (
-                <SequenceSheet />
+                <Tabs defaultValue="sequence-1" className="w-full">
+                    <TabsList className="grid w-full grid-cols-2 md:grid-cols-3 lg:grid-cols-6">
+                        <TabsTrigger value="sequence-1">Séquence 1</TabsTrigger>
+                        <TabsTrigger value="sequence-2">Séquence 2</TabsTrigger>
+                        <TabsTrigger value="sequence-3">Séquence 3</TabsTrigger>
+                        <TabsTrigger value="sequence-4">Séquence 4</TabsTrigger>
+                        <TabsTrigger value="sequence-5">Séquence 5</TabsTrigger>
+                        <TabsTrigger value="sequence-6">Séquence 6</TabsTrigger>
+                    </TabsList>
+                    <TabsContent value="sequence-1">
+                        <SequenceSheet sequenceNumber={1} />
+                    </TabsContent>
+                    <TabsContent value="sequence-2">
+                         <Card className="p-8 text-center text-muted-foreground">Contenu de la Séquence 2 à venir...</Card>
+                    </TabsContent>
+                     <TabsContent value="sequence-3">
+                        <Card className="p-8 text-center text-muted-foreground">Contenu de la Séquence 3 à venir...</Card>
+                    </TabsContent>
+                     <TabsContent value="sequence-4">
+                        <Card className="p-8 text-center text-muted-foreground">Contenu de la Séquence 4 à venir...</Card>
+                    </TabsContent>
+                     <TabsContent value="sequence-5">
+                        <Card className="p-8 text-center text-muted-foreground">Contenu de la Séquence 5 à venir...</Card>
+                    </TabsContent>
+                     <TabsContent value="sequence-6">
+                        <Card className="p-8 text-center text-muted-foreground">Contenu de la Séquence 6 à venir...</Card>
+                    </TabsContent>
+                </Tabs>
             ) : (
                  <Card className="shadow-lg mt-8 text-center">
                     <CardHeader>
