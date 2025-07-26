@@ -18,7 +18,17 @@ interface SequenceSheetProps {
 export default function SequenceSheet({ sequenceNumber }: SequenceSheetProps) {
     const schoolYear = "2025-2026"
     // Rentrée scolaire 2025-2026 est le Lundi 8 Septembre 2025
-    const startDate = new Date('2025-09-08T00:00:00')
+    const schoolStartDate = new Date('2025-09-08T00:00:00')
+
+    const getSequenceStartDate = (schoolStart: Date, sequenceNum: number) => {
+        const startDate = new Date(schoolStart);
+        // Chaque séquence dure 6 semaines
+        const weeksOffset = (sequenceNum - 1) * 6;
+        startDate.setDate(startDate.getDate() + weeksOffset * 7);
+        return startDate;
+    };
+
+    const sequenceStartDate = getSequenceStartDate(schoolStartDate, sequenceNumber);
 
     const getWeekDateRange = (startDate: Date, weekNumber: number) => {
         const weekStart = new Date(startDate)
@@ -31,11 +41,10 @@ export default function SequenceSheet({ sequenceNumber }: SequenceSheetProps) {
         return `${weekStart.toLocaleDateString('fr-FR', options)} au ${weekEnd.toLocaleDateString('fr-FR', options)}`
     }
     
-    // Une séquence s'étend sur 6 semaines
-    const sequenceEndDate = new Date(startDate)
-    sequenceEndDate.setDate(startDate.getDate() + (6 * 7) - 3); // 6 semaines, terminant un vendredi
+    const sequenceEndDate = new Date(sequenceStartDate)
+    sequenceEndDate.setDate(sequenceStartDate.getDate() + (6 * 7) - 3); // 6 semaines, terminant un vendredi
     const options: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'short', year: 'numeric' }
-    const periodString = `Du ${startDate.toLocaleDateString('fr-FR', options)} au ${sequenceEndDate.toLocaleDateString('fr-FR', options)}`
+    const periodString = `Du ${sequenceStartDate.toLocaleDateString('fr-FR', options)} au ${sequenceEndDate.toLocaleDateString('fr-FR', options)}`
 
 
     return (
@@ -80,7 +89,7 @@ export default function SequenceSheet({ sequenceNumber }: SequenceSheetProps) {
                         </TableHeader>
                         <TableBody>
                             <TableRow>
-                                <TableCell className={cellStyles}>{getWeekDateRange(startDate, 1)}</TableCell>
+                                <TableCell className={cellStyles}>{getWeekDateRange(sequenceStartDate, 1)}</TableCell>
                                 <TableCell className={phaseCellStyles} rowSpan={4}>Enseignement des savoirs notionnels</TableCell>
                                 <TableCell className={cellStyles} rowSpan={4}>L'élève dans son environnement familial et scolaire.</TableCell>
                                 <TableCell className={cellStyles}>Lecture méthodique N°1 (1H)</TableCell>
@@ -93,7 +102,7 @@ export default function SequenceSheet({ sequenceNumber }: SequenceSheetProps) {
                                 <TableCell className={cn(cellStyles, "border-r-0")}>La description (1H)</TableCell>
                             </TableRow>
                             <TableRow>
-                                <TableCell className={cellStyles}>{getWeekDateRange(startDate, 2)}</TableCell>
+                                <TableCell className={cellStyles}>{getWeekDateRange(sequenceStartDate, 2)}</TableCell>
                                 <TableCell className={cellStyles}>Le commentaire de l'image (1H)</TableCell>
                                 <TableCell className={cellStyles}>Lecture de l'extrait du texte N°2 (1H)</TableCell>
                                 <TableCell className={cellStyles}></TableCell>
@@ -104,7 +113,7 @@ export default function SequenceSheet({ sequenceNumber }: SequenceSheetProps) {
                                 <TableCell className={cn(cellStyles, "border-r-0")}></TableCell>
                             </TableRow>
                             <TableRow>
-                                <TableCell className={cellStyles}>{getWeekDateRange(startDate, 3)}</TableCell>
+                                <TableCell className={cellStyles}>{getWeekDateRange(sequenceStartDate, 3)}</TableCell>
                                 <TableCell className={cellStyles}>Lecture méthodique N°2 (1H)</TableCell>
                                 <TableCell className={cellStyles}>Lecture de l'extrait du texte N°3 (1H)</TableCell>
                                 <TableCell className={cellStyles}>La phrase complexe (1H)</TableCell>
@@ -115,7 +124,7 @@ export default function SequenceSheet({ sequenceNumber }: SequenceSheetProps) {
                                 <TableCell className={cn(cellStyles, "border-r-0")}>La narration (1H)</TableCell>
                             </TableRow>
                                 <TableRow>
-                                <TableCell className={cellStyles}>{getWeekDateRange(startDate, 4)}</TableCell>
+                                <TableCell className={cellStyles}>{getWeekDateRange(sequenceStartDate, 4)}</TableCell>
                                 <TableCell className={cellStyles}></TableCell>
                                 <TableCell className={cellStyles}></TableCell>
                                 <TableCell className={cellStyles}>Le style direct et indirect (1H)</TableCell>
@@ -126,7 +135,7 @@ export default function SequenceSheet({ sequenceNumber }: SequenceSheetProps) {
                                 <TableCell className={cn(cellStyles, "border-r-0")}>Description associée au récit (1H)</TableCell>
                             </TableRow>
                             <TableRow>
-                                <TableCell className={cellStyles}>{getWeekDateRange(startDate, 5)}</TableCell>
+                                <TableCell className={cellStyles}>{getWeekDateRange(sequenceStartDate, 5)}</TableCell>
                                 <TableCell className={phaseCellStyles}>Intégration</TableCell>
                                 <TableCell className={cellStyles} colSpan={8}>
                                     <p className="font-semibold">Activité d'intégration</p>
@@ -134,7 +143,7 @@ export default function SequenceSheet({ sequenceNumber }: SequenceSheetProps) {
                                 </TableCell>
                             </TableRow>
                             <TableRow>
-                                <TableCell className={cellStyles}>{getWeekDateRange(startDate, 6)}</TableCell>
+                                <TableCell className={cellStyles}>{getWeekDateRange(sequenceStartDate, 6)}</TableCell>
                                 <TableCell className={phaseCellStyles}>Évaluations</TableCell>
                                 <TableCell className={cellStyles} colSpan={8}>
                                     <p className="font-semibold">Épreuves d'évaluation (6H)</p>
