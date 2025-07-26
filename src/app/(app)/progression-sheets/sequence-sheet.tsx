@@ -4,6 +4,7 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Separator } from "@/components/ui/separator"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
+import { Class } from "@/context/AppContext"
 import { cn } from "@/lib/utils"
 
 const headerStyles = "text-center font-bold p-1 border-r"
@@ -13,9 +14,19 @@ const phaseCellStyles = "p-2 border-r align-middle text-center font-bold text-sm
 
 interface SequenceSheetProps {
     sequenceNumber: number;
+    forClass: Class;
 }
 
-export default function SequenceSheet({ sequenceNumber }: SequenceSheetProps) {
+const modules = [
+    "Vie quotidienne",
+    "Vie socioculturelle",
+    "Citoyenneté et environnement",
+    "Vie économique",
+    "Bien-être et santé",
+    "Médias et communication"
+];
+
+export default function SequenceSheet({ sequenceNumber, forClass }: SequenceSheetProps) {
     const schoolYear = "2025-2026"
     // Rentrée scolaire 2025-2026 est le Lundi 8 Septembre 2025
     const schoolStartDate = new Date('2025-09-08T00:00:00')
@@ -46,6 +57,16 @@ export default function SequenceSheet({ sequenceNumber }: SequenceSheetProps) {
     const options: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'short', year: 'numeric' }
     const periodString = `Du ${sequenceStartDate.toLocaleDateString('fr-FR', options)} au ${sequenceEndDate.toLocaleDateString('fr-FR', options)}`
 
+    // Logique pour le volume horaire
+    const isLowerCycle = forClass.name.includes('6ème') || forClass.name.includes('5ème');
+    const weeklyHours = isLowerCycle ? 6 : 4;
+    const notionnelHours = weeklyHours * 3; // 3 premières semaines
+    const integrationHours = isLowerCycle ? 6 : 4; // A ajuster si la logique diffère
+    const evaluationHours = isLowerCycle ? 6 : 4; // A ajuster
+    const remediationHours = 2; // Fixe ?
+    const totalHours = notionnelHours + integrationHours + evaluationHours + remediationHours;
+    const volumeHoraireString = `${totalHours}H (${notionnelHours}H Notionnels | ${integrationHours}H Intégration | ${evaluationHours}H Évaluation | ${remediationHours}H Remédiation)`
+
 
     return (
         <Card className="shadow-lg overflow-hidden">
@@ -57,9 +78,9 @@ export default function SequenceSheet({ sequenceNumber }: SequenceSheetProps) {
             <CardContent className="p-4">
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-x-4 gap-y-2 text-sm mb-4">
                     <div><strong className="font-semibold">PÉRIODE :</strong> {periodString}</div>
-                    <div><strong className="font-semibold">MODULE :</strong> Vie quotidienne</div>
+                    <div><strong className="font-semibold">MODULE :</strong> {modules[sequenceNumber - 1]}</div>
                     <div className="md:col-span-2 lg:col-span-3"><strong className="font-semibold">COMPÉTENCE ATTENDUE :</strong> A la fin de cette séquence, l'élève sera capable d'utiliser le vocabulaire approprié pour décrire sa famille et son environnement scolaire.</div>
-                    <div className="lg:col-span-3"><strong className="font-semibold">VOLUME HORAIRE :</strong> 32H (18H Notionnels | 6H Intégration | 6H Évaluation | 2H Remédiation)</div>
+                    <div className="lg:col-span-3"><strong className="font-semibold">VOLUME HORAIRE :</strong> {volumeHoraireString}</div>
                      <div className="lg:col-span-3"><strong className="font-semibold">FAMILLE DE SITUATIONS :</strong> L'élève est confronté à des situations de communication liées à son environnement proche.</div>
                 </div>
 
@@ -146,7 +167,7 @@ export default function SequenceSheet({ sequenceNumber }: SequenceSheetProps) {
                                 <TableCell className={cellStyles}>{getWeekDateRange(sequenceStartDate, 6)}</TableCell>
                                 <TableCell className={phaseCellStyles}>Évaluations</TableCell>
                                 <TableCell className={cellStyles} colSpan={8}>
-                                    <p className="font-semibold">Épreuves d'évaluation (6H)</p>
+                                    <p className="font-semibold">Épreuves d'évaluation ({evaluationHours}H)</p>
                                     <ul className="list-disc list-inside">
                                         <li>Correction orthographique/dictée : 1H</li>
                                         <li>Étude de texte : 1H</li>

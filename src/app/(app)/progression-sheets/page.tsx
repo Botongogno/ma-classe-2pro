@@ -6,19 +6,32 @@ import PageHeader from "@/components/page-header"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from '@/components/ui/button'
 import Link from 'next/link'
-import { PlusCircle, Info } from 'lucide-react'
+import { PlusCircle, Info, BookOpen } from 'lucide-react'
 import { useAppContext } from '@/context/AppContext'
 import SequenceSheet from './sequence-sheet'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { Label } from '@/components/ui/label'
 
 
 export default function ProgressionSheetsPage() {
     const { activeSchoolId, classes } = useAppContext();
     const schoolClasses = classes.filter(c => c.schoolId === activeSchoolId);
+    const [selectedClassId, setSelectedClassId] = React.useState<string | undefined>(schoolClasses[0]?.id);
 
-    // Pour l'instant, nous allons afficher un exemple statique de séquence
-    // en attendant de mettre en place la logique de création de projets.
-    const hasContent = true; 
+    const selectedClass = React.useMemo(() => {
+        return classes.find(c => c.id === selectedClassId)
+    }, [selectedClassId, classes])
+
+    // Effect to select the first class of a new school
+    React.useEffect(() => {
+        if (schoolClasses.length > 0 && !schoolClasses.find(c => c.id === selectedClassId)) {
+            setSelectedClassId(schoolClasses[0].id);
+        } else if (schoolClasses.length === 0) {
+            setSelectedClassId(undefined);
+        }
+    }, [activeSchoolId, schoolClasses, selectedClassId]);
+    
 
     if (!activeSchoolId) {
         return (
@@ -37,6 +50,24 @@ export default function ProgressionSheetsPage() {
            </Card>
          );
      }
+    
+    if (schoolClasses.length === 0) {
+      return (
+         <Card className="shadow-lg mt-8 text-center">
+            <CardHeader>
+                <CardTitle>Aucune classe disponible</CardTitle>
+            </CardHeader>
+            <CardContent>
+                <p>Veuillez d'abord créer une classe pour cet établissement.</p>
+                <Button asChild className="mt-4">
+                    <Link href="/classes/new">
+                        Créer une classe
+                    </Link>
+                </Button>
+            </CardContent>
+        </Card>
+      );
+  }
 
     return (
         <>
@@ -47,48 +78,48 @@ export default function ProgressionSheetsPage() {
                 </Button>
             </PageHeader>
             
-            {hasContent ? (
+            <div className="mb-6 max-w-sm">
+                <Label htmlFor="class-select">Voir le projet de la classe</Label>
+                <Select value={selectedClassId} onValueChange={setSelectedClassId}>
+                    <SelectTrigger id="class-select" className="mt-1">
+                        <SelectValue placeholder="Sélectionner une classe" />
+                    </SelectTrigger>
+                    <SelectContent>
+                        {schoolClasses.map(c => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}
+                    </SelectContent>
+                </Select>
+            </div>
+            
+            {selectedClass ? (
                 <Tabs defaultValue="sequence-1" className="w-full">
                     <div className="sticky top-0 bg-background/95 backdrop-blur-sm z-10 -mx-8 px-8 mb-4 border-b">
                         <TabsList className="bg-transparent p-0 h-12">
-                            <TabsTrigger value="sequence-1" className="text-muted-foreground data-[state=active]:bg-transparent data-[state=active]:text-primary data-[state=active]:shadow-none data-[state=active]:border-b-2 data-[state=active]:border-primary rounded-none">Séquence 1</TabsTrigger>
-                            <TabsTrigger value="sequence-2" className="text-muted-foreground data-[state=active]:bg-transparent data-[state=active]:text-primary data-[state=active]:shadow-none data-[state=active]:border-b-2 data-[state=active]:border-primary rounded-none">Séquence 2</TabsTrigger>
-                            <TabsTrigger value="sequence-3" className="text-muted-foreground data-[state=active]:bg-transparent data-[state=active]:text-primary data-[state=active]:shadow-none data-[state=active]:border-b-2 data-[state=active]:border-primary rounded-none">Séquence 3</TabsTrigger>
-                            <TabsTrigger value="sequence-4" className="text-muted-foreground data-[state=active]:bg-transparent data-[state=active]:text-primary data-[state=active]:shadow-none data-[state=active]:border-b-2 data-[state=active]:border-primary rounded-none">Séquence 4</TabsTrigger>
-                            <TabsTrigger value="sequence-5" className="text-muted-foreground data-[state=active]:bg-transparent data-[state=active]:text-primary data-[state=active]:shadow-none data-[state=active]:border-b-2 data-[state=active]:border-primary rounded-none">Séquence 5</TabsTrigger>
-                            <TabsTrigger value="sequence-6" className="text-muted-foreground data-[state=active]:bg-transparent data-[state=active]:text-primary data-[state=active]:shadow-none data-[state=active]:border-b-2 data-[state=active]:border-primary rounded-none">Séquence 6</TabsTrigger>
+                            {[1, 2, 3, 4, 5, 6].map(seq => (
+                                <TabsTrigger 
+                                    key={seq} 
+                                    value={`sequence-${seq}`} 
+                                    className="text-muted-foreground data-[state=active]:bg-transparent data-[state=active]:text-primary data-[state=active]:shadow-none data-[state=active]:border-b-2 data-[state=active]:border-primary rounded-none"
+                                >
+                                    Séquence {seq}
+                                </TabsTrigger>
+                            ))}
                         </TabsList>
                     </div>
-                    <TabsContent value="sequence-1">
-                        <SequenceSheet sequenceNumber={1} />
-                    </TabsContent>
-                    <TabsContent value="sequence-2">
-                         <Card className="p-8 text-center text-muted-foreground">Contenu de la Séquence 2 à venir...</Card>
-                    </TabsContent>
-                     <TabsContent value="sequence-3">
-                        <Card className="p-8 text-center text-muted-foreground">Contenu de la Séquence 3 à venir...</Card>
-                    </TabsContent>
-                     <TabsContent value="sequence-4">
-                        <Card className="p-8 text-center text-muted-foreground">Contenu de la Séquence 4 à venir...</Card>
-                    </TabsContent>
-                     <TabsContent value="sequence-5">
-                        <Card className="p-8 text-center text-muted-foreground">Contenu de la Séquence 5 à venir...</Card>
-                    </TabsContent>
-                     <TabsContent value="sequence-6">
-                        <Card className="p-8 text-center text-muted-foreground">Contenu de la Séquence 6 à venir...</Card>
-                    </TabsContent>
+                    {[1, 2, 3, 4, 5, 6].map(seq => (
+                        <TabsContent key={seq} value={`sequence-${seq}`}>
+                            {/* We pass the selected class to the sheet */}
+                            <SequenceSheet sequenceNumber={seq} forClass={selectedClass} />
+                        </TabsContent>
+                    ))}
                 </Tabs>
             ) : (
-                 <Card className="shadow-lg mt-8 text-center">
+                 <Card className="shadow-lg mt-8 text-center min-h-[400px] flex flex-col justify-center items-center">
                     <CardHeader>
-                        <CardTitle>Aucun Projet Pédagogique</CardTitle>
+                        <BookOpen className="w-16 h-16 text-muted-foreground mx-auto mb-4"/>
+                        <CardTitle>Sélectionnez une classe</CardTitle>
                     </CardHeader>
                     <CardContent>
-                        <p>Commencez par créer un projet pédagogique pour une classe.</p>
-                        <Button className="mt-4" disabled>
-                            <PlusCircle />
-                            Créer un projet
-                        </Button>
+                        <p className="text-muted-foreground">Choisissez une classe ci-dessus pour afficher son projet pédagogique.</p>
                     </CardContent>
                 </Card>
             )}
@@ -96,3 +127,4 @@ export default function ProgressionSheetsPage() {
         </>
     )
 }
+
