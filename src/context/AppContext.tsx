@@ -61,6 +61,15 @@ export interface TimetableEvent {
     label: string; // "Grammaire", "Mathématiques"
 }
 
+export interface PedagogicalData {
+  [classId: string]: {
+    [sequenceNumber: number]: {
+      competenceAttendue?: string;
+    };
+  };
+}
+
+
 type SchoolUpdatePayload = Omit<School, 'id' | 'image' | 'hint' >;
 type SchoolCreationPayload = Omit<School, 'id' | 'image' | 'hint'>;
 
@@ -71,6 +80,7 @@ interface AppState {
   students: Student[];
   notes: Note[];
   events: TimetableEvent[];
+  pedagogicalData: PedagogicalData;
   activeSchoolId: string | null;
   addSchool: (school: SchoolCreationPayload) => void;
   updateSchool: (schoolId: string, data: SchoolUpdatePayload) => void;
@@ -91,6 +101,8 @@ interface AppState {
   addEvent: (eventData: Omit<TimetableEvent, 'id'>) => void;
   updateEvent: (eventId: string, eventData: Omit<TimetableEvent, 'id' | 'schoolId'>) => void;
   deleteEvent: (eventId: string) => void;
+  getPedagogicalData: (classId: string, sequenceNumber: number) => { competenceAttendue?: string } | undefined;
+  updatePedagogicalData: (classId: string, sequenceNumber: number, data: { competenceAttendue: string }) => void;
 }
 
 // --- CONTEXT ---
@@ -116,6 +128,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [students, setStudents] = useState<Student[]>(() => getInitialState('maClasse2Pro_students', []));
   const [notes, setNotes] = useState<Note[]>(() => getInitialState('maClasse2Pro_notes', []));
   const [events, setEvents] = useState<TimetableEvent[]>(() => getInitialState('maClasse2Pro_events', []));
+  const [pedagogicalData, setPedagogicalData] = useState<PedagogicalData>(() => getInitialState('maClasse2Pro_pedagogicalData', {}));
   const [activeSchoolId, setActiveSchoolId] = useState<string | null>(() => getInitialState('maClasse2Pro_activeSchoolId', null));
   const router = useRouter();
   const { toast } = useToast();
@@ -128,6 +141,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         window.localStorage.setItem('maClasse2Pro_students', JSON.stringify(students));
         window.localStorage.setItem('maClasse2Pro_notes', JSON.stringify(notes));
         window.localStorage.setItem('maClasse2Pro_events', JSON.stringify(events));
+        window.localStorage.setItem('maClasse2Pro_pedagogicalData', JSON.stringify(pedagogicalData));
         if (activeSchoolId) {
             window.localStorage.setItem('maClasse2Pro_activeSchoolId', JSON.stringify(activeSchoolId));
         } else {
@@ -136,7 +150,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     } catch (error) {
         console.warn(`Error writing to localStorage:`, error);
     }
-  }, [schools, classes, students, notes, events, activeSchoolId]);
+  }, [schools, classes, students, notes, events, pedagogicalData, activeSchoolId]);
   
   // Set the first school as active when the component mounts and schools are loaded
    useEffect(() => {
@@ -367,12 +381,34 @@ export function AppProvider({ children }: { children: ReactNode }) {
     });
   }
 
+  const getPedagogicalData = (classId: string, sequenceNumber: number) => {
+    return pedagogicalData[classId]?.[sequenceNumber];
+  };
+
+  const updatePedagogicalData = (classId: string, sequenceNumber: number, data: { competenceAttendue: string }) => {
+    setPedagogicalData(prev => ({
+      ...prev,
+      [classId]: {
+        ...prev[classId],
+        [sequenceNumber]: {
+          ...prev[classId]?.[sequenceNumber],
+          ...data,
+        },
+      },
+    }));
+    toast({
+        title: "Projet pédagogique mis à jour",
+        description: "La compétence attendue a été enregistrée.",
+    })
+  };
+
   const value = {
     schools,
     classes,
     students,
     notes,
     events,
+    pedagogicalData,
     activeSchoolId,
     addSchool,
     updateSchool,
@@ -393,6 +429,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
     addEvent,
     updateEvent,
     deleteEvent,
+    getPedagogicalData,
+    updatePedagogicalData,
   };
 
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>;

@@ -4,13 +4,75 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Separator } from "@/components/ui/separator"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
-import { Class } from "@/context/AppContext"
+import { Class, useAppContext } from "@/context/AppContext"
 import { cn } from "@/lib/utils"
+import { Button } from "@/components/ui/button"
+import { Edit } from "lucide-react"
+import React, { useState } from "react"
+import { Dialog, DialogTrigger, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogClose } from "@/components/ui/dialog"
+import { Label } from "@/components/ui/label"
+import { Textarea } from "@/components/ui/textarea"
 
 const headerStyles = "text-center font-bold p-1 border-r"
 const subHeaderStyles = "text-center font-semibold p-1 border-r text-sm"
 const cellStyles = "p-2 border-r align-top text-xs leading-tight"
 const phaseCellStyles = "p-2 border-r align-middle text-center font-bold text-sm"
+
+interface EditableFieldProps {
+    label: string;
+    value: string;
+    onSave: (newValue: string) => void;
+}
+
+function EditableField({ label, value, onSave }: EditableFieldProps) {
+    const [open, setOpen] = useState(false);
+    const [currentValue, setCurrentValue] = useState(value);
+
+    React.useEffect(() => {
+        setCurrentValue(value);
+    }, [value]);
+
+    const handleSave = () => {
+        onSave(currentValue);
+        setOpen(false);
+    }
+
+    return (
+        <div className="flex items-start gap-2">
+            <div className="flex-grow">
+                <strong className="font-semibold">{label} :</strong> {value}
+            </div>
+             <Dialog open={open} onOpenChange={setOpen}>
+                <DialogTrigger asChild>
+                    <Button variant="ghost" size="icon" className="h-6 w-6 shrink-0">
+                        <Edit className="h-4 w-4" />
+                    </Button>
+                </DialogTrigger>
+                <DialogContent>
+                    <DialogHeader>
+                        <DialogTitle>Modifier: {label}</DialogTitle>
+                        <DialogDescription>
+                            Modifiez la valeur ci-dessous.
+                        </DialogDescription>
+                    </DialogHeader>
+                    <div className="py-4">
+                        <Label htmlFor="editable-textarea" className="sr-only">{label}</Label>
+                        <Textarea 
+                            id="editable-textarea"
+                            value={currentValue}
+                            onChange={(e) => setCurrentValue(e.target.value)}
+                            className="h-32"
+                        />
+                    </div>
+                    <DialogFooter>
+                        <DialogClose asChild><Button variant="outline">Annuler</Button></DialogClose>
+                        <Button onClick={handleSave}>Enregistrer</Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
+        </div>
+    )
+}
 
 interface SequenceSheetProps {
     sequenceNumber: number;
@@ -26,7 +88,19 @@ const modules = [
     "Médias et communication"
 ];
 
+const defaultCompetences = [
+    "À la fin de cette séquence, l'élève sera capable d'utiliser le vocabulaire approprié pour décrire sa famille et son environnement scolaire.",
+    "Compétence par défaut pour la séquence 2.",
+    "Compétence par défaut pour la séquence 3.",
+    "Compétence par défaut pour la séquence 4.",
+    "Compétence par défaut pour la séquence 5.",
+    "Compétence par défaut pour la séquence 6.",
+]
+
 export default function SequenceSheet({ sequenceNumber, forClass }: SequenceSheetProps) {
+    const { getPedagogicalData, updatePedagogicalData } = useAppContext();
+    const pedagogicalData = getPedagogicalData(forClass.id, sequenceNumber);
+
     const schoolYear = "2025-2026"
     // Rentrée scolaire 2025-2026 est le Lundi 8 Septembre 2025
     const schoolStartDate = new Date('2025-09-08T00:00:00')
@@ -62,13 +136,18 @@ export default function SequenceSheet({ sequenceNumber, forClass }: SequenceShee
     const isInGroup1 = group1Classes.some(className => forClass.name.includes(className));
     
     const weeklyHours = isInGroup1 ? 6 : 4;
-    const notionnelHours = weeklyHours * 3; // 3 premières semaines
-    const integrationHours = isInGroup1 ? 6 : 4; // A ajuster si la logique diffère
-    const evaluationHours = isInGroup1 ? 6 : 4; // A ajuster
-    const remediationHours = 2; // Fixe ?
+    const notionnelHours = weeklyHours * 3;
+    const integrationHours = weeklyHours;
+    const evaluationHours = weeklyHours;
+    const remediationHours = 2;
     const totalHours = notionnelHours + integrationHours + evaluationHours + remediationHours;
     const volumeHoraireString = `${totalHours}H (${notionnelHours}H Notionnels | ${integrationHours}H Intégration | ${evaluationHours}H Évaluation | ${remediationHours}H Remédiation)`
 
+    const competenceAttendue = pedagogicalData?.competenceAttendue ?? defaultCompetences[sequenceNumber - 1];
+    
+    const handleSaveCompetence = (newValue: string) => {
+        updatePedagogicalData(forClass.id, sequenceNumber, { competenceAttendue: newValue });
+    }
 
     return (
         <Card className="shadow-lg overflow-hidden">
@@ -81,7 +160,13 @@ export default function SequenceSheet({ sequenceNumber, forClass }: SequenceShee
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-x-4 gap-y-2 text-sm mb-4">
                     <div><strong className="font-semibold">PÉRIODE :</strong> {periodString}</div>
                     <div><strong className="font-semibold">MODULE :</strong> {modules[sequenceNumber - 1]}</div>
-                    <div className="md:col-span-2 lg:col-span-3"><strong className="font-semibold">COMPÉTENCE ATTENDUE :</strong> A la fin de cette séquence, l'élève sera capable d'utiliser le vocabulaire approprié pour décrire sa famille et son environnement scolaire.</div>
+                    <div className="md:col-span-2 lg:col-span-3">
+                       <EditableField 
+                            label="COMPÉTENCE ATTENDUE"
+                            value={competenceAttendue}
+                            onSave={handleSaveCompetence}
+                       />
+                    </div>
                     <div className="lg:col-span-3"><strong className="font-semibold">VOLUME HORAIRE :</strong> {volumeHoraireString}</div>
                      <div className="lg:col-span-3"><strong className="font-semibold">FAMILLE DE SITUATIONS :</strong> L'élève est confronté à des situations de communication liées à son environnement proche.</div>
                 </div>
@@ -195,5 +280,3 @@ export default function SequenceSheet({ sequenceNumber, forClass }: SequenceShee
         </Card>
     )
 }
-
-    

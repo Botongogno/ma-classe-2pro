@@ -107,7 +107,6 @@ export default function ProgressionSheetsPage() {
                     </div>
                     {[1, 2, 3, 4, 5, 6].map(seq => (
                         <TabsContent key={seq} value={`sequence-${seq}`}>
-                            {/* We pass the selected class to the sheet */}
                             <SequenceSheet sequenceNumber={seq} forClass={selectedClass} />
                         </TabsContent>
                     ))}
@@ -127,4 +126,3 @@ export default function ProgressionSheetsPage() {
         </>
     )
 }
-
