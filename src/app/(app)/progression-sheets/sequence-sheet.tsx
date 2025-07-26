@@ -7,11 +7,12 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Class, useAppContext } from "@/context/AppContext"
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
-import { Edit } from "lucide-react"
+import { Edit, PlusCircle } from "lucide-react"
 import React, { useState } from "react"
 import { Dialog, DialogTrigger, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogClose } from "@/components/ui/dialog"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
+import { Input } from "@/components/ui/input"
 
 const headerStyles = "text-center font-bold p-1 border-r"
 const subHeaderStyles = "text-center font-semibold p-1 border-r text-sm"
@@ -30,7 +31,7 @@ function EditableField({ label, value, onSave }: EditableFieldProps) {
 
     React.useEffect(() => {
         setCurrentValue(value);
-    }, [value]);
+    }, [value, open]);
 
     const handleSave = () => {
         onSave(currentValue);
@@ -73,6 +74,68 @@ function EditableField({ label, value, onSave }: EditableFieldProps) {
         </div>
     )
 }
+
+interface EditableCellProps {
+    cellId: string;
+    classId: string;
+    sequenceNumber: number;
+    defaultValue: string;
+    className?: string;
+    rowSpan?: number;
+    colSpan?: number;
+}
+
+function EditableCell({ cellId, classId, sequenceNumber, defaultValue, className, rowSpan, colSpan }: EditableCellProps) {
+    const { getPedagogicalData, updatePedagogicalData } = useAppContext();
+    const data = getPedagogicalData(classId, sequenceNumber);
+    const value = data?.cellData?.[cellId] ?? defaultValue;
+    
+    const [open, setOpen] = useState(false);
+    const [currentValue, setCurrentValue] = useState(value);
+
+    React.useEffect(() => {
+        setCurrentValue(value);
+    }, [value, open]);
+
+    const handleSave = () => {
+        const newCellData = { ...data?.cellData, [cellId]: currentValue };
+        updatePedagogicalData(classId, sequenceNumber, { cellData: newCellData });
+        setOpen(false);
+    }
+
+    return (
+        <TableCell className={cn(cellStyles, "relative group", className)} rowSpan={rowSpan} colSpan={colSpan}>
+            {value || <span className="text-muted-foreground italic">Vide</span>}
+             <Dialog open={open} onOpenChange={setOpen}>
+                <DialogTrigger asChild>
+                    <Button variant="outline" size="icon" className="h-6 w-6 shrink-0 absolute top-1 right-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                        <Edit className="h-3 w-3" />
+                    </Button>
+                </DialogTrigger>
+                <DialogContent>
+                    <DialogHeader>
+                        <DialogTitle>Modifier la leçon</DialogTitle>
+                    </DialogHeader>
+                    <div className="py-4">
+                        <Label htmlFor="cell-content">Contenu de la cellule</Label>
+                        <Textarea 
+                            id="cell-content"
+                            value={currentValue}
+                            onChange={(e) => setCurrentValue(e.target.value)}
+                            className="h-24 mt-1"
+                            placeholder="Ex: Titre de la leçon (1H)"
+                        />
+                    </div>
+                    <DialogFooter>
+                        <DialogClose asChild><Button variant="outline">Annuler</Button></DialogClose>
+                        <Button onClick={handleSave}>Enregistrer</Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
+        </TableCell>
+    )
+}
+
 
 interface SequenceSheetProps {
     sequenceNumber: number;
@@ -136,12 +199,11 @@ export default function SequenceSheet({ sequenceNumber, forClass }: SequenceShee
     const isInGroup1 = group1Classes.some(className => forClass.name.includes(className));
     
     const weeklyHours = isInGroup1 ? 6 : 4;
-    const notionnelHours = weeklyHours * 3;
+    const notionnelHours = weeklyHours * 4; // 4 weeks
     const integrationHours = weeklyHours;
     const evaluationHours = weeklyHours;
-    const remediationHours = 2;
-    const totalHours = notionnelHours + integrationHours + evaluationHours + remediationHours;
-    const volumeHoraireString = `${totalHours}H (${notionnelHours}H Notionnels | ${integrationHours}H Intégration | ${evaluationHours}H Évaluation | ${remediationHours}H Remédiation)`
+    const totalHours = notionnelHours + integrationHours + evaluationHours;
+    const volumeHoraireString = `${totalHours}H (${notionnelHours}H Notionnels | ${integrationHours}H Intégration | ${evaluationHours}H Évaluation)`
 
     const competenceAttendue = pedagogicalData?.competenceAttendue ?? defaultCompetences[sequenceNumber - 1];
     
@@ -168,7 +230,7 @@ export default function SequenceSheet({ sequenceNumber, forClass }: SequenceShee
                        />
                     </div>
                     <div className="lg:col-span-3"><strong className="font-semibold">VOLUME HORAIRE :</strong> {volumeHoraireString}</div>
-                     <div className="lg:col-span-3"><strong className="font-semibold">FAMILLE DE SITUATIONS :</strong> L'élève est confronté à des situations de communication liées à son environnement proche.</div>
+                    <div className="lg:col-span-3"><strong className="font-semibold">FAMILLE DE SITUATIONS :</strong> L'élève est confronté à des situations de communication liées à son environnement proche.</div>
                 </div>
 
                 <Separator className="my-4"/>
@@ -200,68 +262,71 @@ export default function SequenceSheet({ sequenceNumber, forClass }: SequenceShee
                                 <TableCell className={cellStyles}>{getWeekDateRange(sequenceStartDate, 1)}</TableCell>
                                 <TableCell className={phaseCellStyles} rowSpan={4}>Enseignement des savoirs notionnels</TableCell>
                                 <TableCell className={cellStyles} rowSpan={4}>L'élève dans son environnement familial et scolaire.</TableCell>
-                                <TableCell className={cellStyles}>Lecture méthodique N°1 (1H)</TableCell>
-                                <TableCell className={cellStyles}>Lecture de l'extrait du texte N°1 (1H)</TableCell>
-                                <TableCell className={cellStyles}>La phrase simple (1H)</TableCell>
-                                <TableCell className={cellStyles}></TableCell>
-                                <TableCell className={cellStyles}></TableCell>
-                                <TableCell className={cellStyles}>Champs lexicaux (famille, école) (1H)</TableCell>
-                                <TableCell className={cellStyles}></TableCell>
-                                <TableCell className={cn(cellStyles, "border-r-0")}>La description (1H)</TableCell>
+                                <EditableCell cellId="w1-lec-meth" classId={forClass.id} sequenceNumber={sequenceNumber} defaultValue="Lecture méthodique N°1 (1H)" />
+                                <EditableCell cellId="w1-lec-suiv" classId={forClass.id} sequenceNumber={sequenceNumber} defaultValue="Lecture de l'extrait du texte N°1 (1H)" />
+                                <EditableCell cellId="w1-gram" classId={forClass.id} sequenceNumber={sequenceNumber} defaultValue="La phrase simple (1H)" />
+                                <EditableCell cellId="w1-conj" classId={forClass.id} sequenceNumber={sequenceNumber} defaultValue="" />
+                                <EditableCell cellId="w1-orth" classId={forClass.id} sequenceNumber={sequenceNumber} defaultValue="" />
+                                <EditableCell cellId="w1-vocab" classId={forClass.id} sequenceNumber={sequenceNumber} defaultValue="Champs lexicaux (famille, école) (1H)" />
+                                <EditableCell cellId="w1-oral" classId={forClass.id} sequenceNumber={sequenceNumber} defaultValue="" />
+                                <EditableCell cellId="w1-ecrit" classId={forClass.id} sequenceNumber={sequenceNumber} defaultValue="La description (1H)" className="border-r-0" />
                             </TableRow>
                             <TableRow>
                                 <TableCell className={cellStyles}>{getWeekDateRange(sequenceStartDate, 2)}</TableCell>
-                                <TableCell className={cellStyles}>Le commentaire de l'image (1H)</TableCell>
-                                <TableCell className={cellStyles}>Lecture de l'extrait du texte N°2 (1H)</TableCell>
-                                <TableCell className={cellStyles}></TableCell>
-                                <TableCell className={cellStyles}>Présent de l'indicatif (1H)</TableCell>
-                                <TableCell className={cellStyles}>L'accord sujet-verbe (1H)</TableCell>
-                                <TableCell className={cellStyles}></TableCell>
-                                <TableCell className={cellStyles}>Le compte rendu oral (1H)</TableCell>
-                                <TableCell className={cn(cellStyles, "border-r-0")}></TableCell>
+                                <EditableCell cellId="w2-lec-meth" classId={forClass.id} sequenceNumber={sequenceNumber} defaultValue="Le commentaire de l'image (1H)" />
+                                <EditableCell cellId="w2-lec-suiv" classId={forClass.id} sequenceNumber={sequenceNumber} defaultValue="Lecture de l'extrait du texte N°2 (1H)" />
+                                <EditableCell cellId="w2-gram" classId={forClass.id} sequenceNumber={sequenceNumber} defaultValue="" />
+                                <EditableCell cellId="w2-conj" classId={forClass.id} sequenceNumber={sequenceNumber} defaultValue="Présent de l'indicatif (1H)" />
+                                <EditableCell cellId="w2-orth" classId={forClass.id} sequenceNumber={sequenceNumber} defaultValue="L'accord sujet-verbe (1H)" />
+                                <EditableCell cellId="w2-vocab" classId={forClass.id} sequenceNumber={sequenceNumber} defaultValue="" />
+                                <EditableCell cellId="w2-oral" classId={forClass.id} sequenceNumber={sequenceNumber} defaultValue="Le compte rendu oral (1H)" />
+                                <EditableCell cellId="w2-ecrit" classId={forClass.id} sequenceNumber={sequenceNumber} defaultValue="" className="border-r-0" />
                             </TableRow>
                             <TableRow>
                                 <TableCell className={cellStyles}>{getWeekDateRange(sequenceStartDate, 3)}</TableCell>
-                                <TableCell className={cellStyles}>Lecture méthodique N°2 (1H)</TableCell>
-                                <TableCell className={cellStyles}>Lecture de l'extrait du texte N°3 (1H)</TableCell>
-                                <TableCell className={cellStyles}>La phrase complexe (1H)</TableCell>
-                                <TableCell className={cellStyles}>Imparfait de l'indicatif (1H)</TableCell>
-                                <TableCell className={cellStyles}></TableCell>
-                                <TableCell className={cellStyles}></TableCell>
-                                <TableCell className={cellStyles}></TableCell>
-                                <TableCell className={cn(cellStyles, "border-r-0")}>La narration (1H)</TableCell>
+                                <EditableCell cellId="w3-lec-meth" classId={forClass.id} sequenceNumber={sequenceNumber} defaultValue="Lecture méthodique N°2 (1H)" />
+                                <EditableCell cellId="w3-lec-suiv" classId={forClass.id} sequenceNumber={sequenceNumber} defaultValue="Lecture de l'extrait du texte N°3 (1H)" />
+                                <EditableCell cellId="w3-gram" classId={forClass.id} sequenceNumber={sequenceNumber} defaultValue="La phrase complexe (1H)" />
+                                <EditableCell cellId="w3-conj" classId={forClass.id} sequenceNumber={sequenceNumber} defaultValue="Imparfait de l'indicatif (1H)" />
+                                <EditableCell cellId="w3-orth" classId={forClass.id} sequenceNumber={sequenceNumber} defaultValue="" />
+                                <EditableCell cellId="w3-vocab" classId={forClass.id} sequenceNumber={sequenceNumber} defaultValue="" />
+                                <EditableCell cellId="w3-oral" classId={forClass.id} sequenceNumber={sequenceNumber} defaultValue="" />
+                                <EditableCell cellId="w3-ecrit" classId={forClass.id} sequenceNumber={sequenceNumber} defaultValue="La narration (1H)" className="border-r-0" />
                             </TableRow>
-                                <TableRow>
+                            <TableRow>
                                 <TableCell className={cellStyles}>{getWeekDateRange(sequenceStartDate, 4)}</TableCell>
-                                <TableCell className={cellStyles}></TableCell>
-                                <TableCell className={cellStyles}></TableCell>
-                                <TableCell className={cellStyles}>Le style direct et indirect (1H)</TableCell>
-                                <TableCell className={cellStyles}>Les temps du récit (1H)</TableCell>
-                                <TableCell className={cellStyles}>Technique de dictée (1H)</TableCell>
-                                <TableCell className={cellStyles}></TableCell>
-                                <TableCell className={cellStyles}></TableCell>
-                                <TableCell className={cn(cellStyles, "border-r-0")}>Description associée au récit (1H)</TableCell>
+                                <EditableCell cellId="w4-lec-meth" classId={forClass.id} sequenceNumber={sequenceNumber} defaultValue="" />
+                                <EditableCell cellId="w4-lec-suiv" classId={forClass.id} sequenceNumber={sequenceNumber} defaultValue="" />
+                                <EditableCell cellId="w4-gram" classId={forClass.id} sequenceNumber={sequenceNumber} defaultValue="Le style direct et indirect (1H)" />
+                                <EditableCell cellId="w4-conj" classId={forClass.id} sequenceNumber={sequenceNumber} defaultValue="Les temps du récit (1H)" />
+                                <EditableCell cellId="w4-orth" classId={forClass.id} sequenceNumber={sequenceNumber} defaultValue="Technique de dictée (1H)" />
+                                <EditableCell cellId="w4-vocab" classId={forClass.id} sequenceNumber={sequenceNumber} defaultValue="" />
+                                <EditableCell cellId="w4-oral" classId={forClass.id} sequenceNumber={sequenceNumber} defaultValue="" />
+                                <EditableCell cellId="w4-ecrit" classId={forClass.id} sequenceNumber={sequenceNumber} defaultValue="Description associée au récit (1H)" className="border-r-0" />
                             </TableRow>
                             <TableRow>
                                 <TableCell className={cellStyles}>{getWeekDateRange(sequenceStartDate, 5)}</TableCell>
                                 <TableCell className={phaseCellStyles}>Intégration</TableCell>
-                                <TableCell className={cellStyles} colSpan={8}>
-                                    <p className="font-semibold">Activité d'intégration</p>
-                                    <p>En vue de la rédaction d'un portrait, l'élève sera amené à mobiliser les connaissances acquises sur la description, la narration et les outils de la langue pour présenter un membre de sa famille à ses camarades.</p>
-                                </TableCell>
+                                <EditableCell 
+                                  cellId="w5-integration"
+                                  classId={forClass.id}
+                                  sequenceNumber={sequenceNumber}
+                                  colSpan={8}
+                                  defaultValue="Activité d'intégration : En vue de la rédaction d'un portrait, l'élève sera amené à mobiliser les connaissances acquises sur la description, la narration et les outils de la langue pour présenter un membre de sa famille à ses camarades."
+                                  className="border-r-0"
+                                />
                             </TableRow>
                             <TableRow>
                                 <TableCell className={cellStyles}>{getWeekDateRange(sequenceStartDate, 6)}</TableCell>
                                 <TableCell className={phaseCellStyles}>Évaluations</TableCell>
-                                <TableCell className={cellStyles} colSpan={8}>
-                                    <p className="font-semibold">Épreuves d'évaluation ({evaluationHours}H)</p>
-                                    <ul className="list-disc list-inside">
-                                        <li>Correction orthographique/dictée : 1H</li>
-                                        <li>Étude de texte : 1H</li>
-                                        <li>Expression écrite : 2H</li>
-                                        <li>Expression orale : 2H</li>
-                                    </ul>
-                                </TableCell>
+                                <EditableCell 
+                                  cellId="w6-evaluation"
+                                  classId={forClass.id}
+                                  sequenceNumber={sequenceNumber}
+                                  colSpan={8}
+                                  defaultValue="Épreuves d'évaluation (6H) : Correction orthographique/dictée, Étude de texte, Expression écrite, Expression orale."
+                                  className="border-r-0"
+                                />
                             </TableRow>
                         </TableBody>
                     </Table>

@@ -65,6 +65,7 @@ export interface PedagogicalData {
   [classId: string]: {
     [sequenceNumber: number]: {
       competenceAttendue?: string;
+      cellData?: { [cellId: string]: string }; // For table cell content
     };
   };
 }
@@ -101,8 +102,8 @@ interface AppState {
   addEvent: (eventData: Omit<TimetableEvent, 'id'>) => void;
   updateEvent: (eventId: string, eventData: Omit<TimetableEvent, 'id' | 'schoolId'>) => void;
   deleteEvent: (eventId: string) => void;
-  getPedagogicalData: (classId: string, sequenceNumber: number) => { competenceAttendue?: string } | undefined;
-  updatePedagogicalData: (classId: string, sequenceNumber: number, data: { competenceAttendue: string }) => void;
+  getPedagogicalData: (classId: string, sequenceNumber: number) => PedagogicalData[string][number] | undefined;
+  updatePedagogicalData: (classId: string, sequenceNumber: number, data: Partial<PedagogicalData[string][number]>) => void;
 }
 
 // --- CONTEXT ---
@@ -385,20 +386,22 @@ export function AppProvider({ children }: { children: ReactNode }) {
     return pedagogicalData[classId]?.[sequenceNumber];
   };
 
-  const updatePedagogicalData = (classId: string, sequenceNumber: number, data: { competenceAttendue: string }) => {
-    setPedagogicalData(prev => ({
-      ...prev,
-      [classId]: {
-        ...prev[classId],
-        [sequenceNumber]: {
-          ...prev[classId]?.[sequenceNumber],
-          ...data,
-        },
-      },
-    }));
+  const updatePedagogicalData = (classId: string, sequenceNumber: number, data: Partial<PedagogicalData[string][number]>) => {
+    setPedagogicalData(prev => {
+        const currentData = prev[classId]?.[sequenceNumber] || {};
+        const updatedData = { ...currentData, ...data };
+
+        return {
+            ...prev,
+            [classId]: {
+                ...prev[classId],
+                [sequenceNumber]: updatedData,
+            },
+        };
+    });
     toast({
         title: "Projet pédagogique mis à jour",
-        description: "La compétence attendue a été enregistrée.",
+        description: "Les informations ont été enregistrées.",
     })
   };
 
