@@ -58,11 +58,13 @@ export default function SequenceSheet({ sequenceNumber, forClass }: SequenceShee
     const periodString = `Du ${sequenceStartDate.toLocaleDateString('fr-FR', options)} au ${sequenceEndDate.toLocaleDateString('fr-FR', options)}`
 
     // Logique pour le volume horaire
-    const isLowerCycle = forClass.name.includes('6ème') || forClass.name.includes('5ème');
-    const weeklyHours = isLowerCycle ? 6 : 4;
+    const group1Classes = ['6ème', '5ème', '1ère année', '2ème année'];
+    const isInGroup1 = group1Classes.some(className => forClass.name.includes(className));
+    
+    const weeklyHours = isInGroup1 ? 6 : 4;
     const notionnelHours = weeklyHours * 3; // 3 premières semaines
-    const integrationHours = isLowerCycle ? 6 : 4; // A ajuster si la logique diffère
-    const evaluationHours = isLowerCycle ? 6 : 4; // A ajuster
+    const integrationHours = isInGroup1 ? 6 : 4; // A ajuster si la logique diffère
+    const evaluationHours = isInGroup1 ? 6 : 4; // A ajuster
     const remediationHours = 2; // Fixe ?
     const totalHours = notionnelHours + integrationHours + evaluationHours + remediationHours;
     const volumeHoraireString = `${totalHours}H (${notionnelHours}H Notionnels | ${integrationHours}H Intégration | ${evaluationHours}H Évaluation | ${remediationHours}H Remédiation)`
