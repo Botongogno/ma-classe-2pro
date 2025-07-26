@@ -225,6 +225,29 @@ export default function SequenceSheet({ sequenceNumber, forClass }: SequenceShee
     const totalHours = notionnelHours + integrationHours + evaluationHours + remediationHours;
     const volumeHoraireString = `${totalHours}H (${notionnelHours}H Notionnels | ${integrationHours}H Intégration | ${evaluationHours}H Évaluation | ${remediationHours}H Remédiation)`
 
+    const renderWeekRow = (weekNumber: number) => {
+        const activityText = "Enseignement des savoirs notionnels";
+        const isLastNotionalWeek = weekNumber === 3;
+        const cellClassName = isLastNotionalWeek ? "border-b" : "";
+        const phaseCellClassName = cn(phaseCellStyles, cellClassName);
+        
+        return (
+             <TableRow>
+                <TableCell className={cn("p-2", cellStyles, cellClassName)}>{getWeekDateRange(sequenceStartDate, weekNumber)}</TableCell>
+                <TableCell className={phaseCellClassName}>{activityText}</TableCell>
+                <EditableCell cellId={`w${weekNumber}-situation`} classId={forClass.id} sequenceNumber={sequenceNumber} defaultValue={sequenceLessons.situation[weekNumber - 1]} subject="situation" level={classLevel} className={cellClassName}/>
+                <EditableCell cellId={`w${weekNumber}-lec-meth`} classId={forClass.id} sequenceNumber={sequenceNumber} defaultValue={sequenceLessons.lectureMethodique[weekNumber - 1]} subject="lectureMethodique" level={classLevel} className={cellClassName}/>
+                <EditableCell cellId={`w${weekNumber}-lec-suiv`} classId={forClass.id} sequenceNumber={sequenceNumber} defaultValue={sequenceLessons.lectureSuivie[weekNumber - 1]} subject="lectureSuivie" level={classLevel} className={cellClassName}/>
+                <EditableCell cellId={`w${weekNumber}-gram`} classId={forClass.id} sequenceNumber={sequenceNumber} defaultValue={sequenceLessons.grammaire[weekNumber - 1]} subject="grammaire" level={classLevel} className={cellClassName}/>
+                <EditableCell cellId={`w${weekNumber}-conj`} classId={forClass.id} sequenceNumber={sequenceNumber} defaultValue={sequenceLessons.conjugaison[weekNumber - 1]} subject="conjugaison" level={classLevel} className={cellClassName}/>
+                <EditableCell cellId={`w${weekNumber}-orth`} classId={forClass.id} sequenceNumber={sequenceNumber} defaultValue={sequenceLessons.orthographe[weekNumber - 1]} subject="orthographe" level={classLevel} className={cellClassName}/>
+                <EditableCell cellId={`w${weekNumber}-vocab`} classId={forClass.id} sequenceNumber={sequenceNumber} defaultValue={sequenceLessons.vocabulaire[weekNumber - 1]} subject="vocabulaire" level={classLevel} className={cellClassName}/>
+                <EditableCell cellId={`w${weekNumber}-oral`} classId={forClass.id} sequenceNumber={sequenceNumber} defaultValue={sequenceLessons.expressionOrale[weekNumber - 1]} subject="expressionOrale" level={classLevel} className={cellClassName}/>
+                <EditableCell cellId={`w${weekNumber}-ecrit`} classId={forClass.id} sequenceNumber={sequenceNumber} defaultValue={sequenceLessons.expressionEcrite[weekNumber - 1]} subject="expressionEcrite" level={classLevel} className={cn(cellClassName, "border-r-0")}/>
+            </TableRow>
+        )
+    }
+
     return (
         <Card className="shadow-lg overflow-hidden">
             <CardHeader className="p-4">
@@ -278,48 +301,9 @@ export default function SequenceSheet({ sequenceNumber, forClass }: SequenceShee
                             </TableRow>
                         </TableHeader>
                         <TableBody>
-                            {/* Semaine 1 */}
-                            <TableRow>
-                                <TableCell className={cn("p-2", cellStyles)}>{getWeekDateRange(sequenceStartDate, 1)}</TableCell>
-                                <TableCell className={cn(phaseCellStyles)}>Enseignement des savoirs notionnels</TableCell>
-                                <EditableCell cellId="w1-situation" classId={forClass.id} sequenceNumber={sequenceNumber} defaultValue={sequenceLessons.situation[0]} subject="situation" level={classLevel}/>
-                                <EditableCell cellId="w1-lec-meth" classId={forClass.id} sequenceNumber={sequenceNumber} defaultValue={sequenceLessons.lectureMethodique[0]} subject="lectureMethodique" level={classLevel}/>
-                                <EditableCell cellId="w1-lec-suiv" classId={forClass.id} sequenceNumber={sequenceNumber} defaultValue={sequenceLessons.lectureSuivie[0]} subject="lectureSuivie" level={classLevel}/>
-                                <EditableCell cellId="w1-gram" classId={forClass.id} sequenceNumber={sequenceNumber} defaultValue={sequenceLessons.grammaire[0]} subject="grammaire" level={classLevel}/>
-                                <EditableCell cellId="w1-conj" classId={forClass.id} sequenceNumber={sequenceNumber} defaultValue={sequenceLessons.conjugaison[0]} subject="conjugaison" level={classLevel}/>
-                                <EditableCell cellId="w1-orth" classId={forClass.id} sequenceNumber={sequenceNumber} defaultValue={sequenceLessons.orthographe[0]} subject="orthographe" level={classLevel}/>
-                                <EditableCell cellId="w1-vocab" classId={forClass.id} sequenceNumber={sequenceNumber} defaultValue={sequenceLessons.vocabulaire[0]} subject="vocabulaire" level={classLevel}/>
-                                <EditableCell cellId="w1-oral" classId={forClass.id} sequenceNumber={sequenceNumber} defaultValue={sequenceLessons.expressionOrale[0]} subject="expressionOrale" level={classLevel}/>
-                                <EditableCell cellId="w1-ecrit" classId={forClass.id} sequenceNumber={sequenceNumber} defaultValue={sequenceLessons.expressionEcrite[0]} subject="expressionEcrite" level={classLevel} className="border-r-0"/>
-                            </TableRow>
-                            {/* Semaine 2 */}
-                             <TableRow>
-                                <TableCell className={cn("p-2", cellStyles)}>{getWeekDateRange(sequenceStartDate, 2)}</TableCell>
-                                <TableCell className={cn(phaseCellStyles)}>Enseignement des savoirs notionnels</TableCell>
-                                <EditableCell cellId="w2-situation" classId={forClass.id} sequenceNumber={sequenceNumber} defaultValue={sequenceLessons.situation[1]} subject="situation" level={classLevel}/>
-                                <EditableCell cellId="w2-lec-meth" classId={forClass.id} sequenceNumber={sequenceNumber} defaultValue={sequenceLessons.lectureMethodique[1]} subject="lectureMethodique" level={classLevel}/>
-                                <EditableCell cellId="w2-lec-suiv" classId={forClass.id} sequenceNumber={sequenceNumber} defaultValue={sequenceLessons.lectureSuivie[1]} subject="lectureSuivie" level={classLevel}/>
-                                <EditableCell cellId="w2-gram" classId={forClass.id} sequenceNumber={sequenceNumber} defaultValue={sequenceLessons.grammaire[1]} subject="grammaire" level={classLevel}/>
-                                <EditableCell cellId="w2-conj" classId={forClass.id} sequenceNumber={sequenceNumber} defaultValue={sequenceLessons.conjugaison[1]} subject="conjugaison" level={classLevel}/>
-                                <EditableCell cellId="w2-orth" classId={forClass.id} sequenceNumber={sequenceNumber} defaultValue={sequenceLessons.orthographe[1]} subject="orthographe" level={classLevel}/>
-                                <EditableCell cellId="w2-vocab" classId={forClass.id} sequenceNumber={sequenceNumber} defaultValue={sequenceLessons.vocabulaire[1]} subject="vocabulaire" level={classLevel}/>
-                                <EditableCell cellId="w2-oral" classId={forClass.id} sequenceNumber={sequenceNumber} defaultValue={sequenceLessons.expressionOrale[1]} subject="expressionOrale" level={classLevel}/>
-                                <EditableCell cellId="w2-ecrit" classId={forClass.id} sequenceNumber={sequenceNumber} defaultValue={sequenceLessons.expressionEcrite[1]} subject="expressionEcrite" level={classLevel} className="border-r-0"/>
-                            </TableRow>
-                            {/* Semaine 3 */}
-                           <TableRow>
-                                <TableCell className={cn("p-2", cellStyles)}>{getWeekDateRange(sequenceStartDate, 3)}</TableCell>
-                                <TableCell className={cn(phaseCellStyles, "border-b")}>Enseignement des savoirs notionnels</TableCell>
-                                <EditableCell cellId="w3-situation" classId={forClass.id} sequenceNumber={sequenceNumber} defaultValue={sequenceLessons.situation[2]} subject="situation" level={classLevel} className="border-b" />
-                                <EditableCell cellId="w3-lec-meth" classId={forClass.id} sequenceNumber={sequenceNumber} defaultValue={sequenceLessons.lectureMethodique[2]} subject="lectureMethodique" level={classLevel} className="border-b" />
-                                <EditableCell cellId="w3-lec-suiv" classId={forClass.id} sequenceNumber={sequenceNumber} defaultValue={sequenceLessons.lectureSuivie[2]} subject="lectureSuivie" level={classLevel} className="border-b" />
-                                <EditableCell cellId="w3-gram" classId={forClass.id} sequenceNumber={sequenceNumber} defaultValue={sequenceLessons.grammaire[2]} subject="grammaire" level={classLevel} className="border-b" />
-                                <EditableCell cellId="w3-conj" classId={forClass.id} sequenceNumber={sequenceNumber} defaultValue={sequenceLessons.conjugaison[2]} subject="conjugaison" level={classLevel} className="border-b" />
-                                <EditableCell cellId="w3-orth" classId={forClass.id} sequenceNumber={sequenceNumber} defaultValue={sequenceLessons.orthographe[2]} subject="orthographe" level={classLevel} className="border-b" />
-                                <EditableCell cellId="w3-vocab" classId={forClass.id} sequenceNumber={sequenceNumber} defaultValue={sequenceLessons.vocabulaire[2]} subject="vocabulaire" level={classLevel} className="border-b" />
-                                <EditableCell cellId="w3-oral" classId={forClass.id} sequenceNumber={sequenceNumber} defaultValue={sequenceLessons.expressionOrale[2]} subject="expressionOrale" level={classLevel} className="border-b" />
-                                <EditableCell cellId="w3-ecrit" classId={forClass.id} sequenceNumber={sequenceNumber} defaultValue={sequenceLessons.expressionEcrite[2]} subject="expressionEcrite" level={classLevel} className="border-b border-r-0"/>
-                            </TableRow>
+                            {renderWeekRow(1)}
+                            {renderWeekRow(2)}
+                            {renderWeekRow(3)}
                              {/* Semaine 4 */}
                             <TableRow>
                                 <TableCell className={cn("p-2", cellStyles)}>{getWeekDateRange(sequenceStartDate, 4)}</TableCell>
@@ -382,3 +366,5 @@ export default function SequenceSheet({ sequenceNumber, forClass }: SequenceShee
         </Card>
     )
 }
+
+    
