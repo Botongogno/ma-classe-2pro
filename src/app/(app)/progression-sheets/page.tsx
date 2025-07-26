@@ -3,7 +3,7 @@
 
 import React from 'react'
 import PageHeader from "@/components/page-header"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from '@/components/ui/button'
 import Link from 'next/link'
 import { PlusCircle, Info } from 'lucide-react'
@@ -49,14 +49,16 @@ export default function ProgressionSheetsPage() {
             
             {hasContent ? (
                 <Tabs defaultValue="sequence-1" className="w-full">
-                    <TabsList className="grid w-full grid-cols-2 md:grid-cols-3 lg:grid-cols-6">
-                        <TabsTrigger value="sequence-1">Séquence 1</TabsTrigger>
-                        <TabsTrigger value="sequence-2">Séquence 2</TabsTrigger>
-                        <TabsTrigger value="sequence-3">Séquence 3</TabsTrigger>
-                        <TabsTrigger value="sequence-4">Séquence 4</TabsTrigger>
-                        <TabsTrigger value="sequence-5">Séquence 5</TabsTrigger>
-                        <TabsTrigger value="sequence-6">Séquence 6</TabsTrigger>
-                    </TabsList>
+                    <div className="sticky top-0 bg-background/95 backdrop-blur-sm z-10 -mx-8 px-8 mb-4 border-b">
+                        <TabsList className="bg-transparent p-0 h-12">
+                            <TabsTrigger value="sequence-1" className="text-muted-foreground data-[state=active]:bg-transparent data-[state=active]:text-primary data-[state=active]:shadow-none data-[state=active]:border-b-2 data-[state=active]:border-primary rounded-none">Séquence 1</TabsTrigger>
+                            <TabsTrigger value="sequence-2" className="text-muted-foreground data-[state=active]:bg-transparent data-[state=active]:text-primary data-[state=active]:shadow-none data-[state=active]:border-b-2 data-[state=active]:border-primary rounded-none">Séquence 2</TabsTrigger>
+                            <TabsTrigger value="sequence-3" className="text-muted-foreground data-[state=active]:bg-transparent data-[state=active]:text-primary data-[state=active]:shadow-none data-[state=active]:border-b-2 data-[state=active]:border-primary rounded-none">Séquence 3</TabsTrigger>
+                            <TabsTrigger value="sequence-4" className="text-muted-foreground data-[state=active]:bg-transparent data-[state=active]:text-primary data-[state=active]:shadow-none data-[state=active]:border-b-2 data-[state=active]:border-primary rounded-none">Séquence 4</TabsTrigger>
+                            <TabsTrigger value="sequence-5" className="text-muted-foreground data-[state=active]:bg-transparent data-[state=active]:text-primary data-[state=active]:shadow-none data-[state=active]:border-b-2 data-[state=active]:border-primary rounded-none">Séquence 5</TabsTrigger>
+                            <TabsTrigger value="sequence-6" className="text-muted-foreground data-[state=active]:bg-transparent data-[state=active]:text-primary data-[state=active]:shadow-none data-[state=active]:border-b-2 data-[state=active]:border-primary rounded-none">Séquence 6</TabsTrigger>
+                        </TabsList>
+                    </div>
                     <TabsContent value="sequence-1">
                         <SequenceSheet sequenceNumber={1} />
                     </TabsContent>
