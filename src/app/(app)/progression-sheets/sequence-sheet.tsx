@@ -1,4 +1,5 @@
 
+
 'use client'
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
@@ -272,9 +273,9 @@ export default function SequenceSheet({ sequenceNumber, forClass }: SequenceShee
                         </TableHeader>
                         <TableBody>
                              <TableRow>
-                                <TableCell className={cn(cellStyles)}>{getWeekDateRange(sequenceStartDate, 1)}</TableCell>
-                                <EditableCell cellId="w1-activite" classId={forClass.id} sequenceNumber={sequenceNumber} defaultValue="Enseignement des savoirs notionnels" rowSpan={3} className={phaseCellStyles}/>
-                                <EditableCell cellId="w1-situation" classId={forClass.id} sequenceNumber={sequenceNumber} defaultValue="L'élève dans son environnement familial et scolaire." rowSpan={3}/>
+                                <TableCell className={cn(cellStyles, 'border-b-0')}>{getWeekDateRange(sequenceStartDate, 1)}</TableCell>
+                                <EditableCell cellId="w1-activite" classId={forClass.id} sequenceNumber={sequenceNumber} defaultValue="Enseignement des savoirs notionnels" className={cn(phaseCellStyles, 'border-b-0')} />
+                                <EditableCell cellId="w1-situation" classId={forClass.id} sequenceNumber={sequenceNumber} defaultValue="L'élève dans son environnement familial et scolaire." className="border-b-0" />
                                 <EditableCell cellId="w1-lec-meth" classId={forClass.id} sequenceNumber={sequenceNumber} defaultValue="Lecture méthodique N°1 (1H)" />
                                 <EditableCell cellId="w1-lec-suiv" classId={forClass.id} sequenceNumber={sequenceNumber} defaultValue="Lecture de l'extrait du texte N°1 (1H)" />
                                 <EditableCell cellId="w1-gram" classId={forClass.id} sequenceNumber={sequenceNumber} defaultValue="La phrase simple (1H)" />
@@ -285,7 +286,9 @@ export default function SequenceSheet({ sequenceNumber, forClass }: SequenceShee
                                 <EditableCell cellId="w1-ecrit" classId={forClass.id} sequenceNumber={sequenceNumber} defaultValue="La description (1H)" className="border-r-0" />
                             </TableRow>
                             <TableRow>
-                                <TableCell className={cn(cellStyles)}>{getWeekDateRange(sequenceStartDate, 2)}</TableCell>
+                                <TableCell className={cn(cellStyles, 'border-b-0 border-t-0')}>{getWeekDateRange(sequenceStartDate, 2)}</TableCell>
+                                <EditableCell cellId="w2-activite" classId={forClass.id} sequenceNumber={sequenceNumber} defaultValue="Enseignement des savoirs notionnels" className={cn(phaseCellStyles, 'border-b-0 border-t-0')} />
+                                <EditableCell cellId="w2-situation" classId={forClass.id} sequenceNumber={sequenceNumber} defaultValue="L'élève dans son environnement familial et scolaire." className="border-b-0 border-t-0" />
                                 <EditableCell cellId="w2-lec-meth" classId={forClass.id} sequenceNumber={sequenceNumber} defaultValue="Le commentaire de l'image (1H)" />
                                 <EditableCell cellId="w2-lec-suiv" classId={forClass.id} sequenceNumber={sequenceNumber} defaultValue="Lecture de l'extrait du texte N°2 (1H)" />
                                 <EditableCell cellId="w2-gram" classId={forClass.id} sequenceNumber={sequenceNumber} defaultValue="" />
@@ -296,7 +299,9 @@ export default function SequenceSheet({ sequenceNumber, forClass }: SequenceShee
                                 <EditableCell cellId="w2-ecrit" classId={forClass.id} sequenceNumber={sequenceNumber} defaultValue="" className="border-r-0" />
                             </TableRow>
                             <TableRow>
-                                <TableCell className={cn(cellStyles)}>{getWeekDateRange(sequenceStartDate, 3)}</TableCell>
+                                <TableCell className={cn(cellStyles, 'border-t-0')}>{getWeekDateRange(sequenceStartDate, 3)}</TableCell>
+                                <EditableCell cellId="w3-activite" classId={forClass.id} sequenceNumber={sequenceNumber} defaultValue="Enseignement des savoirs notionnels" className={cn(phaseCellStyles, 'border-t-0')} />
+                                <EditableCell cellId="w3-situation" classId={forClass.id} sequenceNumber={sequenceNumber} defaultValue="L'élève dans son environnement familial et scolaire." className="border-t-0" />
                                 <EditableCell cellId="w3-lec-meth" classId={forClass.id} sequenceNumber={sequenceNumber} defaultValue="Lecture méthodique N°2 (1H)" />
                                 <EditableCell cellId="w3-lec-suiv" classId={forClass.id} sequenceNumber={sequenceNumber} defaultValue="Lecture de l'extrait du texte N°3 (1H)" />
                                 <EditableCell cellId="w3-gram" classId={forClass.id} sequenceNumber={sequenceNumber} defaultValue="La phrase complexe (1H)" />
@@ -359,3 +364,4 @@ export default function SequenceSheet({ sequenceNumber, forClass }: SequenceShee
         </Card>
     )
 }
+
