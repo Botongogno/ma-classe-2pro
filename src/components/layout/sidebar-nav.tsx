@@ -16,6 +16,7 @@ import {
   Calendar,
   Briefcase,
   LogOut,
+  ClipboardCheck,
 } from 'lucide-react'
 
 import {
@@ -42,6 +43,7 @@ const navItems = [
   { href: '/notes', label: 'Notes & Évaluations', icon: Pencil },
   { href: '/roll-call', label: 'Présences', icon: ClipboardList },
   { href: '/timetable', label: 'Emploi du temps', icon: Calendar },
+  { href: '/progression-sheets', label: 'Fiches de Progression', icon: ClipboardCheck },
   { href: '/bulletins', label: 'Bulletins', icon: FileText },
   { href: '/reports', label: 'Rapports', icon: BarChart3 },
   { href: '/professional-reports', label: 'Rapports Pro.', icon: Briefcase },
