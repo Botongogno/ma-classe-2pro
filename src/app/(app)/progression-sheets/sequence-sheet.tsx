@@ -20,7 +20,6 @@ const headerStyles = "text-center font-bold p-1 border-r"
 const subHeaderStyles = "text-center font-semibold p-1 border-r text-sm"
 const cellStyles = "p-0 border-r align-top text-xs leading-tight"
 const phaseCellStyles = "p-2 border-r align-middle text-center font-bold text-sm"
-const phaseCellStylesFirst = "p-2 border-r align-middle text-center font-bold text-sm border-b"
 const cellStylesFirst = "p-0 border-r align-top text-xs leading-tight border-b"
 
 interface EditableFieldProps {
@@ -230,8 +229,11 @@ export default function SequenceSheet({ sequenceNumber, forClass }: SequenceShee
     const renderWeekRow = (weekNumber: number) => {
         const isLastNotionalWeek = weekNumber === 3;
         const cellClassName = isLastNotionalWeek ? "border-b" : "";
-        const cellContent = (
-            <>
+        
+        return (
+             <TableRow>
+                <TableCell className={cn("p-2", cellStyles, cellClassName)}>{getWeekDateRange(sequenceStartDate, weekNumber)}</TableCell>
+                {weekNumber === 1 && <TableCell className={cn(phaseCellStyles)} rowSpan={3}>Enseignement des savoirs notionnels</TableCell>}
                 <EditableCell cellId={`w${weekNumber}-situation`} classId={forClass.id} sequenceNumber={sequenceNumber} defaultValue={sequenceLessons.situation[weekNumber - 1]} subject="situation" level={classLevel} className={cellClassName}/>
                 <EditableCell cellId={`w${weekNumber}-lec-meth`} classId={forClass.id} sequenceNumber={sequenceNumber} defaultValue={sequenceLessons.lectureMethodique[weekNumber - 1]} subject="lectureMethodique" level={classLevel} className={cellClassName}/>
                 <EditableCell cellId={`w${weekNumber}-lec-suiv`} classId={forClass.id} sequenceNumber={sequenceNumber} defaultValue={sequenceLessons.lectureSuivie[weekNumber - 1]} subject="lectureSuivie" level={classLevel} className={cellClassName}/>
@@ -241,13 +243,6 @@ export default function SequenceSheet({ sequenceNumber, forClass }: SequenceShee
                 <EditableCell cellId={`w${weekNumber}-vocab`} classId={forClass.id} sequenceNumber={sequenceNumber} defaultValue={sequenceLessons.vocabulaire[weekNumber - 1]} subject="vocabulaire" level={classLevel} className={cellClassName}/>
                 <EditableCell cellId={`w${weekNumber}-oral`} classId={forClass.id} sequenceNumber={sequenceNumber} defaultValue={sequenceLessons.expressionOrale[weekNumber - 1]} subject="expressionOrale" level={classLevel} className={cellClassName}/>
                 <EditableCell cellId={`w${weekNumber}-ecrit`} classId={forClass.id} sequenceNumber={sequenceNumber} defaultValue={sequenceLessons.expressionEcrite[weekNumber - 1]} subject="expressionEcrite" level={classLevel} className={cn(cellClassName, "border-r-0")}/>
-            </>
-        )
-        return (
-             <TableRow>
-                <TableCell className={cn("p-2", cellStyles, cellClassName)}>{getWeekDateRange(sequenceStartDate, weekNumber)}</TableCell>
-                {weekNumber === 1 && <TableCell className={cn(phaseCellStyles)} rowSpan={3}>Enseignement des savoirs notionnels</TableCell>}
-                {cellContent}
             </TableRow>
         )
     }
@@ -316,7 +311,7 @@ export default function SequenceSheet({ sequenceNumber, forClass }: SequenceShee
                                   cellId="w4-integration"
                                   classId={forClass.id}
                                   sequenceNumber={sequenceNumber}
-                                  colSpan={10}
+                                  colSpan={9}
                                   defaultValue={"Activités d'intégration"}
                                   subject="integration"
                                   level={classLevel}
@@ -331,7 +326,7 @@ export default function SequenceSheet({ sequenceNumber, forClass }: SequenceShee
                                   cellId="w5-evaluation"
                                   classId={forClass.id}
                                   sequenceNumber={sequenceNumber}
-                                  colSpan={10}
+                                  colSpan={9}
                                   defaultValue={"Évaluation des acquis"}
                                   subject="evaluation"
                                   level={classLevel}
@@ -346,7 +341,7 @@ export default function SequenceSheet({ sequenceNumber, forClass }: SequenceShee
                                   cellId="w6-remediation"
                                   classId={forClass.id}
                                   sequenceNumber={sequenceNumber}
-                                  colSpan={10}
+                                  colSpan={9}
                                   defaultValue={"Correction et remédiation"}
                                   subject="remediation"
                                   level={classLevel}
@@ -370,7 +365,3 @@ export default function SequenceSheet({ sequenceNumber, forClass }: SequenceShee
         </Card>
     )
 }
-
-    
-
-    
