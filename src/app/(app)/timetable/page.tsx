@@ -70,7 +70,9 @@ function EventFormDialog({ trigger, eventToEdit, onSave }: { trigger: React.Reac
 
   const { control, handleSubmit, register, formState: { errors }, reset } = useForm<EventFormData>({
     resolver: zodResolver(eventSchema),
-    defaultValues: eventToEdit || {
+    defaultValues: eventToEdit ? {
+        ...eventToEdit
+    } : {
       classIds: [],
       day: '',
       startTime: '',
@@ -81,7 +83,9 @@ function EventFormDialog({ trigger, eventToEdit, onSave }: { trigger: React.Reac
 
   useEffect(() => {
     if (open) {
-      reset(eventToEdit || {
+      reset(eventToEdit ? {
+        ...eventToEdit
+      } : {
         classIds: [],
         day: '',
         startTime: '',
@@ -203,7 +207,7 @@ function MultiSelect({ options, selected, onChange, className }: {
           variant="outline"
           role="combobox"
           aria-expanded={open}
-          className={`w-full justify-between ${selected.length > 0 ? '' : 'text-muted-foreground'}`}
+          className={cn(`w-full justify-between ${selected.length > 0 ? '' : 'text-muted-foreground'}`)}
         >
           <span className="truncate">{selected.length > 0 ? selectedLabels : "Sélectionner une ou plusieurs classes"}</span>
         </Button>
@@ -251,9 +255,11 @@ export default function TimetablePage() {
   
   const filteredEvents = useMemo(() => {
     return events.filter(event => {
-      const schoolMatch = activeSchoolId === null || event.schoolId === activeSchoolId;
+      if (activeSchoolId === null) return false;
+      const schoolMatch = event.schoolId === activeSchoolId;
+      if (!schoolMatch) return false;
       const classMatch = selectedClassId === 'all' || event.classIds.includes(selectedClassId);
-      return schoolMatch && classMatch;
+      return classMatch;
     });
   }, [activeSchoolId, selectedClassId, events]);
 
@@ -262,26 +268,6 @@ export default function TimetablePage() {
       updateEvent(id, data);
     } else if (activeSchoolId) {
       addEvent({ ...data, schoolId: activeSchoolId });
-    }
-  }
-  
-  const getEventPosition = (event: TimetableEvent) => {
-    const dayIndex = days.indexOf(event.day);
-    if (dayIndex === -1) return null;
-
-    const startTimeInMinutes = timeToMinutes(event.startTime);
-    const endTimeInMinutes = timeToMinutes(event.endTime);
-    const startOffsetMinutes = startTimeInMinutes - timeToMinutes('07:00');
-    
-    // Each 30-min slot is 2rem high. 1 min = 2/30 rem.
-    const top = (startOffsetMinutes / 30) * 2;
-    const height = ((endTimeInMinutes - startTimeInMinutes) / 30) * 2;
-
-    return {
-      gridColumnStart: dayIndex + 2,
-      gridRowStart: 2,
-      top: `${top}rem`,
-      height: `${height}rem`,
     }
   }
   
