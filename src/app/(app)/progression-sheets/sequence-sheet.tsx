@@ -364,4 +364,3 @@ export default function SequenceSheet({ sequenceNumber, forClass }: SequenceShee
         </Card>
     )
 }
-
