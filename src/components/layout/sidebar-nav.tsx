@@ -17,13 +17,11 @@ import {
   Briefcase,
   LogOut,
   ClipboardCheck,
+  ChevronDown
 } from 'lucide-react'
 
 import {
   SidebarHeader,
-  SidebarMenu,
-  SidebarMenuItem,
-  SidebarMenuButton,
   SidebarContent,
   SidebarFooter,
   useSidebar,
@@ -34,25 +32,51 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { Button } from '../ui/button'
 import { useAuth } from '@/context/AuthContext'
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
+import { cn } from '@/lib/utils'
 
-const navItems = [
-  { href: '/dashboard', label: 'Tableau de Bord', icon: LayoutDashboard },
-  { href: '/schools', label: 'Établissements', icon: Building },
-  { href: '/classes', label: 'Classes', icon: Users },
-  { href: '/students', label: 'Élèves', icon: User },
-  { href: '/notes', label: 'Notes & Évaluations', icon: Pencil },
-  { href: '/roll-call', label: 'Présences', icon: ClipboardList },
-  { href: '/timetable', label: 'Emploi du temps', icon: Calendar },
-  { href: '/progression-sheets', label: 'Fiches de Progression', icon: ClipboardCheck },
-  { href: '/bulletins', label: 'Bulletins', icon: FileText },
-  { href: '/reports', label: 'Rapports', icon: BarChart3 },
-  { href: '/professional-reports', label: 'Rapports Pro.', icon: Briefcase },
-]
+const navGroups = [
+  {
+    title: 'Général',
+    items: [
+      { href: '/dashboard', label: 'Tableau de Bord', icon: LayoutDashboard },
+      { href: '/schools', label: 'Établissements', icon: Building },
+    ]
+  },
+  {
+    title: 'Gestion de classe',
+    items: [
+      { href: '/classes', label: 'Classes', icon: Users },
+      { href: '/students', label: 'Élèves', icon: User },
+      { href: '/roll-call', label: 'Présences', icon: ClipboardList },
+      { href: '/timetable', label: 'Emploi du temps', icon: Calendar },
+    ]
+  },
+  {
+    title: 'Pédagogie',
+    items: [
+      { href: '/progression-sheets', label: 'Fiches de Progression', icon: ClipboardCheck },
+      { href: '/notes', label: 'Notes & Évaluations', icon: Pencil },
+      { href: '/bulletins', label: 'Bulletins', icon: FileText },
+    ]
+  },
+  {
+    title: 'Analyse & Rapports',
+    items: [
+      { href: '/reports', label: 'Rapports & Stats', icon: BarChart3 },
+      { href: '/professional-reports', label: 'Rapports Pro.', icon: Briefcase },
+    ]
+  }
+];
 
 export function SidebarNav() {
   const pathname = usePathname()
   const { state } = useSidebar()
   const { user, logout } = useAuth();
+  
+  const isLinkActive = (href: string) => {
+    return href === '/dashboard' ? pathname === href : pathname.startsWith(href)
+  }
 
   return (
     <>
@@ -67,23 +91,41 @@ export function SidebarNav() {
         </div>
       </SidebarHeader>
       <SidebarContent className="p-2">
-        <SidebarMenu>
-          {navItems.map((item) => (
-            <SidebarMenuItem key={item.href}>
-              <SidebarMenuButton
-                asChild
-                size="lg"
-                isActive={pathname === item.href || (item.href !== '/dashboard' && pathname.startsWith(item.href))}
-                tooltip={{children: item.label, side: 'right', align: 'center'}}
-              >
-                <Link href={item.href}>
-                  <item.icon className="h-5 w-5" />
-                  <span className={state === 'collapsed' ? 'hidden' : ''}>{item.label}</span>
-                </Link>
-              </SidebarMenuButton>
-            </SidebarMenuItem>
-          ))}
-        </SidebarMenu>
+        <nav className="flex flex-col gap-2">
+           {navGroups.map((group) => (
+             <Collapsible key={group.title} defaultOpen={group.items.some(item => isLinkActive(item.href))}>
+                <CollapsibleTrigger 
+                  className={cn(
+                    "flex items-center justify-between w-full p-2 rounded-md text-sm font-semibold text-sidebar-foreground/70 hover:bg-sidebar-accent",
+                    state === 'collapsed' && 'justify-center'
+                  )}
+                  disabled={state === 'collapsed'}
+                >
+                  <span className={cn(state === 'collapsed' && 'hidden')}>{group.title}</span>
+                  <ChevronDown className={cn("h-4 w-4 transition-transform [&[data-state=open]]:-rotate-180", state === 'collapsed' && 'hidden')} />
+                </CollapsibleTrigger>
+                <CollapsibleContent className="space-y-1 mt-1">
+                   {group.items.map((item) => (
+                    <Link
+                      key={item.href}
+                      href={item.href}
+                      className={cn(
+                        'flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium transition-colors',
+                        isLinkActive(item.href)
+                          ? 'bg-sidebar-accent text-sidebar-accent-foreground'
+                          : 'text-sidebar-foreground/80 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground',
+                        state === 'collapsed' && 'justify-center'
+                      )}
+                      title={state === 'collapsed' ? item.label : undefined}
+                    >
+                      <item.icon className="h-5 w-5 shrink-0" />
+                      <span className={state === 'collapsed' ? 'hidden' : ''}>{item.label}</span>
+                    </Link>
+                  ))}
+                </CollapsibleContent>
+             </Collapsible>
+           ))}
+        </nav>
       </SidebarContent>
        <SidebarFooter>
         <SidebarSeparator />
