@@ -7,10 +7,11 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { useAppContext } from '@/context/AppContext'
 import { Button } from '@/components/ui/button'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { Printer, Info, BookOpen } from 'lucide-react'
+import { Printer, Info, BookOpen, ArrowUp, ArrowDown, Minus } from 'lucide-react'
 import Link from 'next/link'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
-import { Note } from '@/context/AppContext'
+import { Note, Student } from '@/context/AppContext'
+import { cn } from '@/lib/utils'
 
 const calculateSequentialNote = (note: Note): number | null => {
     const { cc, ds } = note;
@@ -19,6 +20,13 @@ const calculateSequentialNote = (note: Note): number | null => {
     if (ds !== null) return ds;
     return null;
 };
+
+const calculateOverallAverage = (studentNotes: (Note & { finalNote: number | null })[]): number | null => {
+    const validNotes = studentNotes.map(n => n.finalNote).filter(n => n !== null) as number[];
+    if (validNotes.length === 0) return null;
+    const sum = validNotes.reduce((acc, curr) => acc + curr, 0);
+    return sum / validNotes.length;
+}
 
 export default function SequentialResultsPage() {
   const { classes, activeSchoolId, students, notes } = useAppContext();
@@ -36,14 +44,14 @@ export default function SequentialResultsPage() {
     }
   }, [activeSchoolId, schoolClasses, selectedClassId]);
 
-  const { studentsInClass, epreuves, results } = useMemo(() => {
-    if (!selectedClassId) return { studentsInClass: [], epreuves: [], results: new Map() };
+  const { studentsInClass, epreuves, results, studentAverages } = useMemo(() => {
+    if (!selectedClassId) return { studentsInClass: [], epreuves: [], results: new Map(), studentAverages: new Map() };
 
     const studentsInClass = students.filter(s => s.classId === selectedClassId);
+    
+    // Current Sequence Data
     const notesForSequence = notes.filter(n => n.sequence === selectedSequence && studentsInClass.some(s => s.id === n.studentId));
-    
     const epreuves = [...new Set(notesForSequence.map(n => n.epreuve))];
-    
     const results = new Map<string, { [epreuve: string]: Note & { finalNote: number | null } }>();
 
     studentsInClass.forEach(student => {
@@ -57,7 +65,34 @@ export default function SequentialResultsPage() {
         results.set(student.id, studentNotes);
     });
 
-    return { studentsInClass, epreuves, results };
+    // Previous Sequence Data for comparison
+    const currentSequenceNum = parseInt(selectedSequence.split('-')[1], 10);
+    const prevSequence = `sequence-${currentSequenceNum - 1}`;
+    const notesForPrevSequence = currentSequenceNum > 1 
+        ? notes.filter(n => n.sequence === prevSequence && studentsInClass.some(s => s.id === n.studentId)) 
+        : [];
+
+    const studentAverages = new Map<string, { current: number | null; trend: 'up' | 'down' | 'stable' }>();
+    studentsInClass.forEach(student => {
+        const currentNotes = Object.values(results.get(student.id) || {});
+        const currentAvg = calculateOverallAverage(currentNotes);
+
+        let trend: 'up' | 'down' | 'stable' = 'stable';
+        if (currentSequenceNum > 1) {
+            const prevNotesForStudent = notesForPrevSequence
+                .filter(n => n.studentId === student.id)
+                .map(note => ({ ...note, finalNote: calculateSequentialNote(note) }));
+            const prevAvg = calculateOverallAverage(prevNotesForStudent);
+            
+            if (currentAvg !== null && prevAvg !== null) {
+                if (currentAvg > prevAvg) trend = 'up';
+                else if (currentAvg < prevAvg) trend = 'down';
+            }
+        }
+        studentAverages.set(student.id, { current: currentAvg, trend });
+    });
+
+    return { studentsInClass, epreuves, results, studentAverages };
   }, [selectedClassId, selectedSequence, students, notes]);
 
 
@@ -126,16 +161,16 @@ export default function SequentialResultsPage() {
                         <Table>
                             <TableHeader>
                                 <TableRow>
-                                    <TableHead className="sticky left-0 bg-card font-bold">Élève</TableHead>
+                                    <TableHead className="sticky left-0 bg-card font-bold min-w-[200px]">Élève</TableHead>
                                     {epreuves.map(epreuve => (
-                                        <TableHead key={epreuve} className="text-center font-bold" colSpan={3}>{epreuve}</TableHead>
+                                        <TableHead key={epreuve} className="text-center font-bold border-l" colSpan={3}>{epreuve}</TableHead>
                                     ))}
                                 </TableRow>
                                 <TableRow>
                                     <TableHead className="sticky left-0 bg-card"></TableHead>
                                     {epreuves.map(epreuve => (
                                         <React.Fragment key={`${epreuve}-sub`}>
-                                            <TableHead className="text-center">CC</TableHead>
+                                            <TableHead className="text-center border-l">CC</TableHead>
                                             <TableHead className="text-center">DS</TableHead>
                                             <TableHead className="text-center font-semibold text-primary">Moy.</TableHead>
                                         </React.Fragment>
@@ -143,14 +178,23 @@ export default function SequentialResultsPage() {
                                 </TableRow>
                             </TableHeader>
                             <TableBody>
-                                {studentsInClass.map(student => (
+                                {studentsInClass.map(student => {
+                                    const averageData = studentAverages.get(student.id);
+                                    return (
                                     <TableRow key={student.id}>
-                                        <TableCell className="font-medium sticky left-0 bg-card">{student.name}</TableCell>
+                                        <TableCell className="font-medium sticky left-0 bg-card">
+                                            <div className="flex items-center gap-2">
+                                                {averageData?.trend === 'up' && <ArrowUp className="w-4 h-4 text-green-500" />}
+                                                {averageData?.trend === 'down' && <ArrowDown className="w-4 h-4 text-red-500" />}
+                                                {averageData?.trend === 'stable' && <Minus className="w-4 h-4 text-gray-400" />}
+                                                {student.name}
+                                            </div>
+                                        </TableCell>
                                         {epreuves.map(epreuve => {
                                             const studentResult = results.get(student.id)?.[epreuve];
                                             return (
                                                 <React.Fragment key={`${student.id}-${epreuve}`}>
-                                                    <TableCell className="text-center">{studentResult?.cc ?? '-'}</TableCell>
+                                                    <TableCell className="text-center border-l">{studentResult?.cc ?? '-'}</TableCell>
                                                     <TableCell className="text-center">{studentResult?.ds ?? '-'}</TableCell>
                                                     <TableCell className="text-center font-bold text-primary">
                                                         {studentResult?.finalNote !== null && studentResult?.finalNote !== undefined ? studentResult.finalNote.toFixed(2) : '-'}
@@ -159,7 +203,8 @@ export default function SequentialResultsPage() {
                                             );
                                         })}
                                     </TableRow>
-                                ))}
+                                    )
+                                })}
                             </TableBody>
                         </Table>
                     </div>
