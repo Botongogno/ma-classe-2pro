@@ -6,12 +6,13 @@ import PageHeader from '@/components/page-header'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import { Table, TableHeader, TableRow, TableHead, TableBody, TableCell } from '@/components/ui/table'
-import { PlusCircle, MoreHorizontal, Edit, Trash2, Users, FileUp, Info } from 'lucide-react'
+import { PlusCircle, MoreHorizontal, Edit, Trash2, Users, FileUp, Info, FileText } from 'lucide-react'
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
+  DropdownMenuSeparator
 } from "@/components/ui/dropdown-menu"
 import {
   Select,
@@ -44,11 +45,103 @@ import {
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
-import { useAppContext, Student } from '@/context/AppContext'
+import { useAppContext, Student, Note } from '@/context/AppContext'
 import Link from 'next/link'
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
+import { Separator } from '@/components/ui/separator'
+import { Badge } from '@/components/ui/badge'
 
 type StudentFormData = Omit<Student, 'id' | 'classId'>;
+
+const calculateSequentialNote = (note: Note): number | null => {
+    const { cc, ds } = note;
+    if (cc !== null && ds !== null) return (cc * 0.3) + (ds * 0.7);
+    if (cc !== null) return cc;
+    if (ds !== null) return ds;
+    return null;
+};
+
+function StudentReportCardDialog({ student, trigger }: { student: Student, trigger: React.ReactNode }) {
+    const { notes, getClassById } = useAppContext();
+    const [open, setOpen] = useState(false);
+    const studentClass = getClassById(student.classId);
+
+    const studentNotesByPeriod = useMemo(() => {
+        const filteredNotes = notes.filter(n => n.studentId === student.id);
+        
+        return filteredNotes.reduce((acc, note) => {
+            const { trimestre, sequence } = note;
+            if (!acc[trimestre]) {
+                acc[trimestre] = {};
+            }
+            if (!acc[trimestre][sequence]) {
+                acc[trimestre][sequence] = [];
+            }
+            acc[trimestre][sequence].push({ ...note, finalNote: calculateSequentialNote(note) });
+            return acc;
+        }, {} as Record<string, Record<string, (Note & { finalNote: number | null })[]>>);
+
+    }, [notes, student.id]);
+
+    return (
+        <Dialog open={open} onOpenChange={setOpen}>
+            <DialogTrigger asChild>{trigger}</DialogTrigger>
+            <DialogContent className="max-w-3xl">
+                <DialogHeader>
+                    <DialogTitle>Relevé de Notes</DialogTitle>
+                    <DialogDescription>
+                        Consultez l'historique des notes pour <strong className="text-primary">{student.name}</strong> - Classe: {studentClass?.name}
+                    </DialogDescription>
+                </DialogHeader>
+                <div className="max-h-[60vh] overflow-y-auto p-1">
+                    {Object.keys(studentNotesByPeriod).length > 0 ? Object.entries(studentNotesByPeriod).map(([trimestre, sequences]) => (
+                        <div key={trimestre} className="mb-6">
+                            <h3 className="text-lg font-semibold text-primary capitalize mb-2">{trimestre.replace('-', ' ')}</h3>
+                            {Object.entries(sequences).map(([sequence, notesList]) => (
+                                <Card key={sequence} className="mb-4">
+                                    <CardHeader className="p-4">
+                                        <CardTitle className="text-base capitalize">{sequence.replace('-', ' ')}</CardTitle>
+                                    </CardHeader>
+                                    <CardContent className="p-0">
+                                        <Table>
+                                            <TableHeader>
+                                                <TableRow>
+                                                    <TableHead>Épreuve</TableHead>
+                                                    <TableHead className="text-center">CC</TableHead>
+                                                    <TableHead className="text-center">DS</TableHead>
+                                                    <TableHead className="text-center">Moyenne</TableHead>
+                                                </TableRow>
+                                            </TableHeader>
+                                            <TableBody>
+                                                {notesList.map((note, index) => (
+                                                    <TableRow key={index}>
+                                                        <TableCell className="font-medium">{note.epreuve}</TableCell>
+                                                        <TableCell className="text-center">{note.cc ?? '-'}</TableCell>
+                                                        <TableCell className="text-center">{note.ds ?? '-'}</TableCell>
+                                                        <TableCell className="text-center font-bold text-primary">{note.finalNote?.toFixed(2) ?? '-'}</TableCell>
+                                                    </TableRow>
+                                                ))}
+                                            </TableBody>
+                                        </Table>
+                                    </CardContent>
+                                </Card>
+                            ))}
+                        </div>
+                    )) : (
+                        <div className="text-center text-muted-foreground py-10">
+                            Aucune note n'a été trouvée pour cet élève.
+                        </div>
+                    )}
+                </div>
+                 <DialogFooter>
+                    <Button variant="outline" onClick={() => setOpen(false)}>Fermer</Button>
+                    <Button disabled>Imprimer le relevé</Button>
+                </DialogFooter>
+            </DialogContent>
+        </Dialog>
+    );
+}
+
 
 function StudentFormDialog({
   classId,
@@ -258,8 +351,12 @@ export default function StudentsPage() {
   // Effect to reset selected class when active school changes
   React.useEffect(() => {
     const newSchoolClasses = classes.filter(c => c.schoolId === activeSchoolId);
-    setSelectedClassId(newSchoolClasses[0]?.id);
-  }, [activeSchoolId, classes]);
+    if (newSchoolClasses.length > 0 && !newSchoolClasses.find(c => c.id === selectedClassId)) {
+        setSelectedClassId(newSchoolClasses[0].id);
+    } else if (newSchoolClasses.length === 0) {
+        setSelectedClassId(undefined);
+    }
+  }, [activeSchoolId, classes, selectedClassId]);
   
   return (
     <>
@@ -373,6 +470,16 @@ export default function StudentsPage() {
                                                     </button>
                                                 }
                                             />
+                                            <StudentReportCardDialog
+                                                student={student}
+                                                trigger={
+                                                    <button className="relative flex cursor-default select-none items-center gap-2 rounded-sm px-2 py-1.5 text-sm outline-none transition-colors focus:bg-accent focus:text-accent-foreground data-[disabled]:pointer-events-none data-[disabled]:opacity-50 w-full">
+                                                        <FileText className="mr-2 h-4 w-4" />
+                                                        Relevé de notes
+                                                    </button>
+                                                }
+                                            />
+                                            <DropdownMenuSeparator />
                                             <DeleteStudentDialog studentId={student.id} studentName={student.name} onDelete={deleteStudent} />
                                         </DropdownMenuContent>
                                     </DropdownMenu>
@@ -405,3 +512,5 @@ export default function StudentsPage() {
     </>
   )
 }
+
+    
