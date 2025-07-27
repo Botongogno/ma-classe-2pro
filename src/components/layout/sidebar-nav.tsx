@@ -18,7 +18,8 @@ import {
   LogOut,
   ClipboardCheck,
   ChevronDown,
-  FileSpreadsheet
+  FileSpreadsheet,
+  FileUp
 } from 'lucide-react'
 
 import {
@@ -58,6 +59,7 @@ const navGroups = [
     items: [
       { href: '/progression-sheets', label: 'Fiches de Progression', icon: ClipboardCheck },
       { href: '/notes', label: 'Notes & Évaluations', icon: Pencil },
+      { href: '/import-content', label: 'Import de Contenu', icon: FileUp },
     ]
   },
   {
