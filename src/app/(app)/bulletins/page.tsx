@@ -137,9 +137,9 @@ export default function BulletinsPage() {
                             <TableHeader>
                                 <TableRow>
                                     <TableHead>Élève</TableHead>
-                                    <TableHead className="text-center">Moyenne Français</TableHead>
-                                    <TableHead className="text-center">Moyenne Générale</TableHead>
+                                    <TableHead className="text-center">Moyenne Trim. (Français)</TableHead>
                                     <TableHead className="text-center">Rang</TableHead>
+                                    <TableHead className="text-center">Appréciation</TableHead>
                                 </TableRow>
                             </TableHeader>
                             <TableBody>
