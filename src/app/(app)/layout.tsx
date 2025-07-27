@@ -13,8 +13,8 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
     <AuthProvider>
         <AppProvider>
         <SidebarProvider defaultOpen={true}>
-            <Sidebar variant="sidebar" side="left">
-            <SidebarNav />
+            <Sidebar>
+                <SidebarNav />
             </Sidebar>
             <SidebarInset>
             <header className="flex items-center justify-between p-4 sm:p-6 lg:p-8 border-b">
