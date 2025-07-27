@@ -7,15 +7,22 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { useAppContext } from '@/context/AppContext'
 import { Button } from '@/components/ui/button'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { Printer, Info, BookOpen } from 'lucide-react'
+import { Printer, Info, BookOpen, Users } from 'lucide-react'
 import Link from 'next/link'
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 
 export default function BulletinsPage() {
-  const { classes, activeSchoolId } = useAppContext();
+  const { classes, activeSchoolId, students: allStudents } = useAppContext();
   const schoolClasses = useMemo(() => classes.filter(c => c.schoolId === activeSchoolId), [classes, activeSchoolId]);
   
   const [selectedClassId, setSelectedClassId] = useState<string | undefined>(schoolClasses[0]?.id);
   const [selectedTrimestre, setSelectedTrimestre] = useState<string>('trimestre-1');
+
+  const studentsInClass = useMemo(() => {
+    if (!selectedClassId) return [];
+    return allStudents.filter(s => s.classId === selectedClassId);
+  }, [selectedClassId, allStudents])
 
   // Effect to select the first class of a new school
   React.useEffect(() => {
@@ -87,7 +94,7 @@ export default function BulletinsPage() {
                                 </SelectContent>
                                 </Select>
                             </div>
-                            <Button disabled={!selectedClassId || !selectedTrimestre} className="w-full">
+                            <Button disabled={!selectedClassId || !selectedTrimestre || studentsInClass.length === 0} className="w-full">
                                 <Printer className="mr-2" />
                                 Générer et Imprimer
                             </Button>
@@ -111,17 +118,68 @@ export default function BulletinsPage() {
         <div className="lg:col-span-2">
             <Card className="shadow-lg min-h-[600px]">
                 <CardHeader>
-                <CardTitle>Aperçu du bulletin</CardTitle>
-                <CardDescription>
-                    L'aperçu du bulletin généré s'affichera ici.
-                </CardDescription>
-                </CardHeader>
-                <CardContent className="flex items-center justify-center bg-muted/50 rounded-lg h-[500px]">
-                    <div className="text-center text-muted-foreground">
-                        <BookOpen className="mx-auto h-12 w-12 mb-4" />
-                        <p className="font-semibold">Aperçu indisponible</p>
-                        <p className="text-sm">Sélectionnez une classe et un trimestre puis cliquez sur "Générer".</p>
+                    <div className="flex justify-between items-start">
+                        <div>
+                            <CardTitle>Aperçu des résultats</CardTitle>
+                            <CardDescription>
+                                Voici la liste des élèves de la classe sélectionnée.
+                            </CardDescription>
+                        </div>
+                         <div className="flex items-center gap-2 text-primary font-bold font-headline">
+                            <Users className="w-5 h-5"/>
+                            {studentsInClass.length} Élèves
+                        </div>
                     </div>
+                </CardHeader>
+                <CardContent>
+                    {studentsInClass.length > 0 ? (
+                        <Table>
+                            <TableHeader>
+                                <TableRow>
+                                    <TableHead>Élève</TableHead>
+                                    <TableHead className="text-center">Moyenne Français</TableHead>
+                                    <TableHead className="text-center">Moyenne Générale</TableHead>
+                                    <TableHead className="text-center">Rang</TableHead>
+                                </TableRow>
+                            </TableHeader>
+                            <TableBody>
+                                {studentsInClass.map(student => (
+                                    <TableRow key={student.id}>
+                                        <TableCell className="flex items-center gap-2">
+                                            <Avatar className="h-8 w-8">
+                                                <AvatarImage src={`https://placehold.co/40x40`} data-ai-hint="person portrait" />
+                                                <AvatarFallback>{student.name.charAt(0)}</AvatarFallback>
+                                            </Avatar>
+                                            <span className="font-medium">{student.name}</span>
+                                        </TableCell>
+                                        <TableCell className="text-center text-muted-foreground">N/A</TableCell>
+                                        <TableCell className="text-center text-muted-foreground">N/A</TableCell>
+                                        <TableCell className="text-center text-muted-foreground">N/A</TableCell>
+                                    </TableRow>
+                                ))}
+                            </TableBody>
+                        </Table>
+                    ) : (
+                         <div className="text-center text-muted-foreground h-[400px] flex flex-col justify-center items-center">
+                            <BookOpen className="mx-auto h-12 w-12 mb-4" />
+                            {selectedClassId ? (
+                                <>
+                                    <p className="font-semibold">Aucun élève dans cette classe</p>
+                                    <p className="text-sm">Veuillez ajouter des élèves à cette classe pour continuer.</p>
+                                     <Button asChild className="mt-4" variant="secondary">
+                                        <Link href="/students">
+                                            Gérer les élèves
+                                        </Link>
+                                    </Button>
+                                </>
+                            ) : (
+                                <>
+                                    <p className="font-semibold">Aperçu indisponible</p>
+                                    <p className="text-sm">Sélectionnez une classe et un trimestre pour commencer.</p>
+                                </>
+                            )}
+                        </div>
+                    )}
                 </CardContent>
             </Card>
         </div>
