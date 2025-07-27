@@ -1,4 +1,5 @@
 
+
 'use client'
 
 import React, { useState, useMemo } from 'react'
@@ -11,15 +12,6 @@ import { Printer, Info, BookOpen, ArrowUp, ArrowDown, Minus } from 'lucide-react
 import Link from 'next/link'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { Note, Student } from '@/context/AppContext'
-import { cn } from '@/lib/utils'
-
-const calculateSequentialNote = (note: Note): number | null => {
-    const { cc, ds } = note;
-    if (cc !== null && ds !== null) return (cc * 0.3) + (ds * 0.7);
-    if (cc !== null) return cc;
-    if (ds !== null) return ds;
-    return null;
-};
 
 const calculateOverallAverage = (studentNotes: (Note & { finalNote: number | null })[]): number | null => {
     const validNotes = studentNotes.map(n => n.finalNote).filter(n => n !== null) as number[];
@@ -29,7 +21,7 @@ const calculateOverallAverage = (studentNotes: (Note & { finalNote: number | nul
 }
 
 export default function SequentialResultsPage() {
-  const { classes, activeSchoolId, students, notes } = useAppContext();
+  const { classes, activeSchoolId, students, notes, calculateSequentialNote } = useAppContext();
   const schoolClasses = useMemo(() => classes.filter(c => c.schoolId === activeSchoolId), [classes, activeSchoolId]);
   
   const [selectedClassId, setSelectedClassId] = useState<string | undefined>(schoolClasses[0]?.id);
@@ -116,7 +108,7 @@ export default function SequentialResultsPage() {
     });
 
     return { studentsInClass, epreuves, results, studentAveragesAndRanks };
-  }, [selectedClassId, selectedSequence, students, notes]);
+  }, [selectedClassId, selectedSequence, students, notes, calculateSequentialNote]);
 
 
   if (!activeSchoolId) {
@@ -256,5 +248,3 @@ export default function SequentialResultsPage() {
     </>
   )
 }
-
-    

@@ -1,4 +1,5 @@
 
+
 'use client'
 
 import React, { useState, useMemo, useEffect, useCallback, useRef } from 'react'
@@ -39,7 +40,7 @@ type SaveStatus = 'idle' | 'unsaved' | 'saving' | 'saved';
 
 
 export default function NotesPage() {
-  const { classes, students: allStudents, activeSchoolId, saveNotes, getNotesFor } = useAppContext();
+  const { classes, students: allStudents, activeSchoolId, saveNotes, getNotesFor, calculateSequentialNote: calculateNote, getAppreciation } = useAppContext();
   const schoolClasses = useMemo(() => classes.filter(c => c.schoolId === activeSchoolId), [classes, activeSchoolId]);
   
   const [selectedClassId, setSelectedClassId] = useState<string | undefined>(schoolClasses[0]?.id);
@@ -163,45 +164,23 @@ export default function NotesPage() {
   }, [studentsWithNotes, saveStatus, handleSaveNotes]);
 
 
-  const calculateSequentialNote = (student: StudentWithNotes): number | null => {
-    const { cc, ds } = student;
-    const ccExists = cc !== null;
-    const dsExists = ds !== null;
-
+  const calculateFlexibleSequentialNote = (student: StudentWithNotes): number | null => {
     switch (evaluationMode) {
       case 'cc_only':
-        return cc;
+        return student.cc;
       case 'ds_only':
-        return ds;
+        return student.ds;
       case 'complete':
-        if (ccExists && dsExists) {
-          return (cc * 0.30) + (ds * 0.70);
-        }
-        if (ccExists && !dsExists) {
-          return cc;
-        }
-        if (!ccExists && dsExists) {
-          return ds;
-        }
-        return null;
+        return calculateNote(student);
       default:
         return null;
     }
   };
   
-  const getAppreciation = (average: number | null) => {
-    if (average === null) return { text: '', color: '' };
-    if (average >= 16) return { text: 'CTBA', color: 'bg-green-600' };
-    if (average >= 14) return { text: 'CBA', color: 'bg-blue-500' };
-    if (average >= 12) return { text: 'CA', color: 'bg-teal-500' };
-    if (average >= 10) return { text: 'CAM', color: 'bg-yellow-500 text-black' };
-    return { text: 'CNM', color: 'bg-red-600' };
-  }
-  
   const studentData = useMemo(() => {
     const studentsWithCalculatedNotes = studentsWithNotes.map(student => ({
       ...student,
-      sequentialNote: calculateSequentialNote(student),
+      sequentialNote: calculateFlexibleSequentialNote(student),
     }));
 
     // Create a temporary array for sorting to get ranks
@@ -227,7 +206,7 @@ export default function NotesPage() {
       const appreciation = getAppreciation(studentWithNote.sequentialNote);
       return { ...student, rank, appreciation, sequentialNote: studentWithNote.sequentialNote };
     });
-  }, [studentsWithNotes, evaluationMode]);
+  }, [studentsWithNotes, evaluationMode, calculateNote, getAppreciation]);
   
   const pageTitle = `Saisie des notes ${selectedEpreuve ? `- ${selectedEpreuve}` : ''}`;
   

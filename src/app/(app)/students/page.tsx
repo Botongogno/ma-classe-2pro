@@ -54,25 +54,8 @@ import { Badge } from '@/components/ui/badge'
 
 type StudentFormData = Omit<Student, 'id' | 'classId'>;
 
-const calculateSequentialNote = (note: Note): number | null => {
-    const { cc, ds } = note;
-    if (cc !== null && ds !== null) return (cc * 0.3) + (ds * 0.7);
-    if (cc !== null) return cc;
-    if (ds !== null) return ds;
-    return null;
-};
-
-const getAppreciation = (average: number | null) => {
-    if (average === null) return { text: '', color: '' };
-    if (average >= 16) return { text: 'CTBA', color: 'bg-green-600' };
-    if (average >= 14) return { text: 'CBA', color: 'bg-blue-500' };
-    if (average >= 12) return { text: 'CA', color: 'bg-teal-500' };
-    if (average >= 10) return { text: 'CAM', color: 'bg-yellow-500 text-black' };
-    return { text: 'CNM', color: 'bg-red-600' };
-}
-
 function StudentReportCardDialog({ student, trigger }: { student: Student, trigger: React.ReactNode }) {
-    const { notes, getClassById } = useAppContext();
+    const { notes, getClassById, calculateSequentialNote, getAppreciation } = useAppContext();
     const [open, setOpen] = useState(false);
     const studentClass = getClassById(student.classId);
 
@@ -91,7 +74,7 @@ function StudentReportCardDialog({ student, trigger }: { student: Student, trigg
             return acc;
         }, {} as Record<string, Record<string, (Note & { finalNote: number | null })[]>>);
 
-    }, [notes, student.id]);
+    }, [notes, student.id, calculateSequentialNote]);
 
     return (
         <Dialog open={open} onOpenChange={setOpen}>
@@ -291,7 +274,7 @@ function ImportStudentsDialog({ classId, onImport }: { classId: string, onImport
         </DialogHeader>
         <div className="py-4">
             <Textarea 
-                placeholder="Abena, Marie Claire&#10;Bouba, Adama&#10;Choupo, Eric"
+                placeholder="Abena, Marie Claire\nBouba, Adama\nChoupo, Eric"
                 className="h-48"
                 value={list}
                 onChange={(e) => setList(e.target.value)}
@@ -531,5 +514,3 @@ export default function StudentsPage() {
     </>
   )
 }
-
-    

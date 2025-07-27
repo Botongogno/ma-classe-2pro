@@ -103,6 +103,8 @@ interface AppState {
   getStudentCountForClass: (classId: string) => number;
   saveNotes: (notesToSave: Note[], silent?: boolean) => void;
   getNotesFor: (epreuve: string, sequence: string, trimestre: string) => Note[];
+  calculateSequentialNote: (note: { cc: number | null, ds: number | null }) => number | null;
+  getAppreciation: (average: number | null) => { text: string; color: string; };
   addEvent: (eventData: Omit<TimetableEvent, 'id'>) => void;
   updateEvent: (eventId: string, eventData: Omit<TimetableEvent, 'id' | 'schoolId'>) => void;
   deleteEvent: (eventId: string) => void;
@@ -359,6 +361,32 @@ export function AppProvider({ children }: { children: ReactNode }) {
     return notes.filter(n => n.epreuve === epreuve && n.sequence === sequence && n.trimestre === trimestre);
   }
 
+  const calculateSequentialNote = useCallback((note: { cc: number | null, ds: number | null }): number | null => {
+    const { cc, ds } = note;
+    const ccExists = cc !== null;
+    const dsExists = ds !== null;
+
+    if (ccExists && dsExists) {
+      return (cc * 0.30) + (ds * 0.70);
+    }
+    if (ccExists && !dsExists) {
+      return cc;
+    }
+    if (!ccExists && dsExists) {
+      return ds;
+    }
+    return null;
+  }, []);
+
+  const getAppreciation = useCallback((average: number | null) => {
+    if (average === null) return { text: '', color: '' };
+    if (average >= 16) return { text: 'CTBA', color: 'bg-green-600' };
+    if (average >= 14) return { text: 'CBA', color: 'bg-blue-500' };
+    if (average >= 12) return { text: 'CA', color: 'bg-teal-500' };
+    if (average >= 10) return { text: 'CAM', color: 'bg-yellow-500 text-black' };
+    return { text: 'CNM', color: 'bg-red-600' };
+  }, []);
+
   const addEvent = (eventData: Omit<TimetableEvent, 'id'>) => {
     const newEvent: TimetableEvent = {
       ...eventData,
@@ -457,6 +485,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
     getStudentCountForClass,
     saveNotes,
     getNotesFor,
+    calculateSequentialNote,
+    getAppreciation,
     addEvent,
     updateEvent,
     deleteEvent,
