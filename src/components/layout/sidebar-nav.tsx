@@ -17,7 +17,8 @@ import {
   Briefcase,
   LogOut,
   ClipboardCheck,
-  ChevronDown
+  ChevronDown,
+  FileSpreadsheet
 } from 'lucide-react'
 
 import {
@@ -57,12 +58,13 @@ const navGroups = [
     items: [
       { href: '/progression-sheets', label: 'Fiches de Progression', icon: ClipboardCheck },
       { href: '/notes', label: 'Notes & Évaluations', icon: Pencil },
-      { href: '/bulletins', label: 'Bulletins', icon: FileText },
     ]
   },
   {
     title: 'Analyse & Rapports',
     items: [
+      { href: '/bulletins', label: 'Bulletins', icon: FileText },
+      { href: '/sequential-results', label: 'Résultats Séquentiels', icon: FileSpreadsheet },
       { href: '/reports', label: 'Rapports & Stats', icon: BarChart3 },
       { href: '/professional-reports', label: 'Rapports Pro.', icon: Briefcase },
     ]
