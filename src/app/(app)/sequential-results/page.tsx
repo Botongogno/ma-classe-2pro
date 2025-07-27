@@ -44,10 +44,12 @@ export default function SequentialResultsPage() {
     }
   }, [activeSchoolId, schoolClasses, selectedClassId]);
 
-  const { studentsInClass, epreuves, results, studentAverages } = useMemo(() => {
-    if (!selectedClassId) return { studentsInClass: [], epreuves: [], results: new Map(), studentAverages: new Map() };
+  const { studentsInClass, epreuves, results, studentAveragesAndRanks } = useMemo(() => {
+    if (!selectedClassId) return { studentsInClass: [], epreuves: [], results: new Map(), studentAveragesAndRanks: new Map() };
 
-    const studentsInClass = students.filter(s => s.classId === selectedClassId);
+    const studentsInClass = students
+        .filter(s => s.classId === selectedClassId)
+        .sort((a,b) => a.name.localeCompare(b.name));
     
     // Current Sequence Data
     const notesForSequence = notes.filter(n => n.sequence === selectedSequence && studentsInClass.some(s => s.id === n.studentId));
@@ -72,10 +74,20 @@ export default function SequentialResultsPage() {
         ? notes.filter(n => n.sequence === prevSequence && studentsInClass.some(s => s.id === n.studentId)) 
         : [];
 
-    const studentAverages = new Map<string, { current: number | null; trend: 'up' | 'down' | 'stable' }>();
-    studentsInClass.forEach(student => {
+    const studentDataWithAverages = studentsInClass.map(student => {
         const currentNotes = Object.values(results.get(student.id) || {});
         const currentAvg = calculateOverallAverage(currentNotes);
+        return { studentId: student.id, currentAvg };
+    });
+    
+    const sortedForRank = studentDataWithAverages
+        .filter(s => s.currentAvg !== null)
+        .sort((a, b) => (b.currentAvg ?? -1) - (a.currentAvg ?? -1));
+
+    const studentAveragesAndRanks = new Map<string, { current: number | null; trend: 'up' | 'down' | 'stable'; rank: number | string }>();
+    studentsInClass.forEach(student => {
+        const studentData = studentDataWithAverages.find(s => s.studentId === student.id);
+        const currentAvg = studentData?.currentAvg ?? null;
 
         let trend: 'up' | 'down' | 'stable' = 'stable';
         if (currentSequenceNum > 1) {
@@ -89,10 +101,21 @@ export default function SequentialResultsPage() {
                 else if (currentAvg < prevAvg) trend = 'down';
             }
         }
-        studentAverages.set(student.id, { current: currentAvg, trend });
+        
+        let rank: number | string = '-';
+        if (currentAvg !== null) {
+            const rankIndex = sortedForRank.findIndex(s => s.studentId === student.id);
+            if(rankIndex !== -1) {
+                // Handle ties: find the rank of the first student with the same score
+                const firstWithSameNote = sortedForRank.find(s => s.currentAvg === currentAvg)!;
+                rank = sortedForRank.findIndex(s => s.studentId === firstWithSameNote.studentId) + 1;
+            }
+        }
+        
+        studentAveragesAndRanks.set(student.id, { current: currentAvg, trend, rank });
     });
 
-    return { studentsInClass, epreuves, results, studentAverages };
+    return { studentsInClass, epreuves, results, studentAveragesAndRanks };
   }, [selectedClassId, selectedSequence, students, notes]);
 
 
@@ -161,13 +184,15 @@ export default function SequentialResultsPage() {
                         <Table>
                             <TableHeader>
                                 <TableRow>
-                                    <TableHead className="sticky left-0 bg-card font-bold min-w-[200px]">Élève</TableHead>
+                                    <TableHead className="sticky left-0 bg-card font-bold min-w-[250px]">Élève</TableHead>
+                                    <TableHead className="text-center font-bold">Rang</TableHead>
                                     {epreuves.map(epreuve => (
                                         <TableHead key={epreuve} className="text-center font-bold border-l" colSpan={3}>{epreuve}</TableHead>
                                     ))}
                                 </TableRow>
                                 <TableRow>
                                     <TableHead className="sticky left-0 bg-card"></TableHead>
+                                    <TableHead></TableHead>
                                     {epreuves.map(epreuve => (
                                         <React.Fragment key={`${epreuve}-sub`}>
                                             <TableHead className="text-center border-l">CC</TableHead>
@@ -179,17 +204,18 @@ export default function SequentialResultsPage() {
                             </TableHeader>
                             <TableBody>
                                 {studentsInClass.map(student => {
-                                    const averageData = studentAverages.get(student.id);
+                                    const studentInfo = studentAveragesAndRanks.get(student.id);
                                     return (
                                     <TableRow key={student.id}>
                                         <TableCell className="font-medium sticky left-0 bg-card">
                                             <div className="flex items-center gap-2">
-                                                {averageData?.trend === 'up' && <ArrowUp className="w-4 h-4 text-green-500" />}
-                                                {averageData?.trend === 'down' && <ArrowDown className="w-4 h-4 text-red-500" />}
-                                                {averageData?.trend === 'stable' && <Minus className="w-4 h-4 text-gray-400" />}
+                                                {studentInfo?.trend === 'up' && <ArrowUp className="w-4 h-4 text-green-500" />}
+                                                {studentInfo?.trend === 'down' && <ArrowDown className="w-4 h-4 text-red-500" />}
+                                                {studentInfo?.trend === 'stable' && <Minus className="w-4 h-4 text-gray-400" />}
                                                 {student.name}
                                             </div>
                                         </TableCell>
+                                        <TableCell className="text-center font-bold text-lg">{studentInfo?.rank}</TableCell>
                                         {epreuves.map(epreuve => {
                                             const studentResult = results.get(student.id)?.[epreuve];
                                             return (
@@ -230,3 +256,5 @@ export default function SequentialResultsPage() {
     </>
   )
 }
+
+    
