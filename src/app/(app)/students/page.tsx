@@ -1,4 +1,5 @@
 
+
 'use client'
 
 import React, { useState, useMemo } from 'react'
@@ -61,6 +62,18 @@ const calculateSequentialNote = (note: Note): number | null => {
     return null;
 };
 
+const getAppreciation = (note: number | null): string => {
+    if (note === null) return '-';
+    if (note >= 18) return 'Excellent';
+    if (note >= 16) return 'Très Bien';
+    if (note >= 14) return 'Bien';
+    if (note >= 12) return 'Assez Bien';
+    if (note >= 10) return 'Passable';
+    if (note >= 8) return 'Insuffisant';
+    if (note >= 5) return 'Faible';
+    return 'Très Faible';
+}
+
 function StudentReportCardDialog({ student, trigger }: { student: Student, trigger: React.ReactNode }) {
     const { notes, getClassById } = useAppContext();
     const [open, setOpen] = useState(false);
@@ -86,7 +99,7 @@ function StudentReportCardDialog({ student, trigger }: { student: Student, trigg
     return (
         <Dialog open={open} onOpenChange={setOpen}>
             <DialogTrigger asChild>{trigger}</DialogTrigger>
-            <DialogContent className="max-w-3xl">
+            <DialogContent className="max-w-4xl">
                 <DialogHeader>
                     <DialogTitle>Relevé de Notes</DialogTitle>
                     <DialogDescription>
@@ -109,7 +122,8 @@ function StudentReportCardDialog({ student, trigger }: { student: Student, trigg
                                                     <TableHead>Épreuve</TableHead>
                                                     <TableHead className="text-center">CC</TableHead>
                                                     <TableHead className="text-center">DS</TableHead>
-                                                    <TableHead className="text-center">Moyenne</TableHead>
+                                                    <TableHead className="text-center">Note Séq.</TableHead>
+                                                    <TableHead className="text-center">Appréciation</TableHead>
                                                 </TableRow>
                                             </TableHeader>
                                             <TableBody>
@@ -119,6 +133,7 @@ function StudentReportCardDialog({ student, trigger }: { student: Student, trigg
                                                         <TableCell className="text-center">{note.cc ?? '-'}</TableCell>
                                                         <TableCell className="text-center">{note.ds ?? '-'}</TableCell>
                                                         <TableCell className="text-center font-bold text-primary">{note.finalNote?.toFixed(2) ?? '-'}</TableCell>
+                                                        <TableCell className="text-center">{getAppreciation(note.finalNote)}</TableCell>
                                                     </TableRow>
                                                 ))}
                                             </TableBody>
@@ -512,5 +527,3 @@ export default function StudentsPage() {
     </>
   )
 }
-
-    

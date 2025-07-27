@@ -197,7 +197,7 @@ export default function SequentialResultsPage() {
                                         <React.Fragment key={`${epreuve}-sub`}>
                                             <TableHead className="text-center border-l">CC</TableHead>
                                             <TableHead className="text-center">DS</TableHead>
-                                            <TableHead className="text-center font-semibold text-primary">Moy.</TableHead>
+                                            <TableHead className="text-center font-semibold text-primary">Note Séq.</TableHead>
                                         </React.Fragment>
                                     ))}
                                 </TableRow>
@@ -256,5 +256,3 @@ export default function SequentialResultsPage() {
     </>
   )
 }
-
-    
