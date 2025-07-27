@@ -62,16 +62,13 @@ const calculateSequentialNote = (note: Note): number | null => {
     return null;
 };
 
-const getAppreciation = (note: number | null): string => {
-    if (note === null) return '-';
-    if (note >= 18) return 'Excellent';
-    if (note >= 16) return 'Très Bien';
-    if (note >= 14) return 'Bien';
-    if (note >= 12) return 'Assez Bien';
-    if (note >= 10) return 'Passable';
-    if (note >= 8) return 'Insuffisant';
-    if (note >= 5) return 'Faible';
-    return 'Très Faible';
+const getAppreciation = (average: number | null) => {
+    if (average === null) return { text: '', color: '' };
+    if (average >= 16) return { text: 'CTBA', color: 'bg-green-600' };
+    if (average >= 14) return { text: 'CBA', color: 'bg-blue-500' };
+    if (average >= 12) return { text: 'CA', color: 'bg-teal-500' };
+    if (average >= 10) return { text: 'CAM', color: 'bg-yellow-500 text-black' };
+    return { text: 'CNM', color: 'bg-red-600' };
 }
 
 function StudentReportCardDialog({ student, trigger }: { student: Student, trigger: React.ReactNode }) {
@@ -122,20 +119,27 @@ function StudentReportCardDialog({ student, trigger }: { student: Student, trigg
                                                     <TableHead>Épreuve</TableHead>
                                                     <TableHead className="text-center">CC</TableHead>
                                                     <TableHead className="text-center">DS</TableHead>
-                                                    <TableHead className="text-center">Note Séq.</TableHead>
-                                                    <TableHead className="text-center">Appréciation</TableHead>
+                                                    <TableHead className="text-center font-bold text-primary">Note Séq.</TableHead>
+                                                    <TableHead className="text-center font-bold text-primary">Appréciation</TableHead>
                                                 </TableRow>
                                             </TableHeader>
                                             <TableBody>
-                                                {notesList.map((note, index) => (
-                                                    <TableRow key={index}>
-                                                        <TableCell className="font-medium">{note.epreuve}</TableCell>
-                                                        <TableCell className="text-center">{note.cc ?? '-'}</TableCell>
-                                                        <TableCell className="text-center">{note.ds ?? '-'}</TableCell>
-                                                        <TableCell className="text-center font-bold text-primary">{note.finalNote?.toFixed(2) ?? '-'}</TableCell>
-                                                        <TableCell className="text-center">{getAppreciation(note.finalNote)}</TableCell>
-                                                    </TableRow>
-                                                ))}
+                                                {notesList.map((note, index) => {
+                                                    const appreciation = getAppreciation(note.finalNote)
+                                                    return (
+                                                        <TableRow key={index}>
+                                                            <TableCell className="font-medium">{note.epreuve}</TableCell>
+                                                            <TableCell className="text-center">{note.cc ?? '-'}</TableCell>
+                                                            <TableCell className="text-center">{note.ds ?? '-'}</TableCell>
+                                                            <TableCell className="text-center font-bold">{note.finalNote?.toFixed(2) ?? '-'}</TableCell>
+                                                            <TableCell className="text-center">
+                                                                {appreciation.text && (
+                                                                    <Badge className={`text-white ${appreciation.color}`}>{appreciation.text}</Badge>
+                                                                )}
+                                                            </TableCell>
+                                                        </TableRow>
+                                                    )
+                                                })}
                                             </TableBody>
                                         </Table>
                                     </CardContent>
@@ -527,3 +531,5 @@ export default function StudentsPage() {
     </>
   )
 }
+
+    
