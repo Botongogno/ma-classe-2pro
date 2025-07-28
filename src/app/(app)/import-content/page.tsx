@@ -7,22 +7,44 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
-import { Loader2, Wand2, Clipboard } from 'lucide-react';
+import { Loader2, Wand2, Clipboard, Image as ImageIcon, Upload } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { extractContentFromHtml } from '@/ai/flows/extract-content-flow';
+import { Input } from '@/components/ui/input';
+import Image from 'next/image';
 
 export default function ImportContentPage() {
-  const [htmlContent, setHtmlContent] = useState<string>('');
+  const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
+  const [imagePreviews, setImagePreviews] = useState<string[]>([]);
   const [extractedContent, setExtractedContent] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const { toast } = useToast();
 
+  const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(event.target.files || []);
+    if (files.length === 0) return;
+    
+    setSelectedFiles(files);
+
+    const previews = files.map(file => URL.createObjectURL(file));
+    setImagePreviews(previews);
+  };
+  
+  const fileToDataUri = (file: File): Promise<string> => {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result as string);
+      reader.onerror = reject;
+      reader.readAsDataURL(file);
+    });
+  }
+
   const handleExtract = async () => {
-    if (!htmlContent.trim()) {
+    if (selectedFiles.length === 0) {
       toast({
         variant: 'destructive',
-        title: 'Aucun contenu HTML',
-        description: 'Veuillez coller le code HTML de votre document.',
+        title: 'Aucune image sélectionnée',
+        description: 'Veuillez sélectionner au moins une image de votre document.',
       });
       return;
     }
@@ -31,24 +53,25 @@ export default function ImportContentPage() {
     setExtractedContent('');
 
     try {
-      // Pour l'instant, nous codons en dur le niveau, mais cela pourra être rendu dynamique.
+      const dataUris = await Promise.all(selectedFiles.map(fileToDataUri));
+      
       const result = await extractContentFromHtml({
-        htmlContent: htmlContent,
-        level: "6ème" 
+        photoDataUris: dataUris,
+        level: "6ème" // This can be made dynamic later
       });
       
       const formattedResult = JSON.stringify(result, null, 2);
       setExtractedContent(formattedResult);
       toast({
         title: 'Extraction réussie !',
-        description: 'Le contenu a été extrait du code HTML.',
+        description: 'Le contenu a été extrait des images.',
       });
     } catch (error) {
       console.error(error);
       toast({
         variant: 'destructive',
         title: 'Erreur d\'extraction',
-        description: "Une erreur est survenue lors de l'analyse du code HTML. Veuillez vérifier le code ou réessayer.",
+        description: "Une erreur est survenue lors de l'analyse des images. Veuillez réessayer.",
       });
     } finally {
       setIsLoading(false);
@@ -67,29 +90,43 @@ export default function ImportContentPage() {
     <>
       <PageHeader
         title="Import de Contenu Pédagogique par IA"
-        subtitle="Collez le code source HTML de vos fiches de progression pour en extraire le contenu."
+        subtitle="Téléversez des images de vos fiches de progression pour en extraire le contenu."
       />
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
         <Card className="shadow-lg">
           <CardHeader>
-            <CardTitle>1. Coller le code HTML</CardTitle>
+            <CardTitle>1. Téléverser les images</CardTitle>
             <CardDescription>
-              Ouvrez votre fichier .docx ou .odt, faites "Enregistrer sous" au format HTML. Ouvrez ce fichier HTML avec un éditeur de texte (ou dans votre navigateur via Clic-droit > "Afficher le code source") et collez tout le contenu ici.
+              Prenez des captures d'écran ou des photos de vos fiches de progression. Vous pouvez sélectionner plusieurs images à la fois.
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="space-y-2">
-              <Label htmlFor="html-input">Contenu HTML du document</Label>
-               <Textarea
-                id="html-input"
-                placeholder="Collez tout le code HTML ici..."
-                className="h-72 font-mono text-xs"
-                value={htmlContent}
-                onChange={(e) => setHtmlContent(e.target.value)}
+              <Label htmlFor="image-input">Fichiers images</Label>
+               <Input
+                id="image-input"
+                type="file"
+                multiple
+                accept="image/png, image/jpeg, image/webp"
+                onChange={handleFileChange}
                 disabled={isLoading}
               />
             </div>
-            <Button onClick={handleExtract} disabled={isLoading || !htmlContent.trim()} className="w-full">
+
+            {imagePreviews.length > 0 && (
+                <div className="space-y-2">
+                    <Label>Aperçu des images</Label>
+                    <div className="grid grid-cols-2 md:grid-cols-3 gap-2">
+                        {imagePreviews.map((src, index) => (
+                            <div key={index} className="relative aspect-video rounded-md overflow-hidden border">
+                                <Image src={src} alt={`Aperçu ${index + 1}`} layout="fill" objectFit="contain" />
+                            </div>
+                        ))}
+                    </div>
+                </div>
+            )}
+
+            <Button onClick={handleExtract} disabled={isLoading || selectedFiles.length === 0} className="w-full">
               {isLoading ? (
                 <>
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" />
@@ -109,7 +146,7 @@ export default function ImportContentPage() {
           <CardHeader>
             <CardTitle>2. Contenu Extrait (JSON)</CardTitle>
             <CardDescription>
-              L'IA analyse le HTML et structure les données ici. Copiez ce résultat pour me le fournir ensuite.
+              L'IA analyse les images et structure les données ici. Copiez ce résultat pour me le fournir ensuite.
             </CardDescription>
           </CardHeader>
           <CardContent className="relative">
@@ -117,7 +154,7 @@ export default function ImportContentPage() {
               readOnly
               value={extractedContent}
               placeholder="Le résultat de l'extraction s'affichera ici..."
-              className="h-72 font-mono text-xs bg-muted/50"
+              className="h-96 font-mono text-xs bg-muted/50"
             />
             {extractedContent && (
                 <Button variant="outline" size="icon" className="absolute top-8 right-8" onClick={copyToClipboard}>

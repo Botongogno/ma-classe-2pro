@@ -1,7 +1,7 @@
 
 'use server';
 /**
- * @fileOverview An AI flow to extract pedagogical content from HTML.
+ * @fileOverview An AI flow to extract pedagogical content from images.
  *
  * - extractContentFromHtml - A function that handles the content extraction process.
  * - ExtractContentInput - The input type for the extractContentFromHtml function.
@@ -12,7 +12,9 @@ import { ai } from '@/ai/genkit';
 import { z } from 'zod';
 
 const ExtractContentInputSchema = z.object({
-  htmlContent: z.string().describe("The full HTML content of a pedagogical progression sheet."),
+  photoDataUris: z.array(z.string().describe(
+      "A photo of a pedagogical progression sheet, as a data URI that must include a MIME type and use Base64 encoding. Expected format: 'data:<mimetype>;base64,<encoded_data>'."
+  )),
   level: z.string().describe("The class level for which to extract content, e.g., '6ème'."),
 });
 export type ExtractContentInput = z.infer<typeof ExtractContentInputSchema>;
@@ -64,8 +66,8 @@ const extractContentFlow = ai.defineFlow(
   async (input) => {
     const { output } = await ai.generate({
       prompt: `
-        You are an expert assistant for a teacher. Your task is to analyze the provided HTML code of a pedagogical progression sheet for the French language curriculum for the specified class level: '${input.level}'.
-        The HTML is exported from a word processor and is very messy. You must ignore all CSS in the <style> tags and focus only on the content within the <body>, specifically inside the tables (<table>).
+        You are an expert assistant for a teacher. Your task is to analyze the provided images of a pedagogical progression sheet for the French language curriculum for the specified class level: '${input.level}'.
+        The images contain tables that structure the pedagogical plan.
 
         Your goal is to extract two main categories of information from ALL the sequences present in the document ('SÉQUENCE DIDACTIQUE Nº1', 'SÉQUENCE DIDACTIQUE Nº2', etc.):
 
@@ -73,7 +75,7 @@ const extractContentFlow = ai.defineFlow(
             - The "FAMILLE DE SITUATIONS" might not be present for all sequences, in which case you can omit it.
             - Populate the 'sequences' object with keys 'sequence1', 'sequence2', etc.
 
-        2.  **Create A SINGLE, consolidated list of all unique lessons for the entire year for each subject category.** To do this, you must look through all the tables for all sequences and collect all the different lesson titles for each subject.
+        2.  **Create A SINGLE, consolidated list of all unique lessons for the entire year for each subject category.** To do this, you must look through all the tables in all images and collect all the different lesson titles for each subject.
             The subjects are found as column headers in the tables. The mapping is as follows:
             - 'Exemples de situations' maps to 'situation'.
             - 'Lecture méthodique' maps to 'lectureMethodique'.
@@ -97,10 +99,10 @@ const extractContentFlow = ai.defineFlow(
         Structure the output as a single JSON object matching the requested output schema.
         The top-level key of the output object must be the class level ('${input.level}').
         
-        Here is the HTML content to analyze:
-        \`\`\`html
-        ${input.htmlContent}
-        \`\`\`
+        Here are the images to analyze:
+        {{#each photoDataUris}}
+        {{media url=this}}
+        {{/each}}
       `,
       output: {
         schema: ExtractedContentOutputSchema,
