@@ -32,7 +32,8 @@ const LessonsSchema = z.object({
     integration: z.array(z.string()).optional(),
     evaluation: z.array(z.string()).optional(),
     remediation: z.array(z.string()).optional(),
-});
+}).describe("An object containing consolidated lists of all lessons for each subject across all sequences found in the document.");
+
 
 const CompetenceSchema = z.object({
     competenceAttendue: z.string().describe("The expected skill for the sequence."),
@@ -48,10 +49,11 @@ const SequenceDataSchema = z.record(
 const ExtractedContentOutputSchema = z.object({
   [z.string().describe("The class level, e.g., '6ème'")]: z.object({
     sequences: SequenceDataSchema,
-    lessons: LessonsSchema.describe("An object containing consolidated lists of all lessons for each subject across all sequences found in the document."),
+    lessons: LessonsSchema,
   })
 });
 export type ExtractedContentOutput = z.infer<typeof ExtractedContentOutputSchema>;
+
 
 export async function extractContentFromHtml(input: ExtractContentInput): Promise<ExtractedContentOutput> {
   return extractContentFlow(input);
@@ -66,12 +68,12 @@ const extractContentFlow = ai.defineFlow(
   async (input) => {
     const { output } = await ai.generate({
       prompt: `
-        You are an expert assistant for a teacher. Your task is to analyze the provided images of a pedagogical progression sheet for the French language curriculum for the specified class level: '${input.level}'.
-        The images contain tables that structure the pedagogical plan.
+        You are an expert assistant for a teacher. Your task is to meticulously analyze the provided images of a pedagogical progression sheet for the French language curriculum for the specified class level: '${input.level}'.
+        The images contain tables that structure the pedagogical plan for multiple sequences ('SÉQUENCE DIDACTIQUE Nº1', 'SÉQUENCE DIDACTIQUE Nº2', etc.).
 
-        Your goal is to extract two main categories of information from ALL the sequences present in the document ('SÉQUENCE DIDACTIQUE Nº1', 'SÉQUENCE DIDACTIQUE Nº2', etc.):
+        Your goal is to extract two main categories of information from ALL sequences present across ALL images:
 
-        1.  **For EACH sequence, extract ONLY the "COMPÉTENCE ATTENDUE" and the "FAMILLE DE SITUATIONS".**
+        1.  **For EACH sequence, extract the "COMPÉTENCE ATTENDUE" and the "FAMILLE DE SITUATIONS".**
             - The "FAMILLE DE SITUATIONS" might not be present for all sequences, in which case you can omit it.
             - Populate the 'sequences' object with keys 'sequence1', 'sequence2', etc.
 
@@ -92,7 +94,7 @@ const extractContentFlow = ai.defineFlow(
 
         **IMPORTANT RULES:**
         - Do not include 'X' or empty cells as lesson content. Only extract meaningful text.
-        - Clean up the text: remove extra spaces, line breaks, prefixes like "Nº1", and timings like "(1H)".
+        - Clean up the text: remove extra spaces, line breaks, prefixes like "Nº1", and timings like "(1H)". For example, "Lecture méthodique Nº1 (1H)" should become "Lecture méthodique".
         - For 'integration', 'evaluation', and 'remediation', extract the descriptive text from the merged cells in the corresponding rows.
         - The final 'lessons' object should contain arrays of unique strings for each subject, covering the entire document. Do not create duplicates.
 
