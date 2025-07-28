@@ -1,50 +1,28 @@
 
 'use client';
 
-import React, { useState, useCallback } from 'react';
+import React, { useState } from 'react';
 import PageHeader from '@/components/page-header';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
-import { Loader2, Upload, Clipboard } from 'lucide-react';
+import { Loader2, Wand2, Clipboard } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
-import { extractContent } from '@/ai/flows/extract-content-flow';
-import Image from 'next/image';
+import { extractContentFromHtml } from '@/ai/flows/extract-content-flow';
 
 export default function ImportContentPage() {
-  const [files, setFiles] = useState<File[]>([]);
-  const [imagePreviews, setImagePreviews] = useState<string[]>([]);
+  const [htmlContent, setHtmlContent] = useState<string>('');
   const [extractedContent, setExtractedContent] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const { toast } = useToast();
 
-  const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
-    if (event.target.files) {
-      const selectedFiles = Array.from(event.target.files);
-      setFiles(selectedFiles);
-
-      const previews = selectedFiles.map(file => URL.createObjectURL(file));
-      setImagePreviews(previews);
-    }
-  };
-
-  const toDataURL = (file: File): Promise<string> => {
-    return new Promise((resolve, reject) => {
-      const reader = new FileReader();
-      reader.onloadend = () => resolve(reader.result as string);
-      reader.onerror = reject;
-      reader.readAsDataURL(file);
-    });
-  };
-
   const handleExtract = async () => {
-    if (files.length === 0) {
+    if (!htmlContent.trim()) {
       toast({
         variant: 'destructive',
-        title: 'Aucun fichier sélectionné',
-        description: 'Veuillez sélectionner au moins une image.',
+        title: 'Aucun contenu HTML',
+        description: 'Veuillez coller le code HTML de votre document.',
       });
       return;
     }
@@ -53,24 +31,23 @@ export default function ImportContentPage() {
     setExtractedContent('');
 
     try {
-      const dataUris = await Promise.all(files.map(toDataURL));
-      
-      const result = await extractContent({
-        imageUrls: dataUris,
+      const result = await extractContentFromHtml({
+        htmlContent: htmlContent,
         level: "6ème" // This can be made dynamic later
       });
       
-      setExtractedContent(JSON.stringify(result, null, 2));
+      const formattedResult = JSON.stringify(result, null, 2);
+      setExtractedContent(formattedResult);
       toast({
         title: 'Extraction réussie !',
-        description: 'Le contenu a été extrait des images.',
+        description: 'Le contenu a été extrait du code HTML.',
       });
     } catch (error) {
       console.error(error);
       toast({
         variant: 'destructive',
         title: 'Erreur d\'extraction',
-        description: "Une erreur est survenue lors de l'analyse des images. Veuillez réessayer.",
+        description: "Une erreur est survenue lors de l'analyse du code HTML. Veuillez réessayer.",
       });
     } finally {
       setIsLoading(false);
@@ -89,43 +66,29 @@ export default function ImportContentPage() {
     <>
       <PageHeader
         title="Import de Contenu Pédagogique par IA"
-        subtitle="Téléversez des images de vos fiches de progression pour en extraire le contenu."
+        subtitle="Collez le code source HTML de vos fiches de progression pour en extraire le contenu."
       />
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
         <Card className="shadow-lg">
           <CardHeader>
-            <CardTitle>1. Téléversement des images</CardTitle>
+            <CardTitle>1. Coller le code HTML</CardTitle>
             <CardDescription>
-              Sélectionnez une ou plusieurs images (JPG, PNG) contenant vos tableaux de progression.
+              Ouvrez votre fichier .docx ou .odt, faites "Enregistrer sous" en format HTML. Ouvrez ce fichier HTML avec un éditeur de texte (ou votre navigateur, puis clic-droit > "Afficher le code source") et collez tout le contenu ici.
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="space-y-2">
-              <Label htmlFor="image-upload">Fichiers images</Label>
-              <Input
-                id="image-upload"
-                type="file"
-                multiple
-                accept="image/png, image/jpeg"
-                onChange={handleFileChange}
+              <Label htmlFor="html-input">Contenu HTML</Label>
+               <Textarea
+                id="html-input"
+                placeholder="Collez tout le code HTML ici..."
+                className="h-72 font-mono text-xs"
+                value={htmlContent}
+                onChange={(e) => setHtmlContent(e.target.value)}
                 disabled={isLoading}
               />
             </div>
-            {imagePreviews.length > 0 && (
-              <div className="grid grid-cols-2 md:grid-cols-3 gap-2">
-                {imagePreviews.map((src, index) => (
-                  <Image
-                    key={index}
-                    src={src}
-                    alt={`Preview ${index + 1}`}
-                    width={150}
-                    height={150}
-                    className="rounded-md object-cover aspect-square"
-                  />
-                ))}
-              </div>
-            )}
-            <Button onClick={handleExtract} disabled={isLoading || files.length === 0} className="w-full">
+            <Button onClick={handleExtract} disabled={isLoading || !htmlContent.trim()} className="w-full">
               {isLoading ? (
                 <>
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" />
@@ -133,7 +96,7 @@ export default function ImportContentPage() {
                 </>
               ) : (
                 <>
-                  <Upload className="mr-2" />
+                  <Wand2 className="mr-2" />
                   Extraire le contenu
                 </>
               )}

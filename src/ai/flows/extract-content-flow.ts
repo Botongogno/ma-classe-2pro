@@ -1,18 +1,18 @@
 
 'use server';
 /**
- * @fileOverview An AI flow to extract pedagogical content from images.
+ * @fileOverview An AI flow to extract pedagogical content from HTML.
  *
- * - extractContent - A function that handles the content extraction process.
- * - ExtractContentInput - The input type for the extractContent function.
- * - ExtractedContentOutput - The return type for the extractContent function.
+ * - extractContentFromHtml - A function that handles the content extraction process.
+ * - ExtractContentInput - The input type for the extractContentFromHtml function.
+ * - ExtractedContentOutput - The return type for the extractContentFromHtml function.
  */
 
 import { ai } from '@/ai/genkit';
 import { z } from 'zod';
 
 const ExtractContentInputSchema = z.object({
-  imageUrls: z.array(z.string().describe("A photo of a document, as a data URI.")),
+  htmlContent: z.string().describe("The full HTML content of a pedagogical progression sheet."),
   level: z.string().describe("The class level for which to extract content, e.g., '5ème'."),
 });
 export type ExtractContentInput = z.infer<typeof ExtractContentInputSchema>;
@@ -48,7 +48,7 @@ const ExtractedContentOutputSchema = z.object({
 });
 export type ExtractedContentOutput = z.infer<typeof ExtractedContentOutputSchema>;
 
-export async function extractContent(input: ExtractContentInput): Promise<ExtractedContentOutput> {
+export async function extractContentFromHtml(input: ExtractContentInput): Promise<ExtractedContentOutput> {
   return extractContentFlow(input);
 }
 
@@ -61,10 +61,11 @@ const extractContentFlow = ai.defineFlow(
   async (input) => {
     const { output } = await ai.generate({
       prompt: `
-        You are an expert assistant for a teacher. Your task is to analyze the provided image(s) of a pedagogical progression sheet for the French language curriculum.
+        You are an expert assistant for a teacher. Your task is to analyze the provided HTML code of a pedagogical progression sheet for the French language curriculum.
+        The HTML contains tables detailing lessons for multiple sequences.
         Extract all the content for the specified class level: ${input.level}.
 
-        The images contain tables detailing lessons for multiple sequences. You must extract:
+        You must extract:
         1. For each sequence ('Séquence 1', 'Séquence 2', etc.):
            - The 'COMPÉTENCE ATTENDUE' (expected skill).
            - The 'FAMILLE DE SITUATIONS' (family of situations).
@@ -87,8 +88,10 @@ const extractContentFlow = ai.defineFlow(
         The 'sequences' object should have keys like 'sequence1', 'sequence2'.
         The 'lessons' object should contain arrays of strings for each subject.
         
-        Analyze the following image(s):
-        ${input.imageUrls.map(url => `{{media url="${url}"}}`).join('\n')}
+        Here is the HTML content to analyze:
+        \`\`\`html
+        ${input.htmlContent}
+        \`\`\`
       `,
       output: {
         schema: ExtractedContentOutputSchema,
