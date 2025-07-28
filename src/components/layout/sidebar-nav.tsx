@@ -57,7 +57,7 @@ const navGroups = [
   {
     title: 'Pédagogie',
     items: [
-      { href: '/progression-sheets', label: 'Fiches de Progression', icon: ClipboardCheck },
+      { href: '/progression-sheets', label: 'Projets Pédagogiques', icon: ClipboardCheck },
       { href: '/notes', label: 'Notes & Évaluations', icon: Pencil },
       { href: '/import-content', label: 'Import de Contenu', icon: FileUp },
     ]
@@ -75,11 +75,17 @@ const navGroups = [
 
 export function SidebarNav() {
   const pathname = usePathname()
-  const { state } = useSidebar()
+  const { state, isMobile, setOpenMobile } = useSidebar()
   const { user, logout } = useAuth();
   
   const isLinkActive = (href: string) => {
     return href === '/dashboard' ? pathname === href : pathname.startsWith(href)
+  }
+
+  const handleLinkClick = () => {
+    if (isMobile) {
+      setOpenMobile(false);
+    }
   }
 
   return (
@@ -113,6 +119,7 @@ export function SidebarNav() {
                     <Link
                       key={item.href}
                       href={item.href}
+                      onClick={handleLinkClick}
                       className={cn(
                         'flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium transition-colors',
                         isLinkActive(item.href)
@@ -152,12 +159,15 @@ export function SidebarNav() {
                 <DropdownMenuLabel>Mon Compte</DropdownMenuLabel>
                 <DropdownMenuSeparator/>
                 <DropdownMenuItem asChild>
-                    <Link href="/profile">
+                    <Link href="/profile" onClick={handleLinkClick}>
                         <User className="mr-2 h-4 w-4" />
                         <span>Profil</span>
                     </Link>
                 </DropdownMenuItem>
-                 <DropdownMenuItem onClick={logout}>
+                 <DropdownMenuItem onClick={() => {
+                    logout();
+                    handleLinkClick();
+                 }}>
                     <LogOut className="mr-2 h-4 w-4" />
                     <span>Déconnexion</span>
                 </DropdownMenuItem>

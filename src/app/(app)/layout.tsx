@@ -17,7 +17,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
                 <SidebarNav />
             </Sidebar>
             <SidebarInset>
-            <header className="flex items-center justify-between p-4 sm:p-6 lg:p-8 border-b">
+            <header className="flex items-center justify-between p-4 sm:p-6 lg:p-8 border-b print-hidden">
                 <SidebarTrigger />
                 <div className="flex items-center gap-2">
                 <Button variant="ghost" size="icon">
@@ -26,7 +26,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
                 </Button>
                 </div>
             </header>
-            <main className="p-4 sm:p-6 lg:p-8">
+            <main className="p-4 sm:p-6 lg:p-8 print:p-0">
                 {children}
             </main>
             </SidebarInset>

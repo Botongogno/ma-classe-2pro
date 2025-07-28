@@ -1,5 +1,4 @@
 
-
 'use client'
 
 import React, { createContext, useContext, useState, ReactNode, useEffect, useCallback } from 'react';
@@ -108,6 +107,7 @@ interface AppState {
   addEvent: (eventData: Omit<TimetableEvent, 'id'>) => void;
   updateEvent: (eventId: string, eventData: Omit<TimetableEvent, 'id' | 'schoolId'>) => void;
   deleteEvent: (eventId: string) => void;
+  hasConflict: (eventToCheck: Omit<TimetableEvent, 'classIds'> & { id: string, classIds: string[] }) => boolean;
   getPedagogicalData: (classId: string, sequenceNumber: number) => PedagogicalSheetData | undefined;
   updatePedagogicalData: (classId: string, sequenceNumber: number, data: Partial<PedagogicalSheetData>) => void;
   getPedagogicalCellData: (classId: string, sequenceNumber: number, cellId: string) => string | undefined;
@@ -129,6 +129,11 @@ const getInitialState = <T,>(key: string, fallback: T): T => {
         console.warn(`Error reading localStorage key “${key}”:`, error);
         return fallback;
     }
+};
+
+const timeToMinutes = (time: string): number => {
+    const [hours, minutes] = time.split(':').map(Number);
+    return hours * 60 + minutes;
 };
 
 export function AppProvider({ children }: { children: ReactNode }) {
@@ -387,6 +392,28 @@ export function AppProvider({ children }: { children: ReactNode }) {
     return { text: 'CNM', color: 'bg-red-600' };
   }, []);
 
+  const hasConflict = (eventToCheck: Omit<TimetableEvent, 'classIds'> & { id: string, classIds: string[] }): boolean => {
+    const newStart = timeToMinutes(eventToCheck.startTime);
+    const newEnd = timeToMinutes(eventToCheck.endTime);
+
+    for (const existingEvent of events) {
+      // Don't compare event with itself when updating
+      if (existingEvent.id === eventToCheck.id) continue;
+
+      // Check for conflicts only on the same day
+      if (existingEvent.day !== eventToCheck.day) continue;
+
+      const existingStart = timeToMinutes(existingEvent.startTime);
+      const existingEnd = timeToMinutes(existingEvent.endTime);
+
+      // Check for overlap
+      if (newStart < existingEnd && newEnd > existingStart) {
+        return true;
+      }
+    }
+    return false;
+  };
+
   const addEvent = (eventData: Omit<TimetableEvent, 'id'>) => {
     const newEvent: TimetableEvent = {
       ...eventData,
@@ -490,6 +517,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     addEvent,
     updateEvent,
     deleteEvent,
+    hasConflict,
     getPedagogicalData,
     updatePedagogicalData,
     getPedagogicalCellData,

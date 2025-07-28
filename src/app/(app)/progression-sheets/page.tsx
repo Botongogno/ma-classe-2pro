@@ -6,7 +6,7 @@ import PageHeader from "@/components/page-header"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from '@/components/ui/button'
 import Link from 'next/link'
-import { PlusCircle, Info, BookOpen } from 'lucide-react'
+import { PlusCircle, Info, BookOpen, Printer } from 'lucide-react'
 import { useAppContext } from '@/context/AppContext'
 import SequenceSheet from './sequence-sheet'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
@@ -31,6 +31,10 @@ export default function ProgressionSheetsPage() {
             setSelectedClassId(undefined);
         }
     }, [activeSchoolId, schoolClasses, selectedClassId]);
+
+    const handlePrint = () => {
+        window.print();
+    }
     
 
     if (!activeSchoolId) {
@@ -71,9 +75,14 @@ export default function ProgressionSheetsPage() {
 
     return (
         <>
-            <PageHeader title="Projets Pédagogiques" />
+            <PageHeader title="Projets Pédagogiques">
+                <Button onClick={handlePrint} variant="outline" disabled={!selectedClass}>
+                    <Printer className="mr-2" />
+                    Imprimer
+                </Button>
+            </PageHeader>
             
-            <div className="mb-6 max-w-sm">
+            <div className="mb-6 max-w-sm print-hidden">
                 <Label htmlFor="class-select">Voir le projet de la classe</Label>
                 <Select value={selectedClassId} onValueChange={setSelectedClassId}>
                     <SelectTrigger id="class-select" className="mt-1">
@@ -87,7 +96,7 @@ export default function ProgressionSheetsPage() {
             
             {selectedClass ? (
                 <Tabs defaultValue="sequence-1" className="w-full">
-                    <div className="sticky top-0 bg-background/95 backdrop-blur-sm z-10 -mx-8 px-8 mb-4 border-b">
+                    <div className="sticky top-0 bg-background/95 backdrop-blur-sm z-10 -mx-8 px-8 mb-4 border-b print-hidden">
                         <TabsList className="bg-transparent p-0 h-12">
                             {[1, 2, 3, 4, 5, 6].map(seq => (
                                 <TabsTrigger 
@@ -101,13 +110,13 @@ export default function ProgressionSheetsPage() {
                         </TabsList>
                     </div>
                     {[1, 2, 3, 4, 5, 6].map(seq => (
-                        <TabsContent key={seq} value={`sequence-${seq}`}>
+                        <TabsContent key={seq} value={`sequence-${seq}`} className="print:block">
                             <SequenceSheet sequenceNumber={seq} forClass={selectedClass} />
                         </TabsContent>
                     ))}
                 </Tabs>
             ) : (
-                 <Card className="shadow-lg mt-8 text-center min-h-[400px] flex flex-col justify-center items-center">
+                 <Card className="shadow-lg mt-8 text-center min-h-[400px] flex flex-col justify-center items-center print-hidden">
                     <CardHeader>
                         <BookOpen className="w-16 h-16 text-muted-foreground mx-auto mb-4"/>
                         <CardTitle>Sélectionnez une classe</CardTitle>
