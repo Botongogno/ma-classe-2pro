@@ -106,8 +106,8 @@ function EditableCell({ cellId, classId, sequenceNumber, defaultValue, subject, 
 
     return (
         <TableCell className={cn(cellStyles, className, "hover:bg-muted/50 transition-colors")} colSpan={colSpan}>
-             <div className="relative group min-h-[4rem] p-1 rounded flex items-center justify-center">
-                <span className="text-center">{value || <span className="text-muted-foreground italic">Vide</span>}</span>
+             <div className="relative group p-1.5 rounded min-h-[4rem] flex flex-col items-start justify-start">
+                <span className="text-left">{value || <span className="text-muted-foreground italic">Vide</span>}</span>
                  <Dialog open={open} onOpenChange={setOpen}>
                     <DialogTrigger asChild>
                         <Button variant="outline" size="icon" className="h-6 w-6 shrink-0 absolute top-1 right-1 opacity-0 group-hover:opacity-100 transition-opacity">
