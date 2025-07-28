@@ -1,5 +1,4 @@
 
-
 export type LessonSubject = 
     | 'situation' 
     | 'lectureMethodique' 
@@ -196,20 +195,184 @@ export const pedagogicalContent: { [level: string]: LevelContent } = {
         "Compte rendu et remédiations : Erreurs récurrentes constatées durant les corrections Catégorisation de ces erreurs Dispositif de remédiation retenu"
       ]
     }
+  },
+  "3ème": {
+    "sequences": {
+      "sequence1": {
+        "competenceAttendue": "Face une situation problème liée à la vie quotidienne, l’apprenant produira, à l’écrit comme à l’oral, dans une langue correcte et usuelle, un texte narratif enrichi de séquences descriptives et/ou de dialogues.",
+        "familleDeSituations": [
+          "Écrire pour raconter une scène intéressante de la vie quotidienne.",
+          "Écrire pour produire un récit éducatif sur les événements de la vie quotidienne.",
+          "Parler pour rendre compte des textes lus ou d’une situation relative à la vie quotidienne."
+        ]
+      },
+      "sequence2": {
+        "competenceAttendue": "Face une situation-problème liée à la vie socioculturelle, l’apprenant produira, dans une langue correcte et usuelle, à l’oral un exposé, et à l’écrit un texte explicatif.",
+        "familleDeSituations": [
+          "Écrire pour expliquer un phénomène intéressant de la vie socioculturelle.",
+          "Écrire pour produire un texte explicatif édifiant sur les événements de la vie socioculturelle.",
+          "Parler pour exposer sur des thèmes relatifs à la vie socioculturelle."
+        ]
+      },
+      "sequence3": {
+        "competenceAttendue": "Face à une situation-problème liée à la citoyenneté et à l’environnement, l’apprenant produira, dans une langue correcte et usuelle, à l’oral comme à l’écrit, un texte argumentatif.",
+        "familleDeSituations": [
+          "Écrire pour convaincre ses pairs d’adopter des comportements citoyens et responsables.",
+          "Écrire pour produire un texte argumentatif sur les comportements citoyens.",
+          "Parler pour débattre sur des questions citoyennes ou environnementales."
+        ]
+      },
+      "sequence4": {
+        "competenceAttendue": "Face à une situation-problème liée à la vie économique, l’apprenant produira, à l’écrit comme à l’oral, dans une langue correcte et usuelle, un texte argumentatif.",
+        "familleDeSituations": [
+          "Écrire pour produire un texte argumentatif sur les questions économiques.",
+          "Parler pour convaincre sur ses aptitudes et ses compétences."
+        ]
+      },
+      "sequence5": {
+        "competenceAttendue": "Face à une situation-problème liée au bien-être et à la santé, l’apprenant produira, à l’oral le commentaire d’une image, et à l’écrit, dans une langue correcte et usuelle, un texte injonctif.",
+        "familleDeSituations": [
+          "Écrire pour produire une narration intégrant des dialogues.",
+          "Parler pour sensibiliser ses proches sur les problèmes de bien-être et de santé."
+        ]
+      },
+      "sequence6": {
+        "competenceAttendue": "Face à une situation-problème relative aux médias et à la communication, l’apprenant produira, dans une langue correcte et usuelle, à l’oral comme à l’écrit, divers textes informatifs.",
+        "familleDeSituations": [
+          "Écrire pour informer sur un événement intéressant de la vie.",
+          "Écrire pour produire un texte informatif.",
+          "Parler pour exposer sur les thèmes relatifs à l’utilisation judicieuse des réseaux sociaux."
+        ]
+      }
+    },
+    "lessons": {
+      "situation": [
+        "Écrire pour raconter une scène intéressante de la vie quotidienne.",
+        "Écrire pour produire un récit éducatif sur les événements de la vie quotidienne.",
+        "Parler pour rendre compte des textes lus ou d’une situation relative à la vie quotidienne.",
+        "Écrire pour expliquer un phénomène intéressant de la vie socioculturelle.",
+        "Écrire pour produire un texte explicatif édifiant sur les événements de la vie socioculturelle.",
+        "Parler pour exposer sur des thèmes relatifs à la vie socioculturelle.",
+        "Écrire pour convaincre ses pairs d’adopter des comportements citoyens et responsables.",
+        "Écrire pour produire un texte argumentatif sur les comportements citoyens.",
+        "Parler pour débattre sur des questions citoyennes ou environnementales.",
+        "Écrire pour produire un texte argumentatif sur les questions économiques.",
+        "Parler pour convaincre sur ses aptitudes et ses compétences.",
+        "Écrire pour produire une narration intégrant des dialogues.",
+        "Parler pour sensibiliser ses proches sur les problèmes de bien-être et de santé.",
+        "Écrire pour informer sur un événement intéressant de la vie.",
+        "Écrire pour produire un texte informatif.",
+        "Parler pour exposer sur les thèmes relatifs à l’utilisation judicieuse des réseaux sociaux."
+      ],
+      "lectureMethodique": [
+        "Lecture méthodique"
+      ],
+      "lectureSuivie": [
+        "Ville Cruelle d’Eza Boto",
+        "La Marmite de Koka-Mballa de Guy Menga",
+        "Petites gouttes de chants pour créer l’homme de René Philombe"
+      ],
+      "grammaire": [
+        "Les types de phrases obligatoires",
+        "Le style direct et le style indirect",
+        "La ponctuation : le point-virgule, les deux points, les parenthèses",
+        "Les niveaux de langue / Les types de phrases facultatifs",
+        "La subordonnée relative",
+        "La subordonnée complétive",
+        "Les subordonnées circonstancielles de cause et de conséquence",
+        "La structure de la phrase",
+        "La subordonnée de temps / La subordonnée de condition et de but",
+        "Les figures de style : la comparaison, la métaphore, l’hyperbole",
+        "Les subordonnées infinitives et participiales",
+        "Les figures de style : la gradation et l’énumération"
+      ],
+      "conjugaison": [
+        "Emploi des temps simples de l’indicatif : le présent et futur simple",
+        "Les valeurs du présent de l’indicatif",
+        "Le mode subjonctif : formation et valeurs",
+        "Le mode conditionnel : formation, valeurs d’emploi",
+        "Le mode impératif : formation et valeurs",
+        "Les modes impersonnels : l’infinitif et le participe (formation et valeurs)"
+      ],
+      "orthographe": [
+        "Les accords complexes dans la phrase : sujet inversé/éloigné groupe nominal ou pronom relatif avec enrichi avec un nom collectif",
+        "Les homophones lexicaux",
+        "L’accord du participe passé employé seul, avec l’auxiliaire être ou avec l’auxiliaire avoir",
+        "L’accord du participe passé des verbes pronominaux",
+        "L’accord du participe passé suivi d’un infinitif",
+        "Le pluriel des adjectifs de couleur"
+      ],
+      "vocabulaire": [
+        "Le vocabulaire des sentiments relatif à la vie quotidienne",
+        "Le vocabulaire de la vie socioculturelle : les synonymes et les antonymes",
+        "Le vocabulaire lié à la citoyenneté et à l’environnement : la dérivation",
+        "Le vocabulaire de la vie économique : dénotation et connotation",
+        "Le vocabulaire relatif au bien-être et à la santé : la formation des adverbes de manière",
+        "Le vocabulaire relatif aux médias et à la communication : la formation des mots (les sigles et les acronymes)"
+      ],
+      "expressionOrale": [
+        "Le compte rendu oral : prendre des notes, organiser et présenter oralement un compte rendu",
+        "L’exposé oral : préparer un exposé (analyser le thème, élaborer un plan et rédiger un exposé) et présenter un exposé",
+        "Le débat : réfuter un point de vue (convaincre ou persuader)",
+        "L’entretien d’embauche : écouter l’interlocuteur et répondre aux questions posées et utiliser une gestuelle appropriée",
+        "Le commentaire de l’image : décrire, analyser et interpréter l’image",
+        "Faire un reportage : préciser les circonstances de l’événement, dire ce qu’on voit en commentant, utiliser un style approprié"
+      ],
+      "expressionEcrite": [
+        "Le texte narratif : produire un texte narratif enrichi de séquences descriptives",
+        "Le texte narratif : produire un texte narratif enrichi de dialogues (insister sur la ponctuation du dialogue)",
+        "Produire un texte narratif enrichi de séquences descriptives et de dialogues",
+        "Le texte explicatif : présenter les éléments constitutifs du texte explicatif",
+        "Le texte explicatif : organiser un texte explicatif",
+        "Le texte explicatif : produire un texte explicatif",
+        "L’argumentation : analyser la structure d’un texte argumentatif",
+        "L’argumentation : organiser un texte argumentatif",
+        "L’argumentation : produire un texte argumentatif",
+        "Le texte argumentatif : produire une introduction",
+        "Le texte argumentatif : rédiger un paragraphe du corps du devoir",
+        "Le texte argumentatif : rédiger une conclusion",
+        "Le texte injonctif : analyser la structure du texte injonctif",
+        "Le texte injonctif : organiser un texte injonctif",
+        "Le texte injonctif : produire un texte injonctif",
+        "L’article de journal : présenter les éléments constitutifs d’un article de journal",
+        "L’article de journal : organiser l’article de journal",
+        "L’article de journal : rédiger l’article"
+      ],
+      "integration": [
+        "À l’occasion de la fête de la jeunesse, une ONG a organisé une journée de sensibilisation pour les jeunes filles mères. Cet événement t’a marqué(e) et tu décides de le raconter à tes proches en décrivant la scène, et en répondant à quelques-unes de leurs questions. Produis un texte narratif enrichi de séquences descriptives et de dialogues dans lequel : 1-Tu présentes, dans une introduction de sept lignes environ, les circonstances de l’événement (lieu, temps, personnages, l’amorce de l’action). 2-Tu racontes, dans un paragraphe d’une douzaine de lignes, trois faits majeurs qui t’ont marqué(e) (ex : l’âge très précoce de certaines jeunes filles, la précarité et l’environnement social dans lequel elles vivent). Dans un autre paragraphe d’égale longueur, tu présentes un dialogue entre un représentant de l’ONG et la plus jeune fille-mère sur ses inquiétudes quant à son avenir. 3-Tu exprimes, dans un paragraphe conclusif de sept lignes environ, deux sentiments que tu as éprouvés face à cette situation.",
+        "L’enseignant propose aux élèves un texte en rapport avec la vie quotidienne assorti de consignes les invitant à préparer et à présenter un compte-rendu.",
+        "Beaucoup de cérémonies de dot échouent à cause de la cupidité des parents. Choqué(e) de voir ainsi les projets de mariage voler en éclats, tu décides de sensibiliser ton entourage sur la nécessité de ne pas exagérer le coût de la dot. Produis un texte explicatif dans lequel : 1-Tu poses, dans une introduction de sept lignes environ, le problème de la dot dans ta société. 2-Tu expliques, dans un paragraphe d’une douzaine de lignes, les situations qui motivent le montant élevé de la dot, et, dans un paragraphe d’égale longueur, tu donnes, deux conséquences de la cherté de la dot. 3-Tu prodigues, dans un paragraphe conclusif de sept lignes environ, deux conseils aux familles des jeunes filles pour éviter de ruiner les prétendants lors des cérémonies de dot.",
+        "L’enseignant propose aux élèves un thème en rapport avec la vie socioculturelle assorti de consignes les invitant à préparer et à présenter un exposé.",
+        "Dans ton quartier de résidence, tu as remarqué que durant la saison des pluies, les habitants déversent leurs ordures ménagères dans les rigoles et tout le long des routes. Cette situation qui fait proliférer les mouches et entraine une puanteur dans l’atmosphère, t’indigne profondément. En tant que membre du club environnement de ton établissement, tu décides de sensibiliser tes camarades. Dans une argumentation bien structurée, 1. Tu exposes, dans une introduction de sept lignes environ, le problème de l’insalubrité dans les quartiers de ta ville. 2. Tu présentes, dans un paragraphe d’une douzaine de lignes, trois causes de l’insalubrité. Et, dans un autre paragraphe de même longueur, tu énonces trois conséquences de cette insalubrité. 3. Tu proposes, dans une conclusion de sept lignes environ, trois mesures à prendre pour garder le quartier toujours propre.",
+        "L’enseignant choisira un thème relatif à la citoyenneté et à l’environnement assorti des consignes organisant un débat entre les élèves (attribuer les différents rôles, modérateur, intervenants, public, time-keeper).",
+        "Pendant les vacances, tu as été recruté avec d’autres jeunes dans une société de la place comme commercial pour l’écoulement de leurs produits. Intéressé, ton camarade te demande de lui expliquer comment tu as procédé. Produis un texte argumentatif dans lequel : 1. Tu poses, dans une introduction de sept lignes environ, the problème de l’occupation des jeunes pendant la période des vacances scolaires. 2. Tu exposes, dans un paragraphe d’une douzaine de lignes, deux avantages dont bénéficient les jeunes qui s’occupent dans des activités économiques. Et, dans un autre paragraphe d’égale longueur, tu présentes les risques encourus dans cette activité économique. 3. Tu prodigues, dans une conclusion de sept lignes environ, deux conseils aux jeunes désirant s’adonner aux activités économiques pendant les vacances scolaires.",
+        "Tu es appelé pour un entretien d’embauche par le chef d’entreprise où tu as déposé une demande d’emploi en qualité d’agent commercial. Simule un entretien dans lequel tu réponds aux questions de l’employeur en présentant : 1. Ton identité, ton profil (formation, expérience professionnelle, etc.). 2. Ta motivation et ta disponibilité. 3. Le salaire souhaité.",
+        "Tu as remarqué que, pour se soigner, certains de tes proches utilisent des médicaments achetés dans la rue. Choqué(e) par cette situation, tu décides de les sensibiliser sur la nécessité de s’approvisionner dans des officines agréées. Produis un texte injonctif dans lequel : 1. Tu présentes, dans une introduction de sept lignes environ, la situation pénible d’une personne qui a fait un malaise suite à la consommation des médicaments achetés dans la rue. 2. Tu exposes, dans un paragraphe de douze lignes environ, trois raisons pour lesquelles il faut éviter de consommer les médicaments de la rue. Et dans un paragraphe d’égale longueur, tu donnes deux consignes à observer avant toute prise des médicaments. 3. Tu prodigues, dans une conclusion de sept lignes, deux conseils les invitant à se ravitailler en médicaments dans les pharmacies.",
+        "L’enseignant choisira une image relative au bien-être ou à la santé assortie de consignes invitant les apprenants à la commenter.",
+        "Tu es membre du Club Journal de ton établissement et, pour informer la communauté éducative sur le déroulement des jeux olympiques de cette année, tu produis un article de journal. 1. Tu trouves un titre accrocheur et tu rédiges, en trois lignes environ, un chapeau présentant globalement les jeux. 2. Tu présentes, dans un paragraphe d’une douzaine de lignes, les jeux tels que tu les as vécus. Et, dans un autre paragraphe d’égale longueur, tu présentes les athlètes qui t’ont particulièrement marqué(e). 3. Tu précises, dans un paragraphe conclusif de trois lignes, l’importance des jeux olympiques.",
+        "L’enseignant ciblera un événement phare de sa localité et formulera des consignes invitant les apprenants à en faire un reportage."
+      ],
+      "evaluation": [
+        "Étude de texte : 1H ; Correction orthographique/dictée : 1H Expression écrite : 2H ; Expression orale : 2H"
+      ],
+      "remediation": [
+        "Compte rendu et remédiation"
+      ]
+    }
   }
-};
+}
 
 const lessonCountsPerSequence: { [subject in LessonSubject]?: number } = {
     situation: 2,
     lectureMethodique: 0, // Not distributed per sequence
     lectureSuivie: 0, // Not distributed per sequence
-    grammaire: 3, 
+    grammaire: 2, 
     conjugaison: 1,
     orthographe: 1,
     vocabulaire: 1,
-    expressionOrale: 3,
+    expressionOrale: 1, // Will be handled differently per sequence
     expressionEcrite: 3,
-    integration: 1,
+    integration: 2, // Can have multiple integration activities
     evaluation: 1,
     remediation: 1,
 };
@@ -246,13 +409,29 @@ export function getLessonsForSequence(level: string, sequence: number) {
       competenceAttendue: sequenceData.competenceAttendue || '',
       familleDeSituations: Array.isArray(sequenceData.familleDeSituations) ? sequenceData.familleDeSituations.join(' ') : (sequenceData.familleDeSituations || ""),
     };
+    
+    const subjectMapping: { [key in LessonSubject]?: { count: number, specialIndex?: (seq: number) => number } } = {
+        situation: { count: 3 },
+        grammaire: { count: 2 },
+        expressionEcrite: { count: 3 },
+        integration: { count: 2 },
+        // Subjects with 1 lesson per sequence
+        conjugaison: { count: 1 },
+        orthographe: { count: 1 },
+        vocabulaire: { count: 1 },
+        expressionOrale: { count: 1 },
+        evaluation: { count: 1 },
+        remediation: { count: 1 },
+    };
 
-    for (const subject in lessonCountsPerSequence) {
+
+    for (const subject in subjectMapping) {
         const key = subject as LessonSubject;
-        const count = lessonCountsPerSequence[key];
+        const mapping = subjectMapping[key];
         
-        if (count === undefined || count === 0) continue;
+        if (!mapping) continue;
 
+        const { count } = mapping;
         const annualLessons = levelContent.lessons[key] || [];
         const lessonsForSequence = [];
 
@@ -269,7 +448,7 @@ export function getLessonsForSequence(level: string, sequence: number) {
     if (levelContent.lessons.lectureMethodique) {
         sequenceLessons.lectureMethodique = [levelContent.lessons.lectureMethodique[0] || ''];
     }
-    if (levelContent.lessons.lectureSuivie && levelContent.lessons.lectureSuivie[sequence - 1]) {
+    if (levelContent.lessons.lectureSuivie && levelContent.lessons.lectureSuivie.length > 0) {
        // A bit more logic could be needed if oeuvres span multiple sequences
        const oeuvreIndex = Math.floor((sequence - 1) / 2);
        sequenceLessons.lectureSuivie = [levelContent.lessons.lectureSuivie[oeuvreIndex] || ''];
@@ -281,3 +460,5 @@ export function getLessonsForSequence(level: string, sequence: number) {
 
 
   
+
+    
