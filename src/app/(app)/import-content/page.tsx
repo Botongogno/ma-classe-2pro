@@ -31,9 +31,10 @@ export default function ImportContentPage() {
     setExtractedContent('');
 
     try {
+      // Pour l'instant, nous codons en dur le niveau, mais cela pourra être rendu dynamique.
       const result = await extractContentFromHtml({
         htmlContent: htmlContent,
-        level: "6ème" // This can be made dynamic later
+        level: "6ème" 
       });
       
       const formattedResult = JSON.stringify(result, null, 2);
@@ -47,7 +48,7 @@ export default function ImportContentPage() {
       toast({
         variant: 'destructive',
         title: 'Erreur d\'extraction',
-        description: "Une erreur est survenue lors de l'analyse du code HTML. Veuillez réessayer.",
+        description: "Une erreur est survenue lors de l'analyse du code HTML. Veuillez vérifier le code ou réessayer.",
       });
     } finally {
       setIsLoading(false);
@@ -73,12 +74,12 @@ export default function ImportContentPage() {
           <CardHeader>
             <CardTitle>1. Coller le code HTML</CardTitle>
             <CardDescription>
-              Ouvrez votre fichier .docx ou .odt, faites "Enregistrer sous" en format HTML. Ouvrez ce fichier HTML avec un éditeur de texte (ou votre navigateur, puis clic-droit > "Afficher le code source") et collez tout le contenu ici.
+              Ouvrez votre fichier .docx ou .odt, faites "Enregistrer sous" au format HTML. Ouvrez ce fichier HTML avec un éditeur de texte (ou dans votre navigateur via Clic-droit > "Afficher le code source") et collez tout le contenu ici.
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="space-y-2">
-              <Label htmlFor="html-input">Contenu HTML</Label>
+              <Label htmlFor="html-input">Contenu HTML du document</Label>
                <Textarea
                 id="html-input"
                 placeholder="Collez tout le code HTML ici..."
@@ -92,7 +93,7 @@ export default function ImportContentPage() {
               {isLoading ? (
                 <>
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  Analyse en cours...
+                  Analyse par IA en cours...
                 </>
               ) : (
                 <>
@@ -106,9 +107,9 @@ export default function ImportContentPage() {
 
         <Card className="shadow-lg">
           <CardHeader>
-            <CardTitle>2. Contenu Extrait</CardTitle>
+            <CardTitle>2. Contenu Extrait (JSON)</CardTitle>
             <CardDescription>
-              Le contenu analysé par l'IA apparaîtra ici au format JSON. Copiez-le pour me le fournir.
+              L'IA analyse le HTML et structure les données ici. Copiez ce résultat pour me le fournir ensuite.
             </CardDescription>
           </CardHeader>
           <CardContent className="relative">
@@ -116,7 +117,7 @@ export default function ImportContentPage() {
               readOnly
               value={extractedContent}
               placeholder="Le résultat de l'extraction s'affichera ici..."
-              className="h-72 font-mono text-xs"
+              className="h-72 font-mono text-xs bg-muted/50"
             />
             {extractedContent && (
                 <Button variant="outline" size="icon" className="absolute top-8 right-8" onClick={copyToClipboard}>
