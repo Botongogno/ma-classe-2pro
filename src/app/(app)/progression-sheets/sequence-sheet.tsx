@@ -157,6 +157,13 @@ function EditableCell({ cellId, classId, sequenceNumber, defaultValue, subject, 
     )
 }
 
+function PlaceholderCell({ className, content = "X" }: { className?: string; content?: React.ReactNode }) {
+    return (
+        <TableCell className={cn(cellStyles, className, "text-center text-muted-foreground")}>
+            <div className="p-1.5 min-h-[4rem] flex items-center justify-center">{content}</div>
+        </TableCell>
+    );
+}
 
 interface SequenceSheetProps {
     sequenceNumber: number;
@@ -286,9 +293,28 @@ export default function SequenceSheet({ sequenceNumber, forClass }: SequenceShee
                                     <EditableCell cellId={`w${weekNumber}-lec-meth`} classId={forClass.id} sequenceNumber={sequenceNumber} defaultValue={sequenceLessons.lectureMethodique[weekNumber - 1]} subject="lectureMethodique" level={classLevel} className={weekNumber === 3 ? "border-b" : ""}/>
                                     <EditableCell cellId={`w${weekNumber}-lec-suiv`} classId={forClass.id} sequenceNumber={sequenceNumber} defaultValue={sequenceLessons.lectureSuivie[weekNumber - 1]} subject="lectureSuivie" level={classLevel} className={weekNumber === 3 ? "border-b" : ""}/>
                                     <EditableCell cellId={`w${weekNumber}-gram`} classId={forClass.id} sequenceNumber={sequenceNumber} defaultValue={sequenceLessons.grammaire[weekNumber - 1]} subject="grammaire" level={classLevel} className={weekNumber === 3 ? "border-b" : ""}/>
-                                    <EditableCell cellId={`w${weekNumber}-conj`} classId={forClass.id} sequenceNumber={sequenceNumber} defaultValue={sequenceLessons.conjugaison[weekNumber - 1]} subject="conjugaison" level={classLevel} className={weekNumber === 3 ? "border-b" : ""}/>
-                                    <EditableCell cellId={`w${weekNumber}-orth`} classId={forClass.id} sequenceNumber={sequenceNumber} defaultValue={sequenceLessons.orthographe[weekNumber - 1]} subject="orthographe" level={classLevel} className={weekNumber === 3 ? "border-b" : ""}/>
-                                    <EditableCell cellId={`w${weekNumber}-vocab`} classId={forClass.id} sequenceNumber={sequenceNumber} defaultValue={sequenceLessons.vocabulaire[weekNumber - 1]} subject="vocabulaire" level={classLevel} className={weekNumber === 3 ? "border-b" : ""}/>
+                                    
+                                    {/* Alternating Lessons Logic */}
+                                    {weekNumber === 1 ? (
+                                        <>
+                                            <EditableCell cellId={`w1-conj`} classId={forClass.id} sequenceNumber={sequenceNumber} defaultValue={sequenceLessons.conjugaison[0]} subject="conjugaison" level={classLevel} className={weekNumber === 3 ? "border-b" : ""}/>
+                                            <PlaceholderCell className={weekNumber === 3 ? "border-b" : ""} />
+                                            <PlaceholderCell className={weekNumber === 3 ? "border-b" : ""} />
+                                        </>
+                                    ) : weekNumber === 2 ? (
+                                        <>
+                                            <PlaceholderCell className={weekNumber === 3 ? "border-b" : ""} />
+                                            <EditableCell cellId={`w2-orth`} classId={forClass.id} sequenceNumber={sequenceNumber} defaultValue={sequenceLessons.orthographe[1]} subject="orthographe" level={classLevel} className={weekNumber === 3 ? "border-b" : ""}/>
+                                            <PlaceholderCell className={weekNumber === 3 ? "border-b" : ""} />
+                                        </>
+                                    ) : ( // weekNumber === 3
+                                        <>
+                                            <PlaceholderCell className={weekNumber === 3 ? "border-b" : ""} />
+                                            <PlaceholderCell className={weekNumber === 3 ? "border-b" : ""} />
+                                            <EditableCell cellId={`w3-vocab`} classId={forClass.id} sequenceNumber={sequenceNumber} defaultValue={sequenceLessons.vocabulaire[2]} subject="vocabulaire" level={classLevel} className={weekNumber === 3 ? "border-b" : ""}/>
+                                        </>
+                                    )}
+
                                     <EditableCell cellId={`w${weekNumber}-oral`} classId={forClass.id} sequenceNumber={sequenceNumber} defaultValue={sequenceLessons.expressionOrale[weekNumber - 1]} subject="expressionOrale" level={classLevel} className={weekNumber === 3 ? "border-b" : ""}/>
                                     <EditableCell cellId={`w${weekNumber}-ecrit`} classId={forClass.id} sequenceNumber={sequenceNumber} defaultValue={sequenceLessons.expressionEcrite[weekNumber - 1]} subject="expressionEcrite" level={classLevel} className={cn(weekNumber === 3 ? "border-b" : "", "border-r-0")}/>
                                 </TableRow>
@@ -325,3 +351,4 @@ export default function SequenceSheet({ sequenceNumber, forClass }: SequenceShee
         </Card>
     )
 }
+
