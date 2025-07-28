@@ -13,13 +13,13 @@ import { z } from 'zod';
 
 const ExtractContentInputSchema = z.object({
   htmlContent: z.string().describe("The full HTML content of a pedagogical progression sheet."),
-  level: z.string().describe("The class level for which to extract content, e.g., '5ème'."),
+  level: z.string().describe("The class level for which to extract content, e.g., '6ème'."),
 });
 export type ExtractContentInput = z.infer<typeof ExtractContentInputSchema>;
 
 const LessonContentSchema = z.object({
     competenceAttendue: z.string().describe("The expected skill for the sequence."),
-    familleDeSituations: z.string().describe("The family of situations for the sequence."),
+    familleDeSituations: z.string().describe("The family of situations for the sequence.").optional(),
 });
 
 const LessonsSchema = z.object({
@@ -38,12 +38,12 @@ const LessonsSchema = z.object({
 });
 
 const ExtractedContentOutputSchema = z.object({
-  [z.string().describe("The class level, e.g., '5ème'")]: z.object({
+  [z.string().describe("The class level, e.g., '6ème'")]: z.object({
     sequences: z.record(
       z.string().regex(/^sequence\d+$/),
       LessonContentSchema
     ).describe("An object where keys are 'sequence1', 'sequence2', etc."),
-    lessons: LessonsSchema.describe("An object containing lists of lessons for each subject."),
+    lessons: LessonsSchema.describe("An object containing consolidated lists of all lessons for each subject across all sequences found in the document."),
   })
 });
 export type ExtractedContentOutput = z.infer<typeof ExtractedContentOutputSchema>;
@@ -61,32 +61,39 @@ const extractContentFlow = ai.defineFlow(
   async (input) => {
     const { output } = await ai.generate({
       prompt: `
-        You are an expert assistant for a teacher. Your task is to analyze the provided HTML code of a pedagogical progression sheet for the French language curriculum.
-        The HTML contains tables detailing lessons for multiple sequences.
-        Extract all the content for the specified class level: ${input.level}.
+        You are an expert assistant for a teacher. Your task is to analyze the provided HTML code of a pedagogical progression sheet for the French language curriculum for the specified class level: '${input.level}'.
+        The HTML is exported from a word processor and is very messy. You must ignore all CSS in the <style> tags and focus only on the content within the <body>, specifically inside the tables (<table>).
 
-        You must extract:
-        1. For each sequence ('Séquence 1', 'Séquence 2', etc.):
-           - The 'COMPÉTENCE ATTENDUE' (expected skill).
-           - The 'FAMILLE DE SITUATIONS' (family of situations).
-        2. A consolidated list of all lessons for the entire year for each subject category:
-           - 'situation'
-           - 'lectureMethodique'
-           - 'lectureSuivie'
-           - 'grammaire'
-           - 'conjugaison'
-           - 'orthographe'
-           - 'vocabulaire'
-           - 'expressionOrale'
-           - 'expressionEcrite'
-           - 'integration'
-           - 'evaluation'
-           - 'remediation'
+        Your goal is to extract two main categories of information from ALL the sequences present in the document:
 
-        Structure the output as a JSON object matching the requested output schema.
-        The top-level key of the output object should be the class level ('${input.level}').
-        The 'sequences' object should have keys like 'sequence1', 'sequence2'.
-        The 'lessons' object should contain arrays of strings for each subject.
+        1. For EACH sequence found ('SÉQUENCE DIDACTIQUE Nº1', 'SÉQUENCE DIDACTIQUE Nº2', etc.):
+           - Find the 'COMPÉTENCE ATTENDUE' (expected skill).
+           - Find the 'FAMILLE DE SITUATIONS' (family of situations), if present. This might be missing for some sequences.
+           - Populate the 'sequences' object with keys 'sequence1', 'sequence2', etc.
+
+        2. A SINGLE, consolidated list of all unique lessons for the entire year for each subject category. To do this, you must look through all the tables for all sequences and collect all the different lesson titles for each subject.
+           The subjects are found as column headers in the tables. The mapping is as follows:
+           - 'Exemples de situations' maps to 'situation'.
+           - 'Lecture méthodique' maps to 'lectureMethodique'.
+           - 'Lecture suivie' maps to 'lectureSuivie'.
+           - 'Grammaire' maps to 'grammaire'.
+           - 'Conjugaison' maps to 'conjugaison'.
+           - 'Orthographe' maps to 'orthographe'.
+           - 'Vocabulaire' maps to 'vocabulaire'.
+           - 'Oral' maps to 'expressionOrale'.
+           - 'Écrit' maps to 'expressionEcrite'.
+           - 'Intégration' row maps to 'integration'.
+           - 'Évaluation' row maps to 'evaluation'.
+           - 'Compte rendu et remédiations' row maps to 'remediation'.
+
+        IMPORTANT:
+        - Do not include 'X' or empty cells as lesson content.
+        - Clean up the text: remove extra spaces, line breaks, and prefixes like "Nº1".
+        - For 'integration', 'evaluation', and 'remediation', extract the descriptive text from the merged cells in the corresponding rows.
+        - The final 'lessons' object should contain arrays of unique strings for each subject, covering the entire document.
+
+        Structure the output as a single JSON object matching the requested output schema.
+        The top-level key of the output object must be the class level ('${input.level}').
         
         Here is the HTML content to analyze:
         \`\`\`html
@@ -96,6 +103,9 @@ const extractContentFlow = ai.defineFlow(
       output: {
         schema: ExtractedContentOutputSchema,
       },
+       config: {
+        temperature: 0,
+      }
     });
     return output!;
   }
