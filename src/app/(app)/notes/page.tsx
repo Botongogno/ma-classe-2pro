@@ -1,5 +1,4 @@
 
-
 'use client'
 
 import React, { useState, useMemo, useEffect, useCallback, useRef } from 'react'
@@ -59,13 +58,20 @@ export default function NotesPage() {
   const availableEpreuves = useMemo(() => {
     if (!selectedClass) return [];
     const key = `${selectedClass.type}-${selectedClass.cycle}`;
-    const cleanedKey = key.replace(/\s+/g, '-');
     
-    // A bit of fuzzy matching for keys
-    const foundKey = Object.keys(epreuvesByOrderAndCycle).find(k => k.replace(/\s+/g, '-').includes(cleanedKey));
+    // A bit of fuzzy matching for keys, this is a simple implementation
+    const foundKey = Object.keys(epreuvesByOrderAndCycle).find(k => k === key);
     
     return foundKey ? epreuvesByOrderAndCycle[foundKey as keyof typeof epreuvesByOrderAndCycle] : [];
   }, [selectedClass])
+
+  // Reset selected epreuve if it's not in the new available list
+  useEffect(() => {
+    if (selectedEpreuve && !availableEpreuves.includes(selectedEpreuve)) {
+      setSelectedEpreuve('');
+    }
+  }, [availableEpreuves, selectedEpreuve]);
+
 
   // Function to save notes
   const handleSaveNotes = useCallback(() => {
@@ -117,6 +123,7 @@ export default function NotesPage() {
     });
     setStudentsWithNotes(populatedStudents);
     setSaveStatus('idle'); // Reset status after loading new data
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedClassId, allStudents, selectedEpreuve, selectedSequence, selectedTrimestre, getNotesFor]);
 
 
@@ -124,11 +131,13 @@ export default function NotesPage() {
   useEffect(() => {
     const newSchoolClasses = classes.filter(c => c.schoolId === activeSchoolId);
     if (newSchoolClasses.length > 0) {
-      setSelectedClassId(newSchoolClasses[0]?.id);
+      if (!newSchoolClasses.some(c => c.id === selectedClassId)) {
+        setSelectedClassId(newSchoolClasses[0]?.id);
+      }
     } else {
       setSelectedClassId(undefined);
     }
-  }, [activeSchoolId, classes]);
+  }, [activeSchoolId, classes, selectedClassId]);
 
 
   const handleNoteChange = (studentId: string, type: 'cc' | 'ds', value: string) => {
@@ -273,7 +282,7 @@ export default function NotesPage() {
             {schoolClasses.map(c => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}
           </SelectContent>
         </Select>
-        <Select value={selectedEpreuve} onValueChange={setSelectedEpreuve} disabled={!selectedClassId}>
+        <Select value={selectedEpreuve} onValueChange={setSelectedEpreuve} disabled={!selectedClassId || availableEpreuves.length === 0}>
             <SelectTrigger className="w-full md:w-[240px]">
                 <SelectValue placeholder="Choisir une épreuve" />
             </SelectTrigger>
