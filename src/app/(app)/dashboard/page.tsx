@@ -18,7 +18,7 @@ const quickLinks = [
 ]
 
 export default function DashboardPage() {
-  const { schools, classes, students, activeSchoolId } = useAppContext();
+  const { schools, classes, students, activeSchoolId, events } = useAppContext();
   const [currentDate, setCurrentDate] = useState('')
 
   React.useEffect(() => {
@@ -27,12 +27,30 @@ export default function DashboardPage() {
       setCurrentDate(today.toLocaleDateString('fr-FR', options));
   }, []);
 
+  const totalWeeklyHours = useMemo(() => {
+    if (!activeSchoolId) return 0;
+
+    const timeToMinutes = (time: string) => {
+        const [hours, minutes] = time.split(':').map(Number);
+        return hours * 60 + minutes;
+    };
+
+    const totalMinutes = events
+      .filter(event => event.schoolId === activeSchoolId)
+      .reduce((acc, event) => {
+        const duration = timeToMinutes(event.endTime) - timeToMinutes(event.startTime);
+        return acc + duration;
+      }, 0);
+
+    return (totalMinutes / 60).toFixed(1);
+  }, [events, activeSchoolId]);
+
   const stats = useMemo(() => [
     { title: 'Établissements', value: schools.length, icon: Home, href: '/schools' },
-    { title: 'Classes', value: classes.length, icon: Users, href: '/classes' },
-    { title: 'Total Élèves', value: students.length, icon: Book, href: '/students' },
-    { title: 'Heures/semaine', value: '0', icon: Clock, href: '/timetable' },
-  ], [schools, classes, students]);
+    { title: 'Classes', value: classes.filter(c => c.schoolId === activeSchoolId).length, icon: Users, href: '/classes' },
+    { title: 'Total Élèves', value: students.filter(s => classes.some(c => c.id === s.classId && c.schoolId === activeSchoolId)).length, icon: Book, href: '/students' },
+    { title: 'Heures/semaine', value: totalWeeklyHours, icon: Clock, href: '/timetable' },
+  ], [schools, classes, students, activeSchoolId, totalWeeklyHours]);
 
   return (
     <>

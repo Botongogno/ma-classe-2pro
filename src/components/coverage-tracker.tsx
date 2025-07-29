@@ -19,6 +19,8 @@ const CoverageTracker = () => {
   React.useEffect(() => {
     if (schoolClasses.length > 0 && !schoolClasses.find(c => c.id === selectedClassId)) {
         setSelectedClassId(schoolClasses[0].id);
+    } else if (schoolClasses.length > 0 && !selectedClassId) {
+        setSelectedClassId(schoolClasses[0].id);
     } else if (schoolClasses.length === 0) {
         setSelectedClassId(undefined);
     }
@@ -33,29 +35,26 @@ const CoverageTracker = () => {
     const classLevel = selectedClass.name.split(' ')[0];
     let totalLessons = 0;
     let completedLessons = 0;
+    
+    const classPedagogicalData = pedagogicalData[selectedClassId];
 
-    for (let i = 1; i <= 6; i++) {
-        const sequenceLessons = getLessonsForSequence(classLevel, i);
-        const savedData = pedagogicalData[selectedClassId]?.[i]?.cellData || {};
-
-        Object.entries(sequenceLessons).forEach(([subject, lessons]) => {
-            if (Array.isArray(lessons)) {
-                lessons.forEach((lessonContent, index) => {
-                    // This logic assumes a mapping from lesson content to cellId, which is complex.
-                    // A simpler approach is to count all non-empty cells as "planned" lessons.
+    if (classPedagogicalData) {
+        Object.keys(classPedagogicalData).forEach(sequenceNumStr => {
+            const sequenceNum = parseInt(sequenceNumStr, 10);
+            const sequenceData = classPedagogicalData[sequenceNum];
+            if (sequenceData && sequenceData.cellData) {
+                Object.values(sequenceData.cellData).forEach(cell => {
+                    if (cell.content && cell.content.trim() !== '') {
+                        totalLessons++;
+                        if (cell.done) {
+                            completedLessons++;
+                        }
+                    }
                 });
             }
         });
-
-        Object.values(savedData).forEach(cell => {
-            if (cell.content && cell.content.trim() !== "") {
-                totalLessons++;
-                if (cell.done) {
-                    completedLessons++;
-                }
-            }
-        });
     }
+
 
     const coveragePercentage = totalLessons > 0 ? (completedLessons / totalLessons) * 100 : 0;
     return {
