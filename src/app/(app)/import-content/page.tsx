@@ -1,24 +1,41 @@
 
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import PageHeader from '@/components/page-header';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
-import { Loader2, Wand2, Clipboard, Image as ImageIcon, Upload } from 'lucide-react';
+import { Loader2, Wand2, Clipboard, Image as ImageIcon, Upload, Info } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { extractContentFromHtml } from '@/ai/flows/extract-content-flow';
 import { Input } from '@/components/ui/input';
 import Image from 'next/image';
+import { useAppContext } from '@/context/AppContext';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import Link from 'next/link';
 
 export default function ImportContentPage() {
+  const { classes, activeSchoolId } = useAppContext();
+  const schoolClasses = useMemo(() => classes.filter(c => c.schoolId === activeSchoolId), [classes, activeSchoolId]);
+  
+  const [selectedClassId, setSelectedClassId] = useState<string | undefined>(schoolClasses[0]?.id);
   const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
   const [imagePreviews, setImagePreviews] = useState<string[]>([]);
   const [extractedContent, setExtractedContent] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const { toast } = useToast();
+
+  React.useEffect(() => {
+    if (schoolClasses.length > 0 && !schoolClasses.find(c => c.id === selectedClassId)) {
+        setSelectedClassId(schoolClasses[0].id);
+    } else if (schoolClasses.length > 0 && !selectedClassId) {
+        setSelectedClassId(schoolClasses[0].id);
+    } else if (schoolClasses.length === 0) {
+        setSelectedClassId(undefined);
+    }
+  }, [activeSchoolId, schoolClasses, selectedClassId]);
 
   const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(event.target.files || []);
@@ -48,16 +65,27 @@ export default function ImportContentPage() {
       });
       return;
     }
+    
+    if (!selectedClassId) {
+       toast({
+        variant: 'destructive',
+        title: 'Aucune classe sélectionnée',
+        description: 'Veuillez sélectionner la classe correspondant aux images.',
+      });
+      return;
+    }
 
     setIsLoading(true);
     setExtractedContent('');
 
     try {
       const dataUris = await Promise.all(selectedFiles.map(fileToDataUri));
+      const selectedClass = classes.find(c => c.id === selectedClassId);
+      const classLevel = selectedClass?.name.split(' ')[0] || '6ème';
       
       const result = await extractContentFromHtml({
         photoDataUris: dataUris,
-        level: "6ème" // This can be made dynamic later
+        level: classLevel
       });
       
       const formattedResult = JSON.stringify(result, null, 2);
@@ -85,6 +113,27 @@ export default function ImportContentPage() {
       description: 'Le contenu a été copié dans le presse-papiers.',
     });
   };
+  
+  if (!activeSchoolId) {
+    return (
+      <>
+        <PageHeader title="Import de Contenu Pédagogique par IA" />
+        <Card className="shadow-lg mt-8 text-center">
+            <CardHeader>
+                <CardTitle className="flex items-center justify-center gap-2"><Info className="w-6 h-6 text-primary"/> Aucun établissement actif</CardTitle>
+            </CardHeader>
+            <CardContent>
+                <p>Veuillez vous rendre sur la page des établissements et en sélectionner un pour continuer.</p>
+                <Button asChild className="mt-4">
+                    <Link href="/schools">
+                        Sélectionner un établissement
+                    </Link>
+                </Button>
+            </CardContent>
+        </Card>
+      </>
+    );
+  }
 
   return (
     <>
@@ -101,6 +150,22 @@ export default function ImportContentPage() {
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
+            <div className="space-y-2">
+                <Label htmlFor="class-select">Classe correspondante</Label>
+                {schoolClasses.length > 0 ? (
+                    <Select value={selectedClassId} onValueChange={setSelectedClassId}>
+                        <SelectTrigger id="class-select" className="w-full">
+                            <SelectValue placeholder="Sélectionner une classe" />
+                        </SelectTrigger>
+                        <SelectContent>
+                            {schoolClasses.map(c => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}
+                        </SelectContent>
+                    </Select>
+                ) : (
+                    <p className="text-sm text-muted-foreground">Aucune classe disponible pour cet établissement.</p>
+                )}
+            </div>
+
             <div className="space-y-2">
               <Label htmlFor="image-input">Fichiers images</Label>
                <Input
@@ -126,7 +191,7 @@ export default function ImportContentPage() {
                 </div>
             )}
 
-            <Button onClick={handleExtract} disabled={isLoading || selectedFiles.length === 0} className="w-full">
+            <Button onClick={handleExtract} disabled={isLoading || selectedFiles.length === 0 || !selectedClassId} className="w-full">
               {isLoading ? (
                 <>
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" />

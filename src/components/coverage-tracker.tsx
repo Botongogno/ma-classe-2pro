@@ -36,19 +36,24 @@ const CoverageTracker = () => {
     let totalLessons = 0;
     let completedLessons = 0;
     
-    const classPedagogicalData = pedagogicalData[selectedClassId];
+    // Calculate total planned lessons from default content
+    for (let i = 1; i <= 6; i++) {
+        const sequenceLessons = getLessonsForSequence(classLevel, i);
+        Object.values(sequenceLessons).forEach(lessons => {
+            if(Array.isArray(lessons)) {
+                totalLessons += lessons.filter(l => l && l.trim() !== '').length;
+            }
+        });
+    }
 
+    // Calculate completed lessons from user's pedagogical data
+    const classPedagogicalData = pedagogicalData[selectedClassId];
     if (classPedagogicalData) {
-        Object.keys(classPedagogicalData).forEach(sequenceNumStr => {
-            const sequenceNum = parseInt(sequenceNumStr, 10);
-            const sequenceData = classPedagogicalData[sequenceNum];
+        Object.values(classPedagogicalData).forEach(sequenceData => {
             if (sequenceData && sequenceData.cellData) {
                 Object.values(sequenceData.cellData).forEach(cell => {
-                    if (cell.content && cell.content.trim() !== '') {
-                        totalLessons++;
-                        if (cell.done) {
-                            completedLessons++;
-                        }
+                    if (cell.content && cell.content.trim() !== '' && cell.done) {
+                        completedLessons++;
                     }
                 });
             }
@@ -63,7 +68,7 @@ const CoverageTracker = () => {
         completedLessons,
         coveragePercentage,
     };
-  }, [selectedClassId, classes, pedagogicalData]);
+  }, [selectedClassId, classes, pedagogicalData, getLessonsForSequence]);
 
 
   if (schoolClasses.length === 0) {
