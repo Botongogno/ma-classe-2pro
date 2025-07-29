@@ -1,8 +1,7 @@
 
-import { app } from '@/lib/firebase';
+import { db } from '@/services/db';
 import { Class } from '@/context/AppContext';
 import { 
-    getFirestore, 
     collection, 
     getDocs, 
     addDoc, 
@@ -15,7 +14,6 @@ import {
 } from 'firebase/firestore';
 import { deleteStudentsForClass } from './studentService';
 
-const db = getFirestore(app);
 const classesCollection = collection(db, 'classes');
 
 type ClassDocument = Omit<Class, 'id'>;
@@ -61,9 +59,15 @@ export const deleteClassesForSchool = async (schoolId: string): Promise<void> =>
     if(snapshot.empty) return;
     
     const batch = writeBatch(db);
+    
+    // Create an array of promises for deleting students
+    const deleteStudentPromises = snapshot.docs.map(classDoc => deleteStudentsForClass(classDoc.id));
+    
+    // Wait for all student deletions to be prepared/completed
+    await Promise.all(deleteStudentPromises);
+
+    // Now delete the classes themselves
     snapshot.docs.forEach(doc => {
-        // Also delete students for each class
-        deleteStudentsForClass(doc.id);
         batch.delete(doc.ref);
     });
 

@@ -168,17 +168,19 @@ export function AppProvider({ children }: { children: ReactNode }) {
     if (user) {
       getSchoolsForUser(user.uid).then(userSchools => {
         setSchools(userSchools);
-        if (!activeSchoolId && userSchools.length > 0) {
-          setActiveSchoolId(userSchools[0].id);
+        if (activeSchoolId === null && userSchools.length > 0) {
+            setActiveSchoolId(userSchools[0].id);
         } else if (userSchools.length === 0) {
             setActiveSchoolId(null);
         }
       });
     } else {
       setSchools([]);
+      setClasses([]);
+      setStudents([]);
       setActiveSchoolId(null);
     }
-  }, [user, activeSchoolId]);
+  }, [user]);
   
    // Effect to fetch classes from Firestore when active school changes
   useEffect(() => {
@@ -248,7 +250,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const updateSchool = async (schoolId: string, data: SchoolUpdatePayload) => {
     try {
         await updateSchoolInFirestore(schoolId, data);
-        setSchools(prev => prev.map(s => s.id === schoolId ? { ...s, ...data } : s));
+        setSchools(prev => prev.map(s => s.id === schoolId ? { ...s, ...data, fullAddress: `${data.arrondissement || s.arrondissement}, ${data.department || s.department}, ${data.region || s.region}` } : s));
         toast({ title: 'Établissement mis à jour !', description: 'Les informations ont été modifiées.' });
         router.push('/schools');
     } catch (error) {
@@ -328,13 +330,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
     if (!schoolToDelete) return;
 
     try {
-        // This will delete classes and students in Firestore
         await deleteClassesForSchool(schoolId);
         await deleteSchoolFromFirestore(schoolId);
         
         setSchools(prev => prev.filter(s => s.id !== schoolId));
-        
-        // This part remains local until we migrate events to Firestore
         setEvents(prev => prev.filter(e => e.schoolId !== schoolId));
 
         toast({
@@ -345,7 +344,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
         if (activeSchoolId === schoolId) {
           const remainingSchools = schools.filter(s => s.id !== schoolId);
-          setActiveSchoolId(remainingSchools.length > 0 ? remainingSchools[0].id : null);
+          const newActiveId = remainingSchools.length > 0 ? remainingSchools[0].id : null;
+          setActiveSchoolId(newActiveId);
         }
     } catch (error) {
         console.error("Error deleting school:", error);
@@ -358,10 +358,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
     if (!classToDelete) return;
 
     try {
-      await deleteClassFromFirestore(classId); // This also deletes students
+      await deleteClassFromFirestore(classId); 
       setClasses(prev => prev.filter(c => c.id !== classId));
       
-      // Local cleanup for events
       setEvents(prev => prev.map(e => ({...e, classIds: e.classIds.filter(id => id !== classId)})).filter(e => e.classIds.length > 0));
 
       toast({
@@ -381,6 +380,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       try {
         await deleteStudentFromFirestore(studentId);
         setStudents(prev => prev.filter(s => s.id !== studentId));
+        setNotes(prev => prev.filter(n => n.studentId !== studentId));
         toast({
             title: "Élève supprimé",
             description: `L'élève ${studentToDelete.name} a été retiré.`,

@@ -1,8 +1,7 @@
 
-import { app } from '@/lib/firebase';
+import { db } from '@/services/db';
 import { School } from '@/context/AppContext';
 import { 
-    getFirestore, 
     collection, 
     getDocs, 
     addDoc, 
@@ -13,7 +12,6 @@ import {
     where
 } from 'firebase/firestore';
 
-const db = getFirestore(app);
 const schoolsCollection = collection(db, 'schools');
 
 // Type for school data stored in Firestore, omitting client-side-only fields

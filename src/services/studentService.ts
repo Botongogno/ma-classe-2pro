@@ -1,8 +1,7 @@
 
-import { app } from '@/lib/firebase';
+import { db } from '@/services/db';
 import { Student } from '@/context/AppContext';
 import { 
-    getFirestore, 
     collection, 
     getDocs, 
     addDoc, 
@@ -11,11 +10,9 @@ import {
     doc,
     query,
     where,
-    writeBatch,
-    QueryConstraint
+    writeBatch
 } from 'firebase/firestore';
 
-const db = getFirestore(app);
 const studentsCollection = collection(db, 'students');
 
 type StudentDocument = Omit<Student, 'id'>;
