@@ -4,6 +4,9 @@
 import React, { createContext, useContext, useState, ReactNode, useEffect, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import { useToast } from "@/hooks/use-toast"
+import { useAuth } from './AuthContext';
+import { addSchoolToFirestore, deleteSchoolFromFirestore, getSchoolsForUser, updateSchoolInFirestore } from '@/services/schoolService';
+
 
 // --- TYPES ---
 export interface School {
@@ -22,6 +25,9 @@ export interface School {
   status?: string;
   otherDenomination?: string;
   regime?: string;
+  region?: string;
+  department?: string;
+  arrondissement?: string;
 }
 
 export interface Class {
@@ -79,7 +85,7 @@ export interface PedagogicalData {
 }
 
 
-type SchoolUpdatePayload = Omit<School, 'id' | 'image' | 'hint' >;
+type SchoolUpdatePayload = Partial<Omit<School, 'id' | 'image' | 'hint' >>;
 type SchoolCreationPayload = Omit<School, 'id' | 'image' | 'hint'>;
 
 
@@ -143,20 +149,39 @@ const timeToMinutes = (time: string): number => {
 };
 
 export function AppProvider({ children }: { children: ReactNode }) {
-  const [schools, setSchools] = useState<School[]>(() => getInitialState('maClasse2Pro_schools', []));
+  const [schools, setSchools] = useState<School[]>([]);
   const [classes, setClasses] = useState<Class[]>(() => getInitialState('maClasse2Pro_classes', []));
   const [students, setStudents] = useState<Student[]>(() => getInitialState('maClasse2Pro_students', []));
   const [notes, setNotes] = useState<Note[]>(() => getInitialState('maClasse2Pro_notes', []));
   const [events, setEvents] = useState<TimetableEvent[]>(() => getInitialState('maClasse2Pro_events', []));
   const [pedagogicalData, setPedagogicalData] = useState<PedagogicalData>(() => getInitialState('maClasse2Pro_pedagogicalData', {}));
   const [activeSchoolId, setActiveSchoolId] = useState<string | null>(() => getInitialState('maClasse2Pro_activeSchoolId', null));
+  
+  const { user } = useAuth();
   const router = useRouter();
   const { toast } = useToast();
 
-  // Effect to save state to localStorage whenever it changes
+  // Effect to fetch schools from Firestore when user is authenticated
+  useEffect(() => {
+    if (user) {
+      getSchoolsForUser(user.uid).then(userSchools => {
+        setSchools(userSchools);
+        if (!activeSchoolId && userSchools.length > 0) {
+          setActiveSchoolId(userSchools[0].id);
+        } else if (userSchools.length === 0) {
+            setActiveSchoolId(null);
+        }
+      });
+    } else {
+      setSchools([]);
+      setActiveSchoolId(null);
+    }
+  }, [user]);
+
+
+  // Effect to save NON-Firestore data to localStorage whenever it changes
   useEffect(() => {
     try {
-        window.localStorage.setItem('maClasse2Pro_schools', JSON.stringify(schools));
         window.localStorage.setItem('maClasse2Pro_classes', JSON.stringify(classes));
         window.localStorage.setItem('maClasse2Pro_students', JSON.stringify(students));
         window.localStorage.setItem('maClasse2Pro_notes', JSON.stringify(notes));
@@ -170,53 +195,43 @@ export function AppProvider({ children }: { children: ReactNode }) {
     } catch (error) {
         console.warn(`Error writing to localStorage:`, error);
     }
-  }, [schools, classes, students, notes, events, pedagogicalData, activeSchoolId]);
+  }, [classes, students, notes, events, pedagogicalData, activeSchoolId]);
   
-  // Set the first school as active when the component mounts and schools are loaded
-   useEffect(() => {
-    if (activeSchoolId === null && schools.length > 0) {
-      setActiveSchoolId(schools[0].id);
+
+  const addSchool = async (schoolData: SchoolCreationPayload) => {
+    if (!user) {
+        toast({ variant: 'destructive', title: 'Erreur', description: 'Vous devez être connecté pour ajouter un établissement.' });
+        return;
     }
-  }, [schools, activeSchoolId]);
-
-  const addSchool = (schoolData: SchoolCreationPayload) => {
-    const isDuplicate = schools.some(school => {
-        const nameMatch = school.name.toLowerCase() === schoolData.name.toLowerCase();
-        const orderMatch = school.orders.some(order => schoolData.orders.includes(order));
-        return nameMatch && orderMatch;
-    });
-
-    if (isDuplicate) {
-        toast({
-            variant: "destructive",
-            title: "Établissement déjà existant",
-            description: "Un établissement avec le même nom et au moins un ordre d'enseignement commun existe déjà.",
-        });
-        return; 
+    try {
+        const newSchoolId = await addSchoolToFirestore(schoolData, user.uid);
+        const newSchool: School = {
+            ...schoolData,
+            id: newSchoolId,
+            image: `https://placehold.co/600x400?text=${encodeURIComponent(schoolData.name)}`,
+            hint: 'school building',
+            fullAddress: `${schoolData.arrondissement}, ${schoolData.department}, ${schoolData.region}`,
+        };
+        setSchools(prev => [...prev, newSchool]);
+        setActiveSchoolId(newSchool.id);
+        toast({ title: 'Établissement ajouté !', description: `L'établissement ${newSchool.name} a été créé.` });
+        router.push('/schools');
+    } catch (error) {
+        console.error("Error adding school:", error);
+        toast({ variant: 'destructive', title: 'Erreur', description: 'Impossible d\'ajouter l\'établissement.' });
     }
-
-    const newSchool: School = {
-      ...schoolData,
-      id: schoolData.name.toLowerCase().replace(/\s+/g, '-') + `-${Date.now()}`,
-      image: 'https://placehold.co/600x400',
-      hint: 'school exterior',
-    };
-    setSchools(prev => [...prev, newSchool]); 
-    setActiveSchoolId(newSchool.id);
-    toast({
-      title: "Établissement ajouté !",
-      description: `L'établissement ${newSchool.name} a été créé et défini comme actif.`,
-    });
-    router.push('/schools');
   };
 
-  const updateSchool = (schoolId: string, data: SchoolUpdatePayload) => {
-    setSchools(prev => prev.map(s => s.id === schoolId ? { ...s, ...data, id: s.id, image: s.image, hint: s.hint } : s));
-    toast({
-        title: "Établissement mis à jour !",
-        description: `Les informations de l'établissement ${data.name} ont été modifiées.`,
-    });
-    router.push('/schools');
+  const updateSchool = async (schoolId: string, data: SchoolUpdatePayload) => {
+    try {
+        await updateSchoolInFirestore(schoolId, data);
+        setSchools(prev => prev.map(s => s.id === schoolId ? { ...s, ...data } : s));
+        toast({ title: 'Établissement mis à jour !', description: 'Les informations ont été modifiées.' });
+        router.push('/schools');
+    } catch (error) {
+        console.error("Error updating school:", error);
+        toast({ variant: 'destructive', title: 'Erreur', description: 'Impossible de mettre à jour l\'établissement.' });
+    }
   }
 
   const addClass = (classData: Omit<Class, 'id'>) => {
@@ -261,26 +276,33 @@ export function AppProvider({ children }: { children: ReactNode }) {
     });
   };
 
-  const deleteSchool = (schoolId: string) => {
+  const deleteSchool = async (schoolId: string) => {
     const schoolToDelete = schools.find(s => s.id === schoolId);
     if (!schoolToDelete) return;
 
-    setSchools(prev => prev.filter(s => s.id !== schoolId));
-    
-    const classesToDelete = classes.filter(c => c.schoolId === schoolId).map(c => c.id);
-    setClasses(prev => prev.filter(c => c.schoolId !== schoolId));
-    setStudents(prev => prev.filter(s => !classesToDelete.includes(s.classId)));
-    setEvents(prev => prev.filter(e => e.schoolId !== schoolId));
+    try {
+        await deleteSchoolFromFirestore(schoolId);
+        setSchools(prev => prev.filter(s => s.id !== schoolId));
+        
+        // This part remains local until we migrate classes, students, etc.
+        const classesToDelete = classes.filter(c => c.schoolId === schoolId).map(c => c.id);
+        setClasses(prev => prev.filter(c => c.schoolId !== schoolId));
+        setStudents(prev => prev.filter(s => !classesToDelete.includes(s.classId)));
+        setEvents(prev => prev.filter(e => e.schoolId !== schoolId));
 
-    toast({
-      title: "Établissement supprimé",
-      description: `L'établissement ${schoolToDelete.name} et toutes ses données ont été supprimés.`,
-      variant: "destructive"
-    });
+        toast({
+          title: "Établissement supprimé",
+          description: `L'établissement ${schoolToDelete.name} et toutes ses données ont été supprimés.`,
+          variant: "destructive"
+        });
 
-    if (activeSchoolId === schoolId) {
-      const remainingSchools = schools.filter(s => s.id !== schoolId);
-      setActiveSchoolId(remainingSchools.length > 0 ? remainingSchools[0].id : null);
+        if (activeSchoolId === schoolId) {
+          const remainingSchools = schools.filter(s => s.id !== schoolId);
+          setActiveSchoolId(remainingSchools.length > 0 ? remainingSchools[0].id : null);
+        }
+    } catch (error) {
+        console.error("Error deleting school:", error);
+        toast({ variant: 'destructive', title: 'Erreur', description: 'Impossible de supprimer l\'établissement.' });
     }
   };
 
@@ -408,13 +430,24 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
       // Check for conflicts only on the same day
       if (existingEvent.day !== eventToCheck.day) continue;
+      
+      // Check for same teacher conflict
+      if(existingEvent.schoolId === eventToCheck.schoolId) {
+          const existingStart = timeToMinutes(existingEvent.startTime);
+          const existingEnd = timeToMinutes(existingEvent.endTime);
+           if (newStart < existingEnd && newEnd > existingStart) {
+                return true;
+           }
+      }
 
-      const existingStart = timeToMinutes(existingEvent.startTime);
-      const existingEnd = timeToMinutes(existingEvent.endTime);
-
-      // Check for overlap
-      if (newStart < existingEnd && newEnd > existingStart) {
-        return true;
+      // Check for same class conflict
+      const classConflict = eventToCheck.classIds.some(classId => existingEvent.classIds.includes(classId));
+      if(classConflict) {
+          const existingStart = timeToMinutes(existingEvent.startTime);
+          const existingEnd = timeToMinutes(existingEvent.endTime);
+           if (newStart < existingEnd && newEnd > existingStart) {
+                return true;
+           }
       }
     }
     return false;
@@ -562,3 +595,5 @@ export function useAppContext() {
   }
   return context;
 }
+
+    
