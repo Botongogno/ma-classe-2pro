@@ -6,7 +6,7 @@ import { useRouter } from 'next/navigation';
 import { useToast } from "@/hooks/use-toast"
 import { useAuth } from './AuthContext';
 import { addSchoolToFirestore, deleteSchoolFromFirestore, getSchoolsForUser, updateSchoolInFirestore } from '@/services/schoolService';
-import { addClassToFirestore, deleteClassFromFirestore, deleteClassesForSchool, getClassesForSchool } from '@/services/classService';
+import { addClassToFirestore, deleteClassFromFirestore, deleteClassesForSchool, getClassesForSchool, updateClassInFirestore } from '@/services/classService';
 
 
 // --- TYPES ---
@@ -151,7 +151,7 @@ const timeToMinutes = (time: string): number => {
 
 export function AppProvider({ children }: { children: ReactNode }) {
   const [schools, setSchools] = useState<School[]>([]);
-  const [classes, setClasses] = useState<Class[]>(() => getInitialState('maClasse2Pro_classes', []));
+  const [classes, setClasses] = useState<Class[]>([]);
   const [students, setStudents] = useState<Student[]>(() => getInitialState('maClasse2Pro_students', []));
   const [notes, setNotes] = useState<Note[]>(() => getInitialState('maClasse2Pro_notes', []));
   const [events, setEvents] = useState<TimetableEvent[]>(() => getInitialState('maClasse2Pro_events', []));
@@ -177,13 +177,23 @@ export function AppProvider({ children }: { children: ReactNode }) {
       setSchools([]);
       setActiveSchoolId(null);
     }
-  }, [user]);
+  }, [user, activeSchoolId]);
+  
+   // Effect to fetch classes from Firestore when active school changes
+  useEffect(() => {
+    if (activeSchoolId) {
+      getClassesForSchool(activeSchoolId).then(schoolClasses => {
+        setClasses(schoolClasses);
+      });
+    } else {
+      setClasses([]);
+    }
+  }, [activeSchoolId]);
 
 
   // Effect to save NON-Firestore data to localStorage whenever it changes
   useEffect(() => {
     try {
-        window.localStorage.setItem('maClasse2Pro_classes', JSON.stringify(classes));
         window.localStorage.setItem('maClasse2Pro_students', JSON.stringify(students));
         window.localStorage.setItem('maClasse2Pro_notes', JSON.stringify(notes));
         window.localStorage.setItem('maClasse2Pro_events', JSON.stringify(events));
@@ -196,7 +206,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     } catch (error) {
         console.warn(`Error writing to localStorage:`, error);
     }
-  }, [classes, students, notes, events, pedagogicalData, activeSchoolId]);
+  }, [students, notes, events, pedagogicalData, activeSchoolId]);
   
 
   const addSchool = async (schoolData: SchoolCreationPayload) => {
@@ -235,26 +245,38 @@ export function AppProvider({ children }: { children: ReactNode }) {
     }
   }
 
-  const addClass = (classData: Omit<Class, 'id'>) => {
-    const newClass: Class = {
-        ...classData,
-        id: `${classData.schoolId}-${classData.name.toLowerCase().replace(/\s+/g, '-')}-${Date.now()}`,
-    };
-    setClasses(prev => [...prev, newClass]);
-    toast({
-      title: "Classe créée avec succès !",
-      description: `La classe ${newClass.name} a été ajoutée.`,
-    });
-    router.push('/classes');
+  const addClass = async (classData: Omit<Class, 'id'>) => {
+    try {
+      const newClassId = await addClassToFirestore(classData);
+      const newClass: Class = {
+          ...classData,
+          id: newClassId,
+      };
+      setClasses(prev => [...prev, newClass]);
+      toast({
+        title: "Classe créée avec succès !",
+        description: `La classe ${newClass.name} a été ajoutée.`,
+      });
+      router.push('/classes');
+    } catch (error) {
+      console.error("Error adding class:", error);
+      toast({ variant: 'destructive', title: 'Erreur', description: 'Impossible d\'ajouter la classe.' });
+    }
   }
 
-  const updateClass = (classId: string, data: Omit<Class, 'id' | 'schoolId'>) => {
-    setClasses(prev => prev.map(c => c.id === classId ? { ...c, ...data } : c));
-     toast({
-      title: "Classe mise à jour !",
-      description: `La classe ${data.name} a été modifiée.`,
-    });
-    router.push('/classes');
+  const updateClass = async (classId: string, data: Omit<Class, 'id' | 'schoolId'>) => {
+    try {
+      await updateClassInFirestore(classId, data);
+      setClasses(prev => prev.map(c => c.id === classId ? { ...c, ...data } : c));
+      toast({
+        title: "Classe mise à jour !",
+        description: `La classe ${data.name} a été modifiée.`,
+      });
+      router.push('/classes');
+    } catch (error) {
+      console.error("Error updating class:", error);
+      toast({ variant: 'destructive', title: 'Erreur', description: 'Impossible de mettre à jour la classe.' });
+    }
   }
 
   const addStudent = (studentData: Omit<Student, 'id'>) => {
@@ -283,13 +305,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
     try {
         await deleteSchoolFromFirestore(schoolId);
-        await deleteClassesForSchool(schoolId); // This will be improved when classes move to firestore
+        await deleteClassesForSchool(schoolId); // This will delete classes in Firestore
         
         setSchools(prev => prev.filter(s => s.id !== schoolId));
         
-        // This part remains local until we migrate classes, students, etc. to Firestore
+        // No need to manually filter classes state, useEffect will handle it.
+        // This part remains local until we migrate students, etc. to Firestore
         const classesToDelete = classes.filter(c => c.schoolId === schoolId).map(c => c.id);
-        setClasses(prev => prev.filter(c => c.schoolId !== schoolId));
         setStudents(prev => prev.filter(s => !classesToDelete.includes(s.classId)));
         setEvents(prev => prev.filter(e => e.schoolId !== schoolId));
 
@@ -309,19 +331,27 @@ export function AppProvider({ children }: { children: ReactNode }) {
     }
   };
 
-  const deleteClass = (classId: string) => {
+  const deleteClass = async (classId: string) => {
     const classToDelete = classes.find(c => c.id === classId);
     if (!classToDelete) return;
 
-    setClasses(prev => prev.filter(c => c.id !== classId));
-    setStudents(prev => prev.filter(s => s.classId !== classId));
-    setEvents(prev => prev.map(e => ({...e, classIds: e.classIds.filter(id => id !== classId)})).filter(e => e.classIds.length > 0));
+    try {
+      await deleteClassFromFirestore(classId);
+      setClasses(prev => prev.filter(c => c.id !== classId));
+      
+      // Local cleanup for students and events
+      setStudents(prev => prev.filter(s => s.classId !== classId));
+      setEvents(prev => prev.map(e => ({...e, classIds: e.classIds.filter(id => id !== classId)})).filter(e => e.classIds.length > 0));
 
-    toast({
-        title: "Classe supprimée",
-        description: `La classe ${classToDelete.name} et tous ses élèves ont été supprimés.`,
-        variant: "destructive"
-    });
+      toast({
+          title: "Classe supprimée",
+          description: `La classe ${classToDelete.name} et tous ses élèves ont été supprimés.`,
+          variant: "destructive"
+      });
+    } catch (error) {
+      console.error("Error deleting class:", error);
+      toast({ variant: 'destructive', title: 'Erreur', description: 'Impossible de supprimer la classe.' });
+    }
   }
 
   const deleteStudent = (studentId: string) => {

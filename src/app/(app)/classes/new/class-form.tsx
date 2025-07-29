@@ -226,8 +226,8 @@ export default function ClassForm({ initialData }: ClassFormProps) {
 
     if (isEditMode && initialData) {
         updateClass(initialData.id, classData);
-    } else {
-        addClass({ ...classData, schoolId: activeSchoolId! });
+    } else if (activeSchoolId) {
+        addClass({ ...classData, schoolId: activeSchoolId });
     }
   }
 
