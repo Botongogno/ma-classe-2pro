@@ -7,6 +7,7 @@ import { useToast } from "@/hooks/use-toast"
 import { useAuth } from './AuthContext';
 import { addSchoolToFirestore, deleteSchoolFromFirestore, getSchoolsForUser, updateSchoolInFirestore } from '@/services/schoolService';
 import { addClassToFirestore, deleteClassFromFirestore, deleteClassesForSchool, getClassesForSchool, updateClassInFirestore } from '@/services/classService';
+import { addStudentToFirestore, deleteStudentFromFirestore, getStudentsForClass, updateStudentInFirestore, deleteStudentsForClass } from '@/services/studentService';
 
 
 // --- TYPES ---
@@ -103,7 +104,7 @@ interface AppState {
   addClass: (classData: Omit<Class, 'id'>) => void;
   updateClass: (classId: string, data: Omit<Class, 'id' | 'schoolId'>) => void;
   addStudent: (studentData: Omit<Student, 'id'>) => void;
-  updateStudent: (studentId: string, studentData: Omit<Student, 'id' | 'classId'>) => void;
+  updateStudent: (studentId: string, studentData: Omit<Student, 'id'|'classId'>) => void;
   deleteSchool: (schoolId: string) => void;
   deleteClass: (classId: string) => void;
   deleteStudent: (studentId: string) => void;
@@ -152,7 +153,7 @@ const timeToMinutes = (time: string): number => {
 export function AppProvider({ children }: { children: ReactNode }) {
   const [schools, setSchools] = useState<School[]>([]);
   const [classes, setClasses] = useState<Class[]>([]);
-  const [students, setStudents] = useState<Student[]>(() => getInitialState('maClasse2Pro_students', []));
+  const [students, setStudents] = useState<Student[]>([]);
   const [notes, setNotes] = useState<Note[]>(() => getInitialState('maClasse2Pro_notes', []));
   const [events, setEvents] = useState<TimetableEvent[]>(() => getInitialState('maClasse2Pro_events', []));
   const [pedagogicalData, setPedagogicalData] = useState<PedagogicalData>(() => getInitialState('maClasse2Pro_pedagogicalData', {}));
@@ -189,12 +190,23 @@ export function AppProvider({ children }: { children: ReactNode }) {
       setClasses([]);
     }
   }, [activeSchoolId]);
+  
+  // Fetch students for all visible classes
+  useEffect(() => {
+    if (classes.length > 0) {
+        const classIds = classes.map(c => c.id);
+        getStudentsForClass(classIds).then(schoolStudents => {
+            setStudents(schoolStudents);
+        });
+    } else {
+        setStudents([]);
+    }
+  }, [classes]);
 
 
   // Effect to save NON-Firestore data to localStorage whenever it changes
   useEffect(() => {
     try {
-        window.localStorage.setItem('maClasse2Pro_students', JSON.stringify(students));
         window.localStorage.setItem('maClasse2Pro_notes', JSON.stringify(notes));
         window.localStorage.setItem('maClasse2Pro_events', JSON.stringify(events));
         window.localStorage.setItem('maClasse2Pro_pedagogicalData', JSON.stringify(pedagogicalData));
@@ -206,7 +218,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     } catch (error) {
         console.warn(`Error writing to localStorage:`, error);
     }
-  }, [students, notes, events, pedagogicalData, activeSchoolId]);
+  }, [notes, events, pedagogicalData, activeSchoolId]);
   
 
   const addSchool = async (schoolData: SchoolCreationPayload) => {
@@ -279,24 +291,36 @@ export function AppProvider({ children }: { children: ReactNode }) {
     }
   }
 
-  const addStudent = (studentData: Omit<Student, 'id'>) => {
-    const newStudent: Student = {
-        ...studentData,
-        id: `${studentData.classId}-${studentData.name.toLowerCase().replace(/\s+/g, '-')}-${Date.now()}`
-    };
-    setStudents(prev => [...prev, newStudent]);
-     toast({
-      title: "Élève ajouté",
-      description: `${newStudent.name} a été ajouté à la classe.`,
-    });
+  const addStudent = async (studentData: Omit<Student, 'id'>) => {
+    try {
+        const newStudentId = await addStudentToFirestore(studentData);
+        const newStudent: Student = {
+            ...studentData,
+            id: newStudentId,
+        };
+        setStudents(prev => [...prev, newStudent]);
+        toast({
+            title: "Élève ajouté",
+            description: `${newStudent.name} a été ajouté à la classe.`,
+        });
+    } catch (error) {
+        console.error("Error adding student:", error);
+        toast({ variant: 'destructive', title: 'Erreur', description: 'Impossible d\'ajouter l\'élève.' });
+    }
   }
   
-  const updateStudent = (studentId: string, studentData: Omit<Student, 'id' | 'classId'>) => {
-    setStudents(prev => prev.map(s => s.id === studentId ? { ...s, ...studentData } : s));
-    toast({
-      title: "Élève mis à jour",
-      description: `Les informations de ${studentData.name} ont été mises à jour.`,
-    });
+  const updateStudent = async (studentId: string, studentData: Omit<Student, 'id' | 'classId'>) => {
+    try {
+        await updateStudentInFirestore(studentId, studentData);
+        setStudents(prev => prev.map(s => s.id === studentId ? { ...s, ...studentData } : s));
+        toast({
+          title: "Élève mis à jour",
+          description: `Les informations de ${studentData.name} ont été mises à jour.`,
+        });
+    } catch (error) {
+        console.error("Error updating student:", error);
+        toast({ variant: 'destructive', title: 'Erreur', description: 'Impossible de mettre à jour l\'élève.' });
+    }
   };
 
   const deleteSchool = async (schoolId: string) => {
@@ -304,15 +328,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
     if (!schoolToDelete) return;
 
     try {
+        // This will delete classes and students in Firestore
+        await deleteClassesForSchool(schoolId);
         await deleteSchoolFromFirestore(schoolId);
-        await deleteClassesForSchool(schoolId); // This will delete classes in Firestore
         
         setSchools(prev => prev.filter(s => s.id !== schoolId));
         
-        // No need to manually filter classes state, useEffect will handle it.
-        // This part remains local until we migrate students, etc. to Firestore
-        const classesToDelete = classes.filter(c => c.schoolId === schoolId).map(c => c.id);
-        setStudents(prev => prev.filter(s => !classesToDelete.includes(s.classId)));
+        // This part remains local until we migrate events to Firestore
         setEvents(prev => prev.filter(e => e.schoolId !== schoolId));
 
         toast({
@@ -336,11 +358,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
     if (!classToDelete) return;
 
     try {
-      await deleteClassFromFirestore(classId);
+      await deleteClassFromFirestore(classId); // This also deletes students
       setClasses(prev => prev.filter(c => c.id !== classId));
       
-      // Local cleanup for students and events
-      setStudents(prev => prev.filter(s => s.classId !== classId));
+      // Local cleanup for events
       setEvents(prev => prev.map(e => ({...e, classIds: e.classIds.filter(id => id !== classId)})).filter(e => e.classIds.length > 0));
 
       toast({
@@ -354,16 +375,21 @@ export function AppProvider({ children }: { children: ReactNode }) {
     }
   }
 
-  const deleteStudent = (studentId: string) => {
+  const deleteStudent = async (studentId: string) => {
       const studentToDelete = students.find(s => s.id === studentId);
       if (!studentToDelete) return;
-
-      setStudents(prev => prev.filter(s => s.id !== studentId));
-      toast({
-          title: "Élève supprimé",
-          description: `L'élève ${studentToDelete.name} a été retiré.`,
-          variant: "destructive"
-      });
+      try {
+        await deleteStudentFromFirestore(studentId);
+        setStudents(prev => prev.filter(s => s.id !== studentId));
+        toast({
+            title: "Élève supprimé",
+            description: `L'élève ${studentToDelete.name} a été retiré.`,
+            variant: "destructive"
+        });
+      } catch (error) {
+          console.error("Error deleting student:", error);
+          toast({ variant: 'destructive', title: 'Erreur', description: 'Impossible de supprimer l\'élève.' });
+      }
   }
   
   const handleSetActiveSchoolId = (schoolId: string | null) => {
@@ -395,7 +421,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const getSchoolStats = (schoolId: string) => {
     const schoolClasses = classes.filter(c => c.schoolId === schoolId);
-    const totalStudents = schoolClasses.reduce((acc, curr) => acc + getStudentCountForClass(curr.id), 0);
+    const totalStudents = students.filter(s => schoolClasses.some(c => c.id === s.classId)).length;
     return {
       classes: schoolClasses.length,
       students: totalStudents,

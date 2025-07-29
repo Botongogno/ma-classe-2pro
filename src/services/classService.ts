@@ -13,6 +13,7 @@ import {
     where,
     writeBatch
 } from 'firebase/firestore';
+import { deleteStudentsForClass } from './studentService';
 
 const db = getFirestore(app);
 const classesCollection = collection(db, 'classes');
@@ -46,6 +47,9 @@ export const updateClassInFirestore = async (classId: string, classData: Partial
 };
 
 export const deleteClassFromFirestore = async (classId: string): Promise<void> => {
+    // Also delete all students in this class
+    await deleteStudentsForClass(classId);
+    
     const classRef = doc(db, 'classes', classId);
     await deleteDoc(classRef);
 };
@@ -58,6 +62,8 @@ export const deleteClassesForSchool = async (schoolId: string): Promise<void> =>
     
     const batch = writeBatch(db);
     snapshot.docs.forEach(doc => {
+        // Also delete students for each class
+        deleteStudentsForClass(doc.id);
         batch.delete(doc.ref);
     });
 
