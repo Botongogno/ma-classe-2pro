@@ -61,10 +61,15 @@ export interface TimetableEvent {
     label: string; // "Grammaire", "Mathématiques"
 }
 
+export interface PedagogicalCell {
+  content: string;
+  done: boolean;
+}
+
 export interface PedagogicalSheetData {
   competenceAttendue?: string;
   familleDeSituations?: string;
-  cellData?: { [cellId: string]: string };
+  cellData?: { [cellId: string]: PedagogicalCell };
 }
 
 export interface PedagogicalData {
@@ -110,8 +115,9 @@ interface AppState {
   hasConflict: (eventToCheck: Omit<TimetableEvent, 'classIds'> & { id: string, classIds: string[] }) => boolean;
   getPedagogicalData: (classId: string, sequenceNumber: number) => PedagogicalSheetData | undefined;
   updatePedagogicalData: (classId: string, sequenceNumber: number, data: Partial<PedagogicalSheetData>) => void;
-  getPedagogicalCellData: (classId: string, sequenceNumber: number, cellId: string) => string | undefined;
-  updatePedagogicalCellData: (classId: string, sequenceNumber: number, cellId: string, value: string) => void;
+  getPedagogicalCellData: (classId: string, sequenceNumber: number, cellId: string) => PedagogicalCell | undefined;
+  updatePedagogicalCellContent: (classId: string, sequenceNumber: number, cellId: string, content: string) => void;
+  updatePedagogicalCellStatus: (classId: string, sequenceNumber: number, cellId: string, done: boolean) => void;
 }
 
 // --- CONTEXT ---
@@ -464,15 +470,16 @@ export function AppProvider({ children }: { children: ReactNode }) {
     })
   };
   
-  const getPedagogicalCellData = (classId: string, sequenceNumber: number, cellId: string): string | undefined => {
+  const getPedagogicalCellData = (classId: string, sequenceNumber: number, cellId: string): PedagogicalCell | undefined => {
     return pedagogicalData[classId]?.[sequenceNumber]?.cellData?.[cellId];
   }
 
-  const updatePedagogicalCellData = (classId: string, sequenceNumber: number, cellId: string, value: string) => {
+  const updatePedagogicalCellContent = (classId: string, sequenceNumber: number, cellId: string, content: string) => {
     setPedagogicalData(prev => {
         const currentSheetData = prev[classId]?.[sequenceNumber] || {};
         const currentCellData = currentSheetData.cellData || {};
-        const newCellData = { ...currentCellData, [cellId]: value };
+        const currentCell = currentCellData[cellId] || { content: '', done: false };
+        const newCellData = { ...currentCellData, [cellId]: { ...currentCell, content } };
         const updatedData = { ...currentSheetData, cellData: newCellData };
         return {
             ...prev,
@@ -487,6 +494,26 @@ export function AppProvider({ children }: { children: ReactNode }) {
         description: "Le contenu de la cellule a été enregistré.",
     })
   }
+
+  const updatePedagogicalCellStatus = (classId: string, sequenceNumber: number, cellId: string, done: boolean) => {
+     setPedagogicalData(prev => {
+        const currentSheetData = prev[classId]?.[sequenceNumber] || {};
+        const currentCellData = currentSheetData.cellData || {};
+        if (!currentCellData[cellId]) return prev; // Don't update status for empty cells
+
+        const currentCell = currentCellData[cellId];
+        const newCellData = { ...currentCellData, [cellId]: { ...currentCell, done } };
+        const updatedData = { ...currentSheetData, cellData: newCellData };
+        return {
+            ...prev,
+            [classId]: {
+                ...(prev[classId] || {}),
+                [sequenceNumber]: updatedData,
+            },
+        };
+    });
+  }
+
 
   const value = {
     schools,
@@ -521,7 +548,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
     getPedagogicalData,
     updatePedagogicalData,
     getPedagogicalCellData,
-    updatePedagogicalCellData
+    updatePedagogicalCellContent,
+    updatePedagogicalCellStatus
   };
 
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>;

@@ -15,6 +15,7 @@ import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import { getLessonsForSequence, getAnnualLessonsForSubject, LessonSubject } from "@/lib/pedagogical-content"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { Checkbox } from "@/components/ui/checkbox"
 
 const headerStyles = "text-center font-bold p-1 border-r"
 const subHeaderStyles = "text-center font-semibold p-1 border-r text-sm"
@@ -46,7 +47,7 @@ function EditableField({ label, value, onSave }: EditableFieldProps) {
             </div>
              <Dialog open={open} onOpenChange={setOpen}>
                 <DialogTrigger asChild>
-                    <Button variant="ghost" size="icon" className="h-6 w-6 shrink-0">
+                    <Button variant="ghost" size="icon" className="h-6 w-6 shrink-0 print-hidden">
                         <Edit className="h-4 w-4" />
                     </Button>
                 </DialogTrigger>
@@ -88,8 +89,10 @@ interface EditableCellProps {
 }
 
 function EditableCell({ cellId, classId, sequenceNumber, defaultValue, subject, level, className, colSpan }: EditableCellProps) {
-    const { getPedagogicalCellData, updatePedagogicalCellData } = useAppContext();
-    const value = getPedagogicalCellData(classId, sequenceNumber, cellId) ?? defaultValue;
+    const { getPedagogicalCellData, updatePedagogicalCellContent, updatePedagogicalCellStatus } = useAppContext();
+    const cellData = getPedagogicalCellData(classId, sequenceNumber, cellId);
+    const value = cellData?.content ?? defaultValue;
+    const isDone = cellData?.done ?? false;
     
     const [open, setOpen] = useState(false);
     const [currentValue, setCurrentValue] = useState(value);
@@ -100,17 +103,31 @@ function EditableCell({ cellId, classId, sequenceNumber, defaultValue, subject, 
     }, [value, open]);
 
     const handleSave = () => {
-        updatePedagogicalCellData(classId, sequenceNumber, cellId, currentValue);
+        updatePedagogicalCellContent(classId, sequenceNumber, cellId, currentValue);
         setOpen(false);
     }
+
+    const handleStatusChange = (checked: boolean) => {
+        updatePedagogicalCellStatus(classId, sequenceNumber, cellId, checked);
+    }
+
+    const hasContent = value && value.trim() !== '';
 
     return (
         <TableCell className={cn(cellStyles, className, "hover:bg-muted/50 transition-colors")} colSpan={colSpan}>
              <div className="relative group p-1.5 rounded min-h-[4rem] flex flex-col items-start justify-start">
-                <span className="text-left">{value || <span className="text-muted-foreground italic">Vide</span>}</span>
+                 {hasContent && (
+                    <Checkbox
+                        checked={isDone}
+                        onCheckedChange={handleStatusChange}
+                        className="absolute top-1 left-1 h-3.5 w-3.5 print-hidden"
+                        aria-label="Marquer comme fait"
+                     />
+                 )}
+                <span className={cn("text-left pl-5", { 'line-through text-muted-foreground': isDone })}>{value || <span className="text-muted-foreground italic">Vide</span>}</span>
                  <Dialog open={open} onOpenChange={setOpen}>
                     <DialogTrigger asChild>
-                        <Button variant="outline" size="icon" className="h-6 w-6 shrink-0 absolute top-1 right-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                        <Button variant="outline" size="icon" className="h-6 w-6 shrink-0 absolute top-1 right-1 opacity-0 group-hover:opacity-100 transition-opacity print-hidden">
                             <Edit className="h-3 w-3" />
                         </Button>
                     </DialogTrigger>

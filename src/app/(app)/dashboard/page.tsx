@@ -4,10 +4,11 @@
 import React, { useState, useMemo } from 'react'
 import PageHeader from '@/components/page-header'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
-import { ArrowRight, Book, Briefcase, Calendar, Clock, Home, Info, Plus, Users } from 'lucide-react'
+import { ArrowRight, Book, Briefcase, Calendar, Clock, Home, Info, Plus, Users, CheckSquare } from 'lucide-react'
 import Link from 'next/link'
 import { Button } from '@/components/ui/button'
 import { useAppContext } from '@/context/AppContext'
+import CoverageTracker from '@/components/coverage-tracker'
 
 const quickLinks = [
   { href: '/classes/new', label: 'Créer une Classe', icon: Plus },
@@ -17,7 +18,7 @@ const quickLinks = [
 ]
 
 export default function DashboardPage() {
-  const { schools, classes, students } = useAppContext();
+  const { schools, classes, students, activeSchoolId } = useAppContext();
   const [currentDate, setCurrentDate] = useState('')
 
   React.useEffect(() => {
@@ -56,6 +57,33 @@ export default function DashboardPage() {
           </Link>
         ))}
       </div>
+
+       <Card className="shadow-sm mb-6">
+        <CardHeader>
+          <CardTitle className="font-headline text-lg flex items-center gap-2">
+            <CheckSquare className="w-5 h-5 text-primary" />
+            Taux de Couverture du Programme Annuel
+          </CardTitle>
+          <CardDescription>
+            Suivez votre avancement dans le programme pour chaque classe de l'établissement actif.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+            {activeSchoolId ? <CoverageTracker /> : (
+                <div className="flex flex-col items-center justify-center text-center text-muted-foreground h-full py-8">
+                    <Info className="w-8 h-8 mb-4"/>
+                    <p className="font-semibold">Aucun établissement actif sélectionné.</p>
+                    <p className="text-sm">Veuillez sélectionner un établissement pour voir le suivi du programme.</p>
+                     <Button asChild variant="secondary" className="mt-4">
+                        <Link href="/schools">
+                            Sélectionner un établissement
+                        </Link>
+                    </Button>
+                </div>
+            )}
+        </CardContent>
+      </Card>
+
 
       <div className="grid gap-6 lg:grid-cols-5">
         <div className="lg:col-span-3">
