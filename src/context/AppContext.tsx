@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { useToast } from "@/hooks/use-toast"
 import { useAuth } from './AuthContext';
 import { addSchoolToFirestore, deleteSchoolFromFirestore, getSchoolsForUser, updateSchoolInFirestore } from '@/services/schoolService';
+import { addClassToFirestore, deleteClassFromFirestore, deleteClassesForSchool, getClassesForSchool } from '@/services/classService';
 
 
 // --- TYPES ---
@@ -282,9 +283,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
     try {
         await deleteSchoolFromFirestore(schoolId);
+        await deleteClassesForSchool(schoolId); // This will be improved when classes move to firestore
+        
         setSchools(prev => prev.filter(s => s.id !== schoolId));
         
-        // This part remains local until we migrate classes, students, etc.
+        // This part remains local until we migrate classes, students, etc. to Firestore
         const classesToDelete = classes.filter(c => c.schoolId === schoolId).map(c => c.id);
         setClasses(prev => prev.filter(c => c.schoolId !== schoolId));
         setStudents(prev => prev.filter(s => !classesToDelete.includes(s.classId)));
@@ -595,5 +598,3 @@ export function useAppContext() {
   }
   return context;
 }
-
-    
