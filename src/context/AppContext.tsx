@@ -91,7 +91,7 @@ export interface PedagogicalData {
 
 
 type SchoolUpdatePayload = Partial<Omit<School, 'id' | 'image' | 'hint' >>;
-type SchoolCreationPayload = Omit<School, 'id' | 'image' | 'hint'>;
+type SchoolCreationPayload = Omit<School, 'id' | 'image' | 'hint' | 'fullAddress'>;
 
 
 interface AppState {
@@ -728,3 +728,4 @@ export function useAppContext() {
 }
 
     
+
