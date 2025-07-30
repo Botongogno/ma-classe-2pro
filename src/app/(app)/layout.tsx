@@ -12,7 +12,7 @@ import { useIsMobile } from '@/hooks/use-mobile';
 
 function MobileHeader() {
     return (
-      <header className="sticky top-0 z-10 flex h-14 items-center justify-between border-b bg-background/95 px-4 backdrop-blur-sm lg:hidden print-hidden">
+      <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b bg-background/80 px-4 backdrop-blur-sm lg:hidden print-hidden">
         <Sheet>
           <SheetTrigger asChild>
             <Button variant="ghost" size="icon">

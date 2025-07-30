@@ -29,6 +29,7 @@ import { Button } from '../ui/button'
 import { useAuth } from '@/context/AuthContext'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
 import { cn } from '@/lib/utils'
+import { useAppContext } from '@/context/AppContext';
 
 const navGroups = [
   {
@@ -73,6 +74,9 @@ interface SidebarNavProps {
 export function SidebarNav({ isMobile = false }: SidebarNavProps) {
   const pathname = usePathname()
   const { user, logout } = useAuth();
+  const { activeSchoolId, getSchoolById } = useAppContext();
+
+  const activeSchool = getSchoolById(activeSchoolId);
   
   const isLinkActive = (href: string) => {
     return href === '/dashboard' ? pathname === href : pathname.startsWith(href)
@@ -83,16 +87,29 @@ export function SidebarNav({ isMobile = false }: SidebarNavProps) {
       "flex h-screen flex-col border-r bg-sidebar text-sidebar-foreground",
       isMobile ? "w-full" : "w-72 hidden lg:flex print-hidden"
     )}>
-      <div className="flex h-14 items-center border-b p-4">
+      <div className="flex h-14 items-center border-b p-4 border-sidebar-border">
          <div className="flex items-center gap-3">
           <div className="p-2.5 rounded-lg bg-primary">
             <GraduationCap className="text-primary-foreground h-6 w-6" />
           </div>
           <div>
-            <span className="font-bold text-lg font-headline text-primary">MaClasse 2Pro</span>
+            <span className="font-bold text-lg font-headline text-sidebar-foreground">MaClasse 2Pro</span>
           </div>
         </div>
       </div>
+
+       <div className="p-4 space-y-2 border-b border-sidebar-border">
+          <span className="text-xs font-semibold text-sidebar-foreground/70">Établissement Actif</span>
+          <div className="p-2 rounded-md bg-black/20 text-center">
+            {activeSchool ? (
+              <span className="font-bold text-sidebar-foreground">{activeSchool.name}</span>
+            ) : (
+              <span className="text-sm italic text-sidebar-foreground/50">Aucun</span>
+            )}
+          </div>
+      </div>
+
+
       <div className="flex-1 overflow-y-auto p-4">
         <nav className="flex flex-col gap-2">
            {navGroups.map((group) => (
@@ -124,10 +141,10 @@ export function SidebarNav({ isMobile = false }: SidebarNavProps) {
            ))}
         </nav>
       </div>
-       <div className="mt-auto border-t p-4">
+       <div className="mt-auto border-t p-4 border-sidebar-border">
         <DropdownMenu>
             <DropdownMenuTrigger asChild>
-                <Button variant="ghost" className="w-full justify-start p-2 h-auto">
+                <Button variant="ghost" className="w-full justify-start p-2 h-auto text-left hover:bg-sidebar-accent">
                     <div className="flex items-center gap-3">
                         <Avatar className="h-10 w-10">
                         <AvatarImage src={user?.photoURL || `https://placehold.co/40x40?text=${user?.displayName?.charAt(0)}`} alt="User avatar" data-ai-hint="person" />
