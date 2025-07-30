@@ -429,5 +429,3 @@ export default function SchoolForm({ initialData }: SchoolFormProps) {
       </Form>
   )
 }
-
-    
