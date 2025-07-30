@@ -87,6 +87,7 @@ export default function SchoolForm({ initialData }: SchoolFormProps) {
     resolver: zodResolver(formSchema),
     defaultValues: initialData ? {
         ...initialData,
+        establishmentType: initialData.type, // Map 'type' back to 'establishmentType' for the form
         region: initialData.region,
         department: initialData.department,
         arrondissement: initialData.arrondissement,
@@ -132,7 +133,7 @@ export default function SchoolForm({ initialData }: SchoolFormProps) {
   function onSubmit(values: z.infer<typeof formSchema>) {
     const schoolData = {
         name: values.name,
-        type: values.establishmentType,
+        type: values.establishmentType, // This is correct, it will be sent as 'type'
         orders: values.orders,
         address: values.address,
         phone: values.phone,
@@ -145,6 +146,7 @@ export default function SchoolForm({ initialData }: SchoolFormProps) {
         region: values.region,
         department: values.department,
         arrondissement: values.arrondissement,
+        establishmentType: values.establishmentType, // Add this to match the creation payload
     };
 
     if (isEditMode && initialData) {
@@ -152,7 +154,7 @@ export default function SchoolForm({ initialData }: SchoolFormProps) {
     } else {
         addSchool(schoolData);
     }
-     router.push('/schools');
+    // router.push('/schools'); // This is handled in the context now
   }
 
   return (
@@ -450,3 +452,5 @@ export default function SchoolForm({ initialData }: SchoolFormProps) {
       </Form>
   )
 }
+
+    

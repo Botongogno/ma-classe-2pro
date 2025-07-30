@@ -251,8 +251,21 @@ export function AppProvider({ children }: { children: ReactNode }) {
     try {
         const newSchoolId = await addSchoolToFirestore(schoolData, user.uid);
         const newSchool: School = {
-            ...schoolData,
             id: newSchoolId,
+            name: schoolData.name,
+            type: schoolData.establishmentType,
+            address: schoolData.address,
+            phone: schoolData.phone,
+            whatsapp: schoolData.whatsapp,
+            email: schoolData.email,
+            nationalRanking: schoolData.nationalRanking,
+            status: schoolData.status,
+            otherDenomination: schoolData.otherDenomination,
+            regime: schoolData.regime,
+            region: schoolData.region,
+            department: schoolData.department,
+            arrondissement: schoolData.arrondissement,
+            orders: schoolData.orders,
             image: `https://placehold.co/600x400?text=${encodeURIComponent(schoolData.name)}`,
             hint: 'school building',
             fullAddress: `${schoolData.arrondissement}, ${schoolData.department}, ${schoolData.region}`,
@@ -495,7 +508,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     return notes.filter(n => n.epreuve === epreuve && n.sequence === sequence && n.trimestre === trimestre);
   }
 
-  const calculateSequentialNote = useCallback((note: { cc: number | null, ds: number | null }): number | null => {
+  const calculateFlexibleSequentialNote = useCallback((note: { cc: number | null, ds: number | null }): number | null => {
     const { cc, ds } = note;
     const ccExists = cc !== null && cc !== undefined;
     const dsExists = ds !== null && ds !== undefined;
@@ -703,7 +716,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     getStudentCountForClass,
     saveNotes,
     getNotesFor,
-    calculateSequentialNote,
+    calculateSequentialNote: calculateFlexibleSequentialNote,
     getAppreciation,
     addEvent,
     updateEvent,
@@ -728,4 +741,3 @@ export function useAppContext() {
 }
 
     
-

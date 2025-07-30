@@ -19,6 +19,9 @@ type SchoolDocument = Omit<School, 'id' | 'image' | 'hint' | 'fullAddress'> & {
     userId: string;
 };
 
+// This is the payload for creating a new school document
+type SchoolCreationPayload = Omit<School, 'id' | 'image' | 'hint' | 'fullAddress'>;
+
 
 export const getSchoolsForUser = async (userId: string): Promise<School[]> => {
     const q = query(schoolsCollection, where("userId", "==", userId));
@@ -30,17 +33,15 @@ export const getSchoolsForUser = async (userId: string): Promise<School[]> => {
             id: doc.id,
             image: `https://placehold.co/600x400?text=${encodeURIComponent(data.name)}`, // Generate placeholder on the fly
             hint: 'school building',
-            fullAddress: `${data.arrondissement}, ${data.department}, ${data.region}`,
+            fullAddress: `${data.arrondissement || ''}, ${data.department || ''}, ${data.region || ''}`,
         }
     });
 };
 
-export const addSchoolToFirestore = async (schoolData: Omit<School, 'id' | 'image' | 'hint'>, userId: string): Promise<string> => {
-    // The full schoolData object now contains region, department, etc.
-    // The previous error was here. It was trying to destructure something that wasn't there.
-    // Now we pass the full schoolData object correctly.
+export const addSchoolToFirestore = async (schoolData: SchoolCreationPayload, userId: string): Promise<string> => {
     const docToAdd: SchoolDocument = {
         ...schoolData,
+        establishmentType: schoolData.type, // Map 'type' from form to 'establishmentType' if needed, or adjust form
         userId,
     };
     const docRef = await addDoc(schoolsCollection, docToAdd);
@@ -62,3 +63,5 @@ export const deleteSchoolFromFirestore = async (schoolId: string): Promise<void>
     const schoolRef = doc(db, 'schools', schoolId);
     await deleteDoc(schoolRef);
 };
+
+    
