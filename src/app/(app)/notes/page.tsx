@@ -1,4 +1,5 @@
 
+
 'use client'
 
 import React, { useState, useMemo, useEffect, useCallback, useRef } from 'react'
@@ -173,19 +174,18 @@ export default function NotesPage() {
     };
   }, [studentsWithNotes, saveStatus, handleSaveNotes]);
 
-
-  const calculateFlexibleSequentialNote = (student: StudentWithNotes): number | null => {
+  const calculateFlexibleSequentialNote = useCallback((student: StudentWithNotes): number | null => {
     switch (evaluationMode) {
       case 'cc_only':
         return student.cc;
       case 'ds_only':
         return student.ds;
       case 'complete':
-        return calculateNote(student);
+        return calculateSequentialNote(student);
       default:
         return null;
     }
-  };
+  }, [evaluationMode, calculateSequentialNote]);
   
   const studentData = useMemo(() => {
     const studentsWithCalculatedNotes = studentsWithNotes.map(student => ({
@@ -216,7 +216,7 @@ export default function NotesPage() {
       const appreciation = getAppreciation(studentWithNote.sequentialNote);
       return { ...student, rank, appreciation, sequentialNote: studentWithNote.sequentialNote };
     });
-  }, [studentsWithNotes, evaluationMode, calculateNote, getAppreciation]);
+  }, [studentsWithNotes, calculateFlexibleSequentialNote, getAppreciation]);
   
   const pageTitle = `Saisie des notes ${selectedEpreuve ? `- ${selectedEpreuve}` : ''}`;
   

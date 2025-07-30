@@ -123,7 +123,7 @@ interface AppState {
   addEvent: (eventData: Omit<TimetableEvent, 'id' | 'schoolId'>) => Promise<boolean>;
   updateEvent: (eventId: string, eventData: Omit<TimetableEvent, 'id' | 'schoolId'>) => Promise<boolean>;
   deleteEvent: (eventId: string) => void;
-  hasConflict: (eventToCheck: Omit<TimetableEvent, 'classIds'> & { id: string, classIds: string[] }) => boolean;
+  hasConflict: (eventToCheck: Omit<TimetableEvent, 'schoolId'| 'id'> & { id?: string | null }) => boolean;
   getPedagogicalData: (classId: string, sequenceNumber: number) => PedagogicalSheetData | undefined;
   updatePedagogicalData: (classId: string, sequenceNumber: number, data: Partial<PedagogicalSheetData>) => void;
   getPedagogicalCellData: (classId: string, sequenceNumber: number, cellId: string) => PedagogicalCell | undefined;
@@ -519,34 +519,24 @@ export function AppProvider({ children }: { children: ReactNode }) {
     return { text: 'CNM', color: 'bg-red-600' };
   }, []);
 
-  const hasConflict = (eventToCheck: Omit<TimetableEvent, 'classIds'> & { id: string, classIds: string[] }): boolean => {
+  const hasConflict = (eventToCheck: Omit<TimetableEvent, 'schoolId'| 'id'> & { id?: string | null }): boolean => {
+    if (!activeSchoolId) return false;
     const newStart = timeToMinutes(eventToCheck.startTime);
     const newEnd = timeToMinutes(eventToCheck.endTime);
-
-    for (const existingEvent of events) {
-      // Don't compare event with itself when updating
-      if (existingEvent.id === eventToCheck.id) continue;
-
-      // Check for conflicts only on the same day
+  
+    // Get events for the current school, excluding the one being edited.
+    const otherEvents = events.filter(e => e.schoolId === activeSchoolId && e.id !== eventToCheck.id);
+  
+    for (const existingEvent of otherEvents) {
       if (existingEvent.day !== eventToCheck.day) continue;
-      
-      // Check for same teacher conflict
-      if(existingEvent.schoolId === eventToCheck.schoolId) {
-          const existingStart = timeToMinutes(existingEvent.startTime);
-          const existingEnd = timeToMinutes(existingEvent.endTime);
-           if (newStart < existingEnd && newEnd > existingStart) {
-                return true;
-           }
-      }
-
-      // Check for same class conflict
-      const classConflict = eventToCheck.classIds.some(classId => existingEvent.classIds.includes(classId));
-      if(classConflict) {
-          const existingStart = timeToMinutes(existingEvent.startTime);
-          const existingEnd = timeToMinutes(existingEvent.endTime);
-           if (newStart < existingEnd && newEnd > existingStart) {
-                return true;
-           }
+  
+      const existingStart = timeToMinutes(existingEvent.startTime);
+      const existingEnd = timeToMinutes(existingEvent.endTime);
+  
+      // Check for overlap
+      if (newStart < existingEnd && newEnd > existingStart) {
+        // Teacher has a conflict regardless of class
+        return true; 
       }
     }
     return false;
@@ -555,11 +545,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const addEvent = async (eventData: Omit<TimetableEvent, 'id' | 'schoolId'>): Promise<boolean> => {
     if (!activeSchoolId) return false;
 
-    if (hasConflict({ ...eventData, schoolId: activeSchoolId, id: ''})) {
+    if (hasConflict({ ...eventData, id: null })) {
         toast({
             variant: 'destructive',
             title: 'Conflit d\'horaire détecté',
-            description: 'Un autre cours est déjà programmé sur ce créneau. Veuillez choisir un autre horaire.',
+            description: 'Un autre cours est déjà programmé sur ce créneau pour vous. Veuillez choisir un autre horaire.',
         });
         return false;
     }
@@ -584,11 +574,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const updateEvent = async (eventId: string, eventData: Omit<TimetableEvent, 'id' | 'schoolId'>): Promise<boolean> => {
     if (!activeSchoolId) return false;
 
-    if (hasConflict({ ...eventData, schoolId: activeSchoolId, id: eventId })) {
+    if (hasConflict({ ...eventData, id: eventId })) {
         toast({
             variant: 'destructive',
             title: 'Conflit d\'horaire détecté',
-            description: 'Un autre cours est déjà programmé sur ce créneau. Veuillez choisir un autre horaire.',
+            description: 'Un autre cours est déjà programmé sur ce créneau pour vous. Veuillez choisir un autre horaire.',
         });
         return false;
     }
