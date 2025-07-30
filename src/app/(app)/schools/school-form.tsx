@@ -87,9 +87,9 @@ export default function SchoolForm({ initialData }: SchoolFormProps) {
     resolver: zodResolver(formSchema),
     defaultValues: initialData ? {
         ...initialData,
-        region: initialData.fullAddress?.split(', ')[2] || '',
-        department: initialData.fullAddress?.split(', ')[1] || '',
-        arrondissement: initialData.fullAddress?.split(', ')[0] || '',
+        region: initialData.region,
+        department: initialData.department,
+        arrondissement: initialData.arrondissement,
     } : {
         name: "",
         establishmentType: "",
@@ -130,14 +130,11 @@ export default function SchoolForm({ initialData }: SchoolFormProps) {
 
 
   function onSubmit(values: z.infer<typeof formSchema>) {
-    const fullAddress = `${values.arrondissement}, ${values.department}, ${values.region}`;
-    
     const schoolData = {
         name: values.name,
         type: values.establishmentType,
         orders: values.orders,
         address: values.address,
-        fullAddress: fullAddress,
         phone: values.phone,
         whatsapp: values.whatsapp,
         email: values.email,
@@ -145,6 +142,9 @@ export default function SchoolForm({ initialData }: SchoolFormProps) {
         status: values.status,
         otherDenomination: values.otherDenomination,
         regime: values.regime,
+        region: values.region,
+        department: values.department,
+        arrondissement: values.arrondissement,
     };
 
     if (isEditMode && initialData) {

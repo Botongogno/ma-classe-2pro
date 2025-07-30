@@ -186,19 +186,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     resetPassword,
   };
 
-  // This logic is what causes the long loading screen.
-  // We can optimize it by rendering the children directly and letting the useEffect handle redirection.
-  // const authPages = ['/login', '/register', '/forgot-password'];
-  // const isAuthPage = authPages.includes(pathname);
-  
-  // if(loading || (!user && !isAuthPage) || (user && isAuthPage)) {
-  //   return (
-  //       <div className="flex h-screen w-full items-center justify-center">
-  //           <div className="h-10 w-10 animate-spin rounded-full border-4 border-primary border-t-transparent" />
-  //       </div>
-  //   )
-  // }
-
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 
