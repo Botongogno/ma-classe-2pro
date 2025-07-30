@@ -8,6 +8,7 @@ import { useAuth } from './AuthContext';
 import { addSchoolToFirestore, deleteSchoolFromFirestore, getSchoolsForUser, updateSchoolInFirestore } from '@/services/schoolService';
 import { addClassToFirestore, deleteClassFromFirestore, deleteClassesForSchool, getClassesForSchool, updateClassInFirestore } from '@/services/classService';
 import { addStudentToFirestore, deleteStudentFromFirestore, getStudentsForClass, updateStudentInFirestore, deleteStudentsForClass } from '@/services/studentService';
+import { getNotesForStudents, saveNotesToFirestore, deleteNotesForStudent } from '@/services/noteService';
 
 
 // --- TYPES ---
@@ -154,7 +155,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [schools, setSchools] = useState<School[]>([]);
   const [classes, setClasses] = useState<Class[]>([]);
   const [students, setStudents] = useState<Student[]>([]);
-  const [notes, setNotes] = useState<Note[]>(() => getInitialState('maClasse2Pro_notes', []));
+  const [notes, setNotes] = useState<Note[]>([]);
   const [events, setEvents] = useState<TimetableEvent[]>(() => getInitialState('maClasse2Pro_events', []));
   const [pedagogicalData, setPedagogicalData] = useState<PedagogicalData>(() => getInitialState('maClasse2Pro_pedagogicalData', {}));
   const [activeSchoolId, setActiveSchoolId] = useState<string | null>(() => getInitialState('maClasse2Pro_activeSchoolId', null));
@@ -193,15 +194,24 @@ export function AppProvider({ children }: { children: ReactNode }) {
     }
   }, [activeSchoolId]);
   
-  // Fetch students for all visible classes
+  // Fetch students and notes for all visible classes
   useEffect(() => {
     if (classes.length > 0) {
         const classIds = classes.map(c => c.id);
         getStudentsForClass(classIds).then(schoolStudents => {
             setStudents(schoolStudents);
+            const studentIds = schoolStudents.map(s => s.id);
+            if (studentIds.length > 0) {
+                getNotesForStudents(studentIds).then(studentNotes => {
+                    setNotes(studentNotes);
+                });
+            } else {
+                setNotes([]);
+            }
         });
     } else {
         setStudents([]);
+        setNotes([]);
     }
   }, [classes]);
 
@@ -209,7 +219,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
   // Effect to save NON-Firestore data to localStorage whenever it changes
   useEffect(() => {
     try {
-        window.localStorage.setItem('maClasse2Pro_notes', JSON.stringify(notes));
         window.localStorage.setItem('maClasse2Pro_events', JSON.stringify(events));
         window.localStorage.setItem('maClasse2Pro_pedagogicalData', JSON.stringify(pedagogicalData));
         if (activeSchoolId) {
@@ -220,7 +229,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     } catch (error) {
         console.warn(`Error writing to localStorage:`, error);
     }
-  }, [notes, events, pedagogicalData, activeSchoolId]);
+  }, [events, pedagogicalData, activeSchoolId]);
   
 
   const addSchool = async (schoolData: SchoolCreationPayload) => {
@@ -378,9 +387,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
       const studentToDelete = students.find(s => s.id === studentId);
       if (!studentToDelete) return;
       try {
+        await deleteNotesForStudent(studentId);
         await deleteStudentFromFirestore(studentId);
         setStudents(prev => prev.filter(s => s.id !== studentId));
-        setNotes(prev => prev.filter(n => n.studentId !== studentId));
         toast({
             title: "Élève supprimé",
             description: `L'élève ${studentToDelete.name} a été retiré.`,
@@ -428,24 +437,44 @@ export function AppProvider({ children }: { children: ReactNode }) {
     }
   }
 
-  const saveNotes = (notesToSave: Note[], silent = false) => {
-    setNotes(prevNotes => {
-        const otherNotes = prevNotes.filter(n => 
-            !notesToSave.some(nts => 
-                nts.studentId === n.studentId &&
-                nts.epreuve === n.epreuve &&
-                nts.sequence === n.sequence &&
-                nts.trimestre === n.trimestre
-            )
-        );
-        return [...otherNotes, ...notesToSave];
-    });
+  const saveNotes = async (notesToSave: Note[], silent = false) => {
+    try {
+        await saveNotesToFirestore(notesToSave);
 
-    if (!silent) {
-        toast({
-            title: "Notes enregistrées !",
-            description: "Les notes ont été sauvegardées avec succès.",
+        // Update local state for immediate UI feedback
+        setNotes(prevNotes => {
+            const updatedNotes = [...prevNotes];
+            notesToSave.forEach(noteToSave => {
+                const index = updatedNotes.findIndex(n => 
+                    n.studentId === noteToSave.studentId &&
+                    n.epreuve === noteToSave.epreuve &&
+                    n.sequence === noteToSave.sequence &&
+                    n.trimestre === noteToSave.trimestre
+                );
+                if (index !== -1) {
+                    updatedNotes[index] = noteToSave;
+                } else {
+                    updatedNotes.push(noteToSave);
+                }
+            });
+            return updatedNotes;
         });
+
+        if (!silent) {
+            toast({
+                title: "Notes enregistrées !",
+                description: "Les notes ont été sauvegardées avec succès.",
+            });
+        }
+    } catch (error) {
+        console.error("Error saving notes:", error);
+        if (!silent) {
+            toast({
+                variant: 'destructive',
+                title: 'Erreur de sauvegarde',
+                description: 'Impossible d\'enregistrer les notes.',
+            });
+        }
     }
   };
 

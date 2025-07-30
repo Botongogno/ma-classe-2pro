@@ -39,7 +39,7 @@ type SaveStatus = 'idle' | 'unsaved' | 'saving' | 'saved';
 
 
 export default function NotesPage() {
-  const { classes, students: allStudents, activeSchoolId, saveNotes, getNotesFor, calculateSequentialNote: calculateNote, getAppreciation } = useAppContext();
+  const { classes, students: allStudents, activeSchoolId, saveNotes, getNotesFor, calculateSequentialNote, getAppreciation } = useAppContext();
   const schoolClasses = useMemo(() => classes.filter(c => c.schoolId === activeSchoolId), [classes, activeSchoolId]);
   
   const [selectedClassId, setSelectedClassId] = useState<string | undefined>(schoolClasses[0]?.id);
@@ -74,8 +74,8 @@ export default function NotesPage() {
 
 
   // Function to save notes
-  const handleSaveNotes = useCallback(() => {
-    if (saveStatus !== 'unsaved') return;
+  const handleSaveNotes = useCallback(async () => {
+    if (saveStatus !== 'unsaved' || !selectedClassId || !selectedEpreuve) return;
 
     setSaveStatus('saving');
     const notesToSave: Note[] = studentsWithNotes.map(s => ({
@@ -86,13 +86,14 @@ export default function NotesPage() {
         cc: s.cc,
         ds: s.ds,
     }));
-    saveNotes(notesToSave, true); // silent save
+    
+    await saveNotes(notesToSave, true); // silent save
     
     setTimeout(() => {
       setSaveStatus('saved');
       setTimeout(() => setSaveStatus('idle'), 2000);
     }, 1000);
-  }, [studentsWithNotes, selectedEpreuve, selectedSequence, selectedTrimestre, saveNotes, saveStatus]);
+  }, [studentsWithNotes, selectedEpreuve, selectedSequence, selectedTrimestre, saveNotes, saveStatus, selectedClassId]);
 
 
   // Load students for the selected class and populate with existing notes
@@ -351,7 +352,7 @@ export default function NotesPage() {
             <div className="overflow-x-auto">
               <Table>
                 <TableHeader>
-                  <TableRow className="bg-muted/50">
+                  <TableRow className="bg-muted/50 hover:bg-muted/50">
                     <TableHead className="w-[250px] font-bold text-primary sticky left-0 bg-muted/50">Élève</TableHead>
                     <TableHead className="text-center">Contrôle Continu (CC)</TableHead>
                     <TableHead className="text-center">Devoir Surveillé (DS)</TableHead>
