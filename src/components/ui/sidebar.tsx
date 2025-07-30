@@ -210,7 +210,7 @@ const Sidebar = React.forwardRef<
       <div
         ref={ref}
         className={cn(
-          "group peer md:block text-sidebar-foreground",
+          "group peer hidden md:block text-sidebar-foreground",
           className
         )}
         data-state={state}
@@ -758,5 +758,3 @@ export {
   SidebarTrigger,
   useSidebar,
 }
-
-    
