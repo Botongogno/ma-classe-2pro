@@ -105,7 +105,7 @@ interface AppState {
   addSchool: (school: SchoolCreationPayload) => void;
   updateSchool: (schoolId: string, data: SchoolUpdatePayload) => void;
   addClass: (classData: Omit<Class, 'id'>) => void;
-  updateClass: (classId: string, data: Omit<Class, 'id' | 'schoolId'>) => void;
+  updateClass: (classId: string, data: Partial<Omit<Class, 'id' | 'schoolId'>>) => void;
   addStudent: (studentData: Omit<Student, 'id'>) => void;
   updateStudent: (studentId: string, studentData: Omit<Student, 'id'|'classId'>) => void;
   deleteSchool: (schoolId: string) => void;
@@ -269,9 +269,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const updateSchool = async (schoolId: string, data: SchoolUpdatePayload) => {
     try {
+        await updateSchoolInFirestore(schoolId, data);
         const fullAddress = `${data.arrondissement}, ${data.department}, ${data.region}`;
         const dataToUpdate = { ...data, fullAddress };
-        await updateSchoolInFirestore(schoolId, dataToUpdate);
         setSchools(prev => prev.map(s => s.id === schoolId ? { ...s, ...dataToUpdate } : s));
         toast({ title: 'Établissement mis à jour !', description: 'Les informations ont été modifiées.' });
         router.push('/schools');
@@ -300,7 +300,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     }
   }
 
-  const updateClass = async (classId: string, data: Omit<Class, 'id' | 'schoolId'>) => {
+  const updateClass = async (classId: string, data: Partial<Omit<Class, 'id' | 'schoolId'>>) => {
     try {
       await updateClassInFirestore(classId, data);
       setClasses(prev => prev.map(c => c.id === classId ? { ...c, ...data } : c));
@@ -535,9 +535,14 @@ export function AppProvider({ children }: { children: ReactNode }) {
       const existingStart = timeToMinutes(existingEvent.startTime);
       const existingEnd = timeToMinutes(existingEvent.endTime);
   
-      // Check for overlap
+      // Check for overlap, but only if they don't share any classes
+      const sharesClass = eventToCheck.classIds.some(id => existingEvent.classIds.includes(id));
+
       if (newStart < existingEnd && newEnd > existingStart) {
-        // Teacher has a conflict regardless of class
+        // If they share a class, it's a conflict
+        if (sharesClass) return true;
+        // If they don't share a class, it is a potential conflict for the teacher
+        // The current implementation assumes one teacher, so any overlap is a conflict.
         return true; 
       }
     }

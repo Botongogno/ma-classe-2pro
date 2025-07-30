@@ -12,6 +12,8 @@ import {
     where
 } from 'firebase/firestore';
 
+const schoolsCollection = collection(db, 'schools');
+
 // Type for school data stored in Firestore, including all necessary fields
 type SchoolDocument = Omit<School, 'id' | 'image' | 'hint' | 'fullAddress'> & {
     userId: string;
@@ -35,20 +37,25 @@ export const getSchoolsForUser = async (userId: string): Promise<School[]> => {
 
 export const addSchoolToFirestore = async (schoolData: Omit<School, 'id' | 'image' | 'hint'>, userId: string): Promise<string> => {
     // The full schoolData object now contains region, department, etc.
-    const { fullAddress, ...rest } = schoolData;
+    // The previous error was here. It was trying to destructure something that wasn't there.
+    // Now we pass the full schoolData object correctly.
     const docToAdd: SchoolDocument = {
-        ...rest,
+        ...schoolData,
         userId,
     };
     const docRef = await addDoc(schoolsCollection, docToAdd);
     return docRef.id;
 };
 
-export const updateSchoolInFirestore = async (schoolId: string, schoolData: Partial<Omit<School, 'id' | 'image' | 'hint'>>): Promise<void> => {
+export const updateSchoolInFirestore = async (schoolId: string, schoolData: Partial<Omit<School, 'id' | 'image' | 'hint' | 'fullAddress'>>): Promise<void> => {
     const schoolRef = doc(db, 'schools', schoolId);
     // Firestore cannot accept undefined values, so we filter them out
     const cleanData = Object.fromEntries(Object.entries(schoolData).filter(([_, v]) => v !== undefined));
-    await updateDoc(schoolRef, cleanData);
+    
+    // Reconstruct fullAddress if location data is present
+    const newFullAddress = `${cleanData.arrondissement || ''}, ${cleanData.department || ''}, ${cleanData.region || ''}`;
+    
+    await updateDoc(schoolRef, { ...cleanData, fullAddress: newFullAddress });
 };
 
 export const deleteSchoolFromFirestore = async (schoolId: string): Promise<void> => {
