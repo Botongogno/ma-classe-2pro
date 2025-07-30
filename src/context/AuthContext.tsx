@@ -160,17 +160,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
   
   useEffect(() => {
-    if (loading) return;
-
+    // We don't want to block rendering for the auth check anymore,
+    // to allow offline data to be visible immediately.
+    // The AppLayout will now handle showing a loading state or the content.
     const authPages = ['/login', '/register', '/forgot-password'];
     const isAuthPage = authPages.includes(pathname);
     
-    if (!user && !isAuthPage) {
-        router.push('/login');
-    }
-    
-    if (user && isAuthPage) {
-        router.push('/dashboard');
+    if (!loading) {
+      if (!user && !isAuthPage) {
+          router.push('/login');
+      }
+      
+      if (user && isAuthPage) {
+          router.push('/dashboard');
+      }
     }
 
   }, [user, loading, pathname, router]);

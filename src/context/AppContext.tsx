@@ -8,7 +8,7 @@ import { useAuth } from './AuthContext';
 import { addSchoolToFirestore, deleteSchoolFromFirestore, getSchoolsForUser, updateSchoolInFirestore } from '@/services/schoolService';
 import { addClassToFirestore, deleteClassFromFirestore, deleteClassesForSchool, getClassesForSchool, updateClassInFirestore } from '@/services/classService';
 import { addStudentToFirestore, deleteStudentFromFirestore, getStudentsForClass, updateStudentInFirestore, deleteStudentsForClass } from '@/services/studentService';
-import { getNotesForStudents, saveNotesToFirestore, deleteNotesForStudent, deleteNotesForStudents } from '@/services/noteService';
+import { getNotesForStudents, saveNotesToFirestore, deleteNotesForStudents } from '@/services/noteService';
 import { addEventToFirestore, deleteEventFromFirestore, getEventsForSchool, updateEventInFirestore, deleteEventsForSchool } from '@/services/timetableService';
 import { getPedagogicalDataForClasses, updatePedagogicalDataInFirestore, deletePedagogicalDataForClass } from '@/services/pedagogicalService';
 
@@ -91,7 +91,7 @@ export interface PedagogicalData {
 
 
 type SchoolUpdatePayload = Partial<Omit<School, 'id' | 'image' | 'hint' >>;
-type SchoolCreationPayload = Omit<School, 'id' | 'image' | 'hint' | 'fullAddress'>;
+export type SchoolCreationPayload = Omit<School, 'id' | 'image' | 'hint' | 'fullAddress'>;
 
 
 interface AppState {
@@ -249,19 +249,16 @@ export function AppProvider({ children }: { children: ReactNode }) {
         return;
     }
     try {
-        // 1. Save to Firestore
         const newSchoolId = await addSchoolToFirestore(schoolData, user.uid);
         
-        // 2. Construct the full school object for the UI
         const newSchool: School = {
             id: newSchoolId,
             ...schoolData,
             image: `https://placehold.co/600x400?text=${encodeURIComponent(schoolData.name)}`,
             hint: 'school building',
-            fullAddress: `${schoolData.arrondissement}, ${schoolData.department}, ${schoolData.region}`,
+            fullAddress: [schoolData.arrondissement, schoolData.department, schoolData.region].filter(Boolean).join(', '),
         };
         
-        // 3. Update local state
         setSchools(prev => [...prev, newSchool]);
         setActiveSchoolId(newSchool.id);
         toast({ title: 'Établissement ajouté !', description: `L'établissement ${newSchool.name} a été créé.` });
@@ -731,5 +728,3 @@ export function useAppContext() {
   }
   return context;
 }
-
-    

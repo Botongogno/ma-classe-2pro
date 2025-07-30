@@ -9,7 +9,8 @@ import {
     deleteDoc, 
     doc,
     query,
-    where
+    where,
+    getDoc
 } from 'firebase/firestore';
 
 const schoolsCollection = collection(db, 'schools');
@@ -32,7 +33,7 @@ export const getSchoolsForUser = async (userId: string): Promise<School[]> => {
             image: `https://placehold.co/600x400?text=${encodeURIComponent(data.name)}`,
             hint: 'school building',
             fullAddress: fullAddress,
-        }
+        } as School;
     });
 };
 
@@ -47,10 +48,20 @@ export const addSchoolToFirestore = async (schoolData: SchoolCreationPayload, us
 
 export const updateSchoolInFirestore = async (schoolId: string, schoolData: Partial<SchoolCreationPayload>): Promise<void> => {
     const schoolRef = doc(db, 'schools', schoolId);
-    const cleanData = Object.fromEntries(Object.entries(schoolData).filter(([_, v]) => v !== undefined));
     
-    // Reconstruct fullAddress if location data is present
-    const existingData = (await getDocs(query(schoolsCollection, where("__name__", "==", schoolId)))).docs[0]?.data();
+    // Fetch existing document to safely merge data
+    const docSnap = await getDoc(schoolRef);
+    if (!docSnap.exists()) {
+        throw new Error("School document not found!");
+    }
+    const existingData = docSnap.data();
+
+    // Create a clean payload with only defined values from the update
+    const cleanData = Object.fromEntries(
+      Object.entries(schoolData).filter(([_, v]) => v !== undefined)
+    );
+    
+    // Reconstruct fullAddress if location data is present in the update
     const newFullAddress = [
         cleanData.arrondissement || existingData?.arrondissement, 
         cleanData.department || existingData?.department, 
@@ -64,5 +75,3 @@ export const deleteSchoolFromFirestore = async (schoolId: string): Promise<void>
     const schoolRef = doc(db, 'schools', schoolId);
     await deleteDoc(schoolRef);
 };
-
-    

@@ -4,9 +4,9 @@
 import React, { useState } from 'react';
 import { SidebarNav } from '@/components/layout/sidebar-nav'
 import { Button } from '@/components/ui/button'
-import { Bell, PanelLeft } from 'lucide-react'
+import { Bell, PanelLeft, Loader2 } from 'lucide-react'
 import { AppProvider } from '@/context/AppContext'
-import { AuthProvider } from '@/context/AuthContext'
+import { AuthProvider, useAuth } from '@/context/AuthContext'
 import { Sheet, SheetContent, SheetTrigger, SheetTitle } from '@/components/ui/sheet'
 
 function MobileHeader({ onMenuClick }: { onMenuClick: () => void }) {
@@ -28,29 +28,53 @@ function MobileHeader({ onMenuClick }: { onMenuClick: () => void }) {
     );
 }
 
-
-export default function AppLayout({ children }: { children: React.ReactNode }) {
+function MainLayout({ children }: { children: React.ReactNode }) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const { loading, user } = useAuth();
+
+  if (loading) {
+    return (
+      <div className="flex h-screen w-full items-center justify-center bg-background">
+        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+      </div>
+    );
+  }
+
+  if (!user) {
+    // This case should be handled by the router in AuthContext,
+    // but as a fallback, we can show a loading or redirecting state.
+     return (
+      <div className="flex h-screen w-full items-center justify-center bg-background">
+        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+      </div>
+    );
+  }
 
   return (
+    <AppProvider>
+      <div className="flex min-h-screen w-full bg-background">
+          <Sheet open={mobileMenuOpen} onOpenChange={setMobileMenuOpen}>
+              <SidebarNav isMobile={false} />
+              <div className="flex flex-1 flex-col">
+                  <MobileHeader onMenuClick={() => setMobileMenuOpen(true)} />
+                  <main className="flex-1 p-4 sm:p-6 lg:p-8 print:p-0">
+                      {children}
+                  </main>
+              </div>
+              <SheetContent side="left" className="p-0 w-72 bg-sidebar text-sidebar-foreground border-sidebar-border">
+                   <SheetTitle className="sr-only">Menu Principal</SheetTitle>
+                   <SidebarNav isMobile={true} onLinkClick={() => setMobileMenuOpen(false)} />
+              </SheetContent>
+          </Sheet>
+      </div>
+    </AppProvider>
+  );
+}
+
+export default function AppLayout({ children }: { children: React.ReactNode }) {
+  return (
     <AuthProvider>
-        <AppProvider>
-            <div className="flex min-h-screen w-full bg-background">
-                <Sheet open={mobileMenuOpen} onOpenChange={setMobileMenuOpen}>
-                    <SidebarNav isMobile={false} />
-                    <div className="flex flex-1 flex-col">
-                        <MobileHeader onMenuClick={() => setMobileMenuOpen(true)} />
-                        <main className="flex-1 p-4 sm:p-6 lg:p-8 print:p-0">
-                            {children}
-                        </main>
-                    </div>
-                    <SheetContent side="left" className="p-0 w-72 bg-sidebar text-sidebar-foreground border-sidebar-border">
-                         <SheetTitle className="sr-only">Menu Principal</SheetTitle>
-                         <SidebarNav isMobile={true} onLinkClick={() => setMobileMenuOpen(false)} />
-                    </SheetContent>
-                </Sheet>
-            </div>
-        </AppProvider>
+      <MainLayout>{children}</MainLayout>
     </AuthProvider>
   )
 }
