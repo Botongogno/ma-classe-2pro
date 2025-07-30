@@ -13,6 +13,7 @@ import {
     writeBatch
 } from 'firebase/firestore';
 import { deleteStudentsForClass } from './studentService';
+import { deletePedagogicalDataForClass } from './pedagogicalService';
 
 const classesCollection = collection(db, 'classes');
 
@@ -45,8 +46,9 @@ export const updateClassInFirestore = async (classId: string, classData: Partial
 };
 
 export const deleteClassFromFirestore = async (classId: string): Promise<void> => {
-    // Also delete all students in this class
+    // Also delete all students in this class and pedagogical data
     await deleteStudentsForClass(classId);
+    await deletePedagogicalDataForClass(classId);
     
     const classRef = doc(db, 'classes', classId);
     await deleteDoc(classRef);
@@ -60,11 +62,14 @@ export const deleteClassesForSchool = async (schoolId: string): Promise<void> =>
     
     const batch = writeBatch(db);
     
-    // Create an array of promises for deleting students
-    const deleteStudentPromises = snapshot.docs.map(classDoc => deleteStudentsForClass(classDoc.id));
+    // Create an array of promises for deleting students and pedagogical data
+    const deletePromises = snapshot.docs.map(classDoc => Promise.all([
+        deleteStudentsForClass(classDoc.id),
+        deletePedagogicalDataForClass(classDoc.id)
+    ]));
     
-    // Wait for all student deletions to be prepared/completed
-    await Promise.all(deleteStudentPromises);
+    // Wait for all sub-collection deletions to be prepared/completed
+    await Promise.all(deletePromises);
 
     // Now delete the classes themselves
     snapshot.docs.forEach(doc => {

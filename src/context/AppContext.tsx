@@ -10,6 +10,7 @@ import { addClassToFirestore, deleteClassFromFirestore, deleteClassesForSchool, 
 import { addStudentToFirestore, deleteStudentFromFirestore, getStudentsForClass, updateStudentInFirestore, deleteStudentsForClass } from '@/services/studentService';
 import { getNotesForStudents, saveNotesToFirestore, deleteNotesForStudent, deleteNotesForStudents } from '@/services/noteService';
 import { addEventToFirestore, deleteEventFromFirestore, getEventsForSchool, updateEventInFirestore, deleteEventsForSchool } from '@/services/timetableService';
+import { getPedagogicalDataForClasses, updatePedagogicalDataInFirestore } from '@/services/pedagogicalService';
 
 
 // --- TYPES ---
@@ -84,7 +85,7 @@ export interface PedagogicalSheetData {
 
 export interface PedagogicalData {
   [classId: string]: {
-    [sequenceNumber: number]: PedagogicalSheetData;
+    [sequenceNumber: string]: PedagogicalSheetData;
   };
 }
 
@@ -158,7 +159,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [students, setStudents] = useState<Student[]>([]);
   const [notes, setNotes] = useState<Note[]>([]);
   const [events, setEvents] = useState<TimetableEvent[]>([]);
-  const [pedagogicalData, setPedagogicalData] = useState<PedagogicalData>(() => getInitialState('maClasse2Pro_pedagogicalData', {}));
+  const [pedagogicalData, setPedagogicalData] = useState<PedagogicalData>({});
   const [activeSchoolId, setActiveSchoolId] = useState<string | null>(() => getInitialState('maClasse2Pro_activeSchoolId', null));
   
   const { user } = useAuth();
@@ -199,10 +200,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
     }
   }, [activeSchoolId]);
   
-  // Fetch students and notes for all visible classes
+  // Fetch students, notes, and pedagogical data for all visible classes
   useEffect(() => {
     if (classes.length > 0) {
         const classIds = classes.map(c => c.id);
+        
         getStudentsForClass(classIds).then(schoolStudents => {
             setStudents(schoolStudents);
             const studentIds = schoolStudents.map(s => s.id);
@@ -214,17 +216,22 @@ export function AppProvider({ children }: { children: ReactNode }) {
                 setNotes([]);
             }
         });
+
+        getPedagogicalDataForClasses(classIds).then(data => {
+            setPedagogicalData(data);
+        });
+
     } else {
         setStudents([]);
         setNotes([]);
+        setPedagogicalData({});
     }
   }, [classes]);
 
 
-  // Effect to save NON-Firestore data to localStorage whenever it changes
+  // Effect to save activeSchoolId to localStorage
   useEffect(() => {
     try {
-        window.localStorage.setItem('maClasse2Pro_pedagogicalData', JSON.stringify(pedagogicalData));
         if (activeSchoolId) {
             window.localStorage.setItem('maClasse2Pro_activeSchoolId', JSON.stringify(activeSchoolId));
         } else {
@@ -233,7 +240,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     } catch (error) {
         console.warn(`Error writing to localStorage:`, error);
     }
-  }, [pedagogicalData, activeSchoolId]);
+  }, [activeSchoolId]);
   
 
   const addSchool = async (schoolData: SchoolCreationPayload) => {
@@ -344,7 +351,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
     try {
         await deleteEventsForSchool(schoolId);
-        await deleteClassesForSchool(schoolId); // This also deletes students and notes
+        await deleteClassesForSchool(schoolId); // This also deletes students, notes, and pedagogical data
         await deleteSchoolFromFirestore(schoolId);
         
         setSchools(prev => prev.filter(s => s.id !== schoolId));
@@ -371,7 +378,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     if (!classToDelete) return;
 
     try {
-      await deleteClassFromFirestore(classId); // This handles student and note deletion
+      await deleteClassFromFirestore(classId); // This handles student, note, and pedagogical data deletion
       setClasses(prev => prev.filter(c => c.id !== classId));
       
       // Also remove events associated with this class
@@ -379,7 +386,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
       toast({
           title: "Classe supprimée",
-          description: `La classe ${classToDelete.name} et tous ses élèves ont été supprimés.`,
+          description: `La classe ${classToDelete.name} et toutes ses données ont été supprimées.`,
           variant: "destructive"
       });
     } catch (error) {
@@ -617,68 +624,60 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }
 
   const getPedagogicalData = (classId: string, sequenceNumber: number) => {
-    return pedagogicalData[classId]?.[sequenceNumber];
+    return pedagogicalData[classId]?.[`sequence-${sequenceNumber}`];
   };
 
-  const updatePedagogicalData = (classId: string, sequenceNumber: number, data: Partial<PedagogicalSheetData>) => {
-    setPedagogicalData(prev => {
-        const updatedData = { ...(prev[classId]?.[sequenceNumber] || {}), ...data };
-        return {
+  const updatePedagogicalData = async (classId: string, sequenceNumber: number, data: Partial<PedagogicalSheetData>) => {
+    const seqKey = `sequence-${sequenceNumber}`;
+    const updatedSheetData = { ...(pedagogicalData[classId]?.[seqKey] || {}), ...data };
+    const newPedagogicalDataForClass = {
+        ...(pedagogicalData[classId] || {}),
+        [seqKey]: updatedSheetData,
+    };
+    
+    try {
+        await updatePedagogicalDataInFirestore(classId, newPedagogicalDataForClass);
+        setPedagogicalData(prev => ({
             ...prev,
-            [classId]: {
-                ...(prev[classId] || {}),
-                [sequenceNumber]: updatedData,
-            },
-        };
-    });
-    toast({
-        title: "Projet pédagogique mis à jour",
-        description: "Les informations ont été enregistrées.",
-    })
+            [classId]: newPedagogicalDataForClass,
+        }));
+        toast({
+            title: "Projet pédagogique mis à jour",
+            description: "Les informations ont été enregistrées en ligne.",
+        });
+    } catch (error) {
+        console.error("Error updating pedagogical data:", error);
+        toast({ variant: 'destructive', title: 'Erreur', description: "Impossible de sauvegarder les données pédagogiques." });
+    }
   };
   
   const getPedagogicalCellData = (classId: string, sequenceNumber: number, cellId: string): PedagogicalCell | undefined => {
-    return pedagogicalData[classId]?.[sequenceNumber]?.cellData?.[cellId];
+    return pedagogicalData[classId]?.[`sequence-${sequenceNumber}`]?.cellData?.[cellId];
   }
 
   const updatePedagogicalCellContent = (classId: string, sequenceNumber: number, cellId: string, content: string) => {
-    setPedagogicalData(prev => {
-        const currentSheetData = prev[classId]?.[sequenceNumber] || {};
-        const currentCellData = currentSheetData.cellData || {};
-        const currentCell = currentCellData[cellId] || { content: '', done: false };
-        const newCellData = { ...currentCellData, [cellId]: { ...currentCell, content } };
-        const updatedData = { ...currentSheetData, cellData: newCellData };
-        return {
-            ...prev,
-            [classId]: {
-                ...(prev[classId] || {}),
-                [sequenceNumber]: updatedData,
-            },
-        };
-    });
-     toast({
-        title: "Leçon mise à jour",
-        description: "Le contenu de la cellule a été enregistré.",
-    })
+    const seqKey = `sequence-${sequenceNumber}`;
+    const currentSheetData = pedagogicalData[classId]?.[seqKey] || {};
+    const currentCellData = currentSheetData.cellData || {};
+    const currentCell = currentCellData[cellId] || { content: '', done: false };
+    
+    const newCellData = { ...currentCellData, [cellId]: { ...currentCell, content } };
+    const newSheetData = { ...currentSheetData, cellData: newCellData };
+    
+    updatePedagogicalData(classId, sequenceNumber, newSheetData);
   }
 
   const updatePedagogicalCellStatus = (classId: string, sequenceNumber: number, cellId: string, done: boolean) => {
-     setPedagogicalData(prev => {
-        const currentSheetData = prev[classId]?.[sequenceNumber] || {};
-        const currentCellData = currentSheetData.cellData || {};
-        if (!currentCellData[cellId]) return prev; // Don't update status for empty cells
+     const seqKey = `sequence-${sequenceNumber}`;
+     const currentSheetData = pedagogicalData[classId]?.[seqKey] || {};
+     const currentCellData = currentSheetData.cellData || {};
+     if (!currentCellData[cellId]?.content) return; // Don't update status for empty cells
 
-        const currentCell = currentCellData[cellId];
-        const newCellData = { ...currentCellData, [cellId]: { ...currentCell, done } };
-        const updatedData = { ...currentSheetData, cellData: newCellData };
-        return {
-            ...prev,
-            [classId]: {
-                ...(prev[classId] || {}),
-                [sequenceNumber]: updatedData,
-            },
-        };
-    });
+     const currentCell = currentCellData[cellId];
+     const newCellData = { ...currentCellData, [cellId]: { ...currentCell, done } };
+     const newSheetData = { ...currentSheetData, cellData: newCellData };
+
+     updatePedagogicalData(classId, sequenceNumber, newSheetData);
   }
 
 
@@ -729,5 +728,3 @@ export function useAppContext() {
   }
   return context;
 }
-
-    

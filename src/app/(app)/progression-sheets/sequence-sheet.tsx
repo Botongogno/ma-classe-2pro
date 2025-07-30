@@ -89,7 +89,7 @@ interface EditableCellProps {
 }
 
 function EditableCell({ cellId, classId, sequenceNumber, defaultValue, subject, level, className, colSpan }: EditableCellProps) {
-    const { getPedagogicalCellData, updatePedagogicalCellContent, updatePedagogicalCellStatus } = useAppContext();
+    const { getPedagogicalCellData, updatePedagogicalCellContent, updatePedagogicalCellStatus } from useAppContext();
     const cellData = getPedagogicalCellData(classId, sequenceNumber, cellId);
     const value = cellData?.content ?? defaultValue;
     const isDone = cellData?.done ?? false;
@@ -119,7 +119,7 @@ function EditableCell({ cellId, classId, sequenceNumber, defaultValue, subject, 
                  {hasContent && (
                     <Checkbox
                         checked={isDone}
-                        onCheckedChange={handleStatusChange}
+                        onCheckedChange={(checked: any) => handleStatusChange(checked)}
                         className="absolute top-1 left-1 h-3.5 w-3.5 print-hidden"
                         aria-label="Marquer comme fait"
                      />
@@ -269,7 +269,7 @@ export default function SequenceSheet({ sequenceNumber, forClass }: SequenceShee
                     <div className="lg:col-span-3">
                          <EditableField 
                             label="FAMILLE DE SITUATIONS"
-                            value={familleDeSituations}
+                            value={familleDeSituations as any}
                             onSave={(v) => handleSaveField('familleDeSituations', v)}
                        />
                     </div>
@@ -366,7 +366,3 @@ export default function SequenceSheet({ sequenceNumber, forClass }: SequenceShee
         </Card>
     )
 }
-
-
-
-  
