@@ -12,15 +12,9 @@ import {
     where
 } from 'firebase/firestore';
 
-const schoolsCollection = collection(db, 'schools');
-
-// Type for school data stored in Firestore, omitting client-side-only fields
-type SchoolDocument = Omit<School, 'id' | 'image' | 'hint' | 'fullAddress' | 'region' | 'department' | 'arrondissement'> & {
+// Type for school data stored in Firestore, including all necessary fields
+type SchoolDocument = Omit<School, 'id' | 'image' | 'hint' | 'fullAddress'> & {
     userId: string;
-    address: string; // The physical address line
-    region: string;
-    department: string;
-    arrondissement: string;
 };
 
 
@@ -40,13 +34,11 @@ export const getSchoolsForUser = async (userId: string): Promise<School[]> => {
 };
 
 export const addSchoolToFirestore = async (schoolData: Omit<School, 'id' | 'image' | 'hint'>, userId: string): Promise<string> => {
-    const { fullAddress, region, department, arrondissement, ...rest } = schoolData;
+    // The full schoolData object now contains region, department, etc.
+    const { fullAddress, ...rest } = schoolData;
     const docToAdd: SchoolDocument = {
         ...rest,
         userId,
-        region: region || '',
-        department: department || '',
-        arrondissement: arrondissement || '',
     };
     const docRef = await addDoc(schoolsCollection, docToAdd);
     return docRef.id;
