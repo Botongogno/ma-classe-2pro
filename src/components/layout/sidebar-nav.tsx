@@ -69,9 +69,10 @@ const navGroups = [
 
 interface SidebarNavProps {
   isMobile?: boolean;
+  onLinkClick?: () => void;
 }
 
-export function SidebarNav({ isMobile = false }: SidebarNavProps) {
+export function SidebarNav({ isMobile = false, onLinkClick }: SidebarNavProps) {
   const pathname = usePathname()
   const { user, logout } = useAuth();
   const { activeSchoolId, getSchoolById } = useAppContext();
@@ -125,6 +126,7 @@ export function SidebarNav({ isMobile = false }: SidebarNavProps) {
                     <Link
                       key={item.href}
                       href={item.href}
+                      onClick={onLinkClick}
                       className={cn(
                         'flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium transition-colors',
                         isLinkActive(item.href)
@@ -161,12 +163,12 @@ export function SidebarNav({ isMobile = false }: SidebarNavProps) {
                 <DropdownMenuLabel>Mon Compte</DropdownMenuLabel>
                 <DropdownMenuSeparator/>
                 <DropdownMenuItem asChild>
-                    <Link href="/profile">
+                    <Link href="/profile" onClick={onLinkClick}>
                         <User className="mr-2 h-4 w-4" />
                         <span>Profil</span>
                     </Link>
                 </DropdownMenuItem>
-                 <DropdownMenuItem onClick={logout}>
+                 <DropdownMenuItem onClick={() => { logout(); if(onLinkClick) onLinkClick(); }}>
                     <LogOut className="mr-2 h-4 w-4" />
                     <span>Déconnexion</span>
                 </DropdownMenuItem>
