@@ -54,7 +54,7 @@ const formSchema = z.discriminatedUnion("order", [
   esgSchema,
   estpSchema
 ]).and(z.object({
-  section_libre: z.string().optional(),
+  name: z.string().min(1, "Le nom de la classe est requis."),
 }));
 
 // --- DATA ---
@@ -126,23 +126,20 @@ export default function ClassForm({ initialData }: ClassFormProps) {
   
   const activeSchool = getSchoolById(activeSchoolId);
 
-  const getDefaultValues = () => {
-    if (!initialData) {
-        return {
-          order: activeSchool?.orders[0] || undefined,
-          section_libre: '',
-        }
-    }
-    const order = initialData.type.toLowerCase() as 'esg' | 'estp';
-    return {
-        order: order,
-    };
-  }
-
-
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
-    defaultValues: getDefaultValues()
+    defaultValues: isEditMode && initialData ? {
+        name: initialData.name,
+        order: initialData.type.toLowerCase() as 'esg' | 'estp',
+        // This is a simplified mapping. Real implementation might need to reverse-map labels to keys
+        cycle: Object.keys(cycleLabels).find(key => cycleLabels[key] === initialData.cycle) as any,
+        level: initialData.name.split(' ')[0],
+        // The rest would need more complex logic to parse from the name
+        // For now, we rely on the user to re-select some fields if they are not parsed correctly.
+    } : {
+        name: "",
+        order: activeSchool?.orders[0],
+    }
   })
 
   const watchOrder = form.watch('order');
@@ -151,10 +148,53 @@ export default function ClassForm({ initialData }: ClassFormProps) {
   const watchSeriesEsg = form.watch('series');
   const watchCategoryEstp = form.watch('category');
   const watchSectionInd = form.watch('sectionInd');
+  
+    React.useEffect(() => {
+        const { getValues, setValue } = form;
+        let classNameParts: (string | undefined)[] = [getValues('level')];
+
+        const currentOrder = getValues('order');
+
+        if (currentOrder === 'esg') {
+            classNameParts.push(getValues('series'));
+            if (getValues('series') === 'A4') {
+                classNameParts.push(getValues('subSpecialty'));
+            }
+        } else if (currentOrder === 'estp') {
+            classNameParts.push(getValues('series'));
+        }
+
+        let baseClassName = classNameParts.filter(Boolean).join(' ');
+
+        if (baseClassName) {
+            const schoolClasses = classes.filter(c => c.schoolId === activeSchoolId);
+            const existingClassesWithName = schoolClasses
+                .filter(c => c.id !== initialData?.id) // Exclude self in edit mode
+                .filter(c => c.name.startsWith(baseClassName));
+            
+            let finalClassName = baseClassName;
+            if (existingClassesWithName.length > 0) {
+                const existingSuffixes = existingClassesWithName
+                    .map(c => c.name.substring(baseClassName.length).trim())
+                    .filter(s => s.length === 1 && s >= 'A' && s <= 'Z');
+
+                let nextSuffixCharCode = 'A'.charCodeAt(0);
+                while (existingSuffixes.includes(String.fromCharCode(nextSuffixCharCode))) {
+                    nextSuffixCharCode++;
+                }
+                finalClassName = `${baseClassName} ${String.fromCharCode(nextSuffixCharCode)}`;
+            }
+            setValue('name', finalClassName);
+        } else {
+             setValue('name', '');
+        }
+    }, [watchLevel, watchSeriesEsg, form.watch('subSpecialty'), form.watch('series'), activeSchoolId, classes, initialData?.id, form]);
+
 
   React.useEffect(() => {
     if (!isEditMode) {
       form.reset({
+        name: "",
         order: form.getValues('order'),
         cycle: undefined,
         level: undefined,
@@ -162,7 +202,6 @@ export default function ClassForm({ initialData }: ClassFormProps) {
         subSpecialty: undefined,
         category: undefined,
         sectionInd: undefined,
-        section_libre: '',
       });
     }
   }, [watchOrder, form, isEditMode]);
@@ -183,43 +222,10 @@ export default function ClassForm({ initialData }: ClassFormProps) {
   }
 
   function onSubmit(values: z.infer<typeof formSchema>) {
-    let classNameParts: (string | undefined)[] = [values.level];
-
-    if (values.order === 'esg') {
-        classNameParts.push(values.series);
-        if (values.series === 'A4' && values.subSpecialty) {
-            classNameParts.push(values.subSpecialty);
-        }
-    } else if (values.order === 'estp') {
-        classNameParts.push(values.series);
-    }
-    
-    let baseClassName = classNameParts.filter(Boolean).join(' ');
-
-    if (values.section_libre) {
-        baseClassName += ` ${values.section_libre}`;
-    }
-
-    const schoolClasses = classes.filter(c => c.schoolId === activeSchoolId);
-    const existingClassesWithName = schoolClasses.filter(c => c.name.startsWith(baseClassName));
-
-    let finalClassName = baseClassName;
-    if (existingClassesWithName.length > 0) {
-      const existingSuffixes = existingClassesWithName
-        .map(c => c.name.substring(baseClassName.length).trim())
-        .filter(s => s.length === 1 && s >= 'A' && s <= 'Z');
-      
-      let nextSuffixCharCode = 'A'.charCodeAt(0);
-      while (existingSuffixes.includes(String.fromCharCode(nextSuffixCharCode))) {
-        nextSuffixCharCode++;
-      }
-      finalClassName = `${baseClassName} ${String.fromCharCode(nextSuffixCharCode)}`;
-    }
-    
     const cycleLabel = values.cycle ? cycleLabels[values.cycle] : 'Cycle non défini';
     
     const classData = {
-        name: finalClassName,
+        name: values.name,
         type: values.order.toUpperCase() as 'ESG' | 'ESTP',
         cycle: cycleLabel
     };
@@ -484,15 +490,15 @@ export default function ClassForm({ initialData }: ClassFormProps) {
           <CardContent>
                <FormField
                   control={form.control}
-                  name="section_libre"
+                  name="name"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Section (Optionnel)</FormLabel>
+                      <FormLabel>Nom final de la classe</FormLabel>
                       <FormControl>
-                        <Input placeholder="Ex: A, B, 1, 2... (sera ajouté automatiquement si le nom de classe existe déjà)" {...field} />
+                        <Input placeholder="Le nom sera généré automatiquement..." {...field} readOnly={!isEditMode} />
                       </FormControl>
                        <FormDescription>
-                        Pour des subdivisions internes. Si vous créez une classe qui existe déjà (ex: 6ème), une lettre sera ajoutée (ex: 6ème B).
+                        Ce nom est généré à partir de vos sélections. La lettre de section (ex: 6ème A, 6ème B) est ajoutée automatiquement si le nom existe déjà.
                       </FormDescription>
                       <FormMessage />
                     </FormItem>
@@ -502,7 +508,7 @@ export default function ClassForm({ initialData }: ClassFormProps) {
         </Card>
 
         <div className="max-w-4xl mx-auto flex justify-end">
-          <Button type="submit" size="lg" className="bg-primary hover:bg-primary/90" disabled={!watchOrder}>
+          <Button type="submit" size="lg" className="bg-primary hover:bg-primary/90" disabled={!watchOrder || !form.formState.isValid}>
             {isEditMode ? "Enregistrer les modifications" : "Créer la classe"}
           </Button>
         </div>
@@ -510,3 +516,5 @@ export default function ClassForm({ initialData }: ClassFormProps) {
     </Form>
   )
 }
+
+    

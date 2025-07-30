@@ -10,7 +10,7 @@ import { addClassToFirestore, deleteClassFromFirestore, deleteClassesForSchool, 
 import { addStudentToFirestore, deleteStudentFromFirestore, getStudentsForClass, updateStudentInFirestore, deleteStudentsForClass } from '@/services/studentService';
 import { getNotesForStudents, saveNotesToFirestore, deleteNotesForStudent, deleteNotesForStudents } from '@/services/noteService';
 import { addEventToFirestore, deleteEventFromFirestore, getEventsForSchool, updateEventInFirestore, deleteEventsForSchool } from '@/services/timetableService';
-import { getPedagogicalDataForClasses, updatePedagogicalDataInFirestore } from '@/services/pedagogicalService';
+import { getPedagogicalDataForClasses, updatePedagogicalDataInFirestore, deletePedagogicalDataForClass } from '@/services/pedagogicalService';
 
 
 // --- TYPES ---
@@ -269,8 +269,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const updateSchool = async (schoolId: string, data: SchoolUpdatePayload) => {
     try {
-        await updateSchoolInFirestore(schoolId, data);
-        setSchools(prev => prev.map(s => s.id === schoolId ? { ...s, ...data, fullAddress: `${data.arrondissement || s.arrondissement}, ${data.department || s.department}, ${data.region || s.region}` } : s));
+        const fullAddress = `${data.arrondissement}, ${data.department}, ${data.region}`;
+        const dataToUpdate = { ...data, fullAddress };
+        await updateSchoolInFirestore(schoolId, dataToUpdate);
+        setSchools(prev => prev.map(s => s.id === schoolId ? { ...s, ...dataToUpdate } : s));
         toast({ title: 'Établissement mis à jour !', description: 'Les informations ont été modifiées.' });
         router.push('/schools');
     } catch (error) {
@@ -495,8 +497,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const calculateSequentialNote = useCallback((note: { cc: number | null, ds: number | null }): number | null => {
     const { cc, ds } = note;
-    const ccExists = cc !== null;
-    const dsExists = ds !== null;
+    const ccExists = cc !== null && cc !== undefined;
+    const dsExists = ds !== null && ds !== undefined;
 
     if (ccExists && dsExists) {
       return (cc * 0.30) + (ds * 0.70);
@@ -584,8 +586,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
     }
 
     try {
+        const dataToUpdate = { ...eventData, schoolId: activeSchoolId };
         await updateEventInFirestore(eventId, eventData);
-        setEvents(prev => prev.map(e => e.id === eventId ? { ...e, ...eventData, schoolId: e.schoolId } : e));
+        setEvents(prev => prev.map(e => e.id === eventId ? { ...e, ...dataToUpdate } : e));
         toast({
             title: "Cours mis à jour",
             description: `Le cours a été modifié.`,
@@ -718,3 +721,5 @@ export function useAppContext() {
   }
   return context;
 }
+
+    
