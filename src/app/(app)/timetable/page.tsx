@@ -37,7 +37,6 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { Check } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Badge } from '@/components/ui/badge'
-import { useToast } from '@/hooks/use-toast'
 
 
 const days = ["Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi", "Samedi"];
@@ -65,7 +64,7 @@ const eventSchema = z.object({
 type EventFormData = z.infer<typeof eventSchema>;
 
 
-function EventFormDialog({ trigger, eventToEdit, onSave }: { trigger: React.ReactNode, eventToEdit?: TimetableEvent, onSave: (id: string | null, data: EventFormData) => boolean }) {
+function EventFormDialog({ trigger, eventToEdit, onSave }: { trigger: React.ReactNode, eventToEdit?: TimetableEvent, onSave: (id: string | null, data: EventFormData) => Promise<boolean> }) {
   const { classes, activeSchoolId } = useAppContext();
   const schoolClasses = useMemo(() => classes.filter(c => c.schoolId === activeSchoolId), [classes, activeSchoolId]);
   const [open, setOpen] = useState(false);
@@ -97,8 +96,8 @@ function EventFormDialog({ trigger, eventToEdit, onSave }: { trigger: React.Reac
     }
   }, [open, eventToEdit, reset]);
 
-  const onSubmit = (data: EventFormData) => {
-    const success = onSave(eventToEdit?.id || null, data);
+  const onSubmit = async (data: EventFormData) => {
+    const success = await onSave(eventToEdit?.id || null, data);
     if (success) {
       setOpen(false);
     }
@@ -251,8 +250,7 @@ function MultiSelect({ options, selected, onChange, className }: {
 
 
 export default function TimetablePage() {
-  const { classes, activeSchoolId, events, addEvent, updateEvent, deleteEvent, hasConflict } = useAppContext();
-  const { toast } = useToast();
+  const { classes, activeSchoolId, events, addEvent, updateEvent, deleteEvent } = useAppContext();
   
   const schoolClasses = useMemo(() => classes.filter(c => c.schoolId === activeSchoolId), [classes, activeSchoolId]);
   
@@ -268,22 +266,12 @@ export default function TimetablePage() {
     });
   }, [activeSchoolId, selectedClassId, events]);
 
-  const handleSaveEvent = (id: string | null, data: EventFormData) => {
-    if (activeSchoolId && hasConflict({ ...data, schoolId: activeSchoolId, id: id || ''})) {
-        toast({
-            variant: 'destructive',
-            title: 'Conflit d\'horaire détecté',
-            description: 'Un autre cours est déjà programmé sur ce créneau. Veuillez choisir un autre horaire.',
-        });
-        return false;
-    }
-    
+  const handleSaveEvent = async (id: string | null, data: EventFormData) => {
     if (id) {
-      updateEvent(id, data);
-    } else if (activeSchoolId) {
-      addEvent({ ...data, schoolId: activeSchoolId });
+      return await updateEvent(id, data);
+    } else {
+      return await addEvent(data);
     }
-    return true;
   }
   
   const eventColors = ['bg-blue-200/80', 'bg-green-200/80', 'bg-yellow-200/80', 'bg-purple-200/80', 'bg-pink-200/80'];
@@ -399,7 +387,7 @@ export default function TimetablePage() {
                                             </AlertDialogDescription>
                                         </AlertDialogHeader>
                                         <AlertDialogFooter>
-                                            <AlertDialogCancel>Annuler</AlertDialogCancel>
+                                            <AlertDialogCancel>Annuler</Button></AlertDialogCancel>
                                             <AlertDialogAction onClick={() => deleteEvent(event.id)} className="bg-destructive hover:bg-destructive/90">Supprimer</AlertDialogAction>
                                         </AlertDialogFooter>
                                     </AlertDialogContent>
@@ -434,3 +422,5 @@ export default function TimetablePage() {
     </>
   )
 }
+
+    

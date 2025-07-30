@@ -8,7 +8,8 @@ import { useAuth } from './AuthContext';
 import { addSchoolToFirestore, deleteSchoolFromFirestore, getSchoolsForUser, updateSchoolInFirestore } from '@/services/schoolService';
 import { addClassToFirestore, deleteClassFromFirestore, deleteClassesForSchool, getClassesForSchool, updateClassInFirestore } from '@/services/classService';
 import { addStudentToFirestore, deleteStudentFromFirestore, getStudentsForClass, updateStudentInFirestore, deleteStudentsForClass } from '@/services/studentService';
-import { getNotesForStudents, saveNotesToFirestore, deleteNotesForStudent } from '@/services/noteService';
+import { getNotesForStudents, saveNotesToFirestore, deleteNotesForStudent, deleteNotesForStudents } from '@/services/noteService';
+import { addEventToFirestore, deleteEventFromFirestore, getEventsForSchool, updateEventInFirestore, deleteEventsForSchool } from '@/services/timetableService';
 
 
 // --- TYPES ---
@@ -118,8 +119,8 @@ interface AppState {
   getNotesFor: (epreuve: string, sequence: string, trimestre: string) => Note[];
   calculateSequentialNote: (note: { cc: number | null, ds: number | null }) => number | null;
   getAppreciation: (average: number | null) => { text: string; color: string; };
-  addEvent: (eventData: Omit<TimetableEvent, 'id'>) => void;
-  updateEvent: (eventId: string, eventData: Omit<TimetableEvent, 'id' | 'schoolId'>) => void;
+  addEvent: (eventData: Omit<TimetableEvent, 'id' | 'schoolId'>) => Promise<boolean>;
+  updateEvent: (eventId: string, eventData: Omit<TimetableEvent, 'id' | 'schoolId'>) => Promise<boolean>;
   deleteEvent: (eventId: string) => void;
   hasConflict: (eventToCheck: Omit<TimetableEvent, 'classIds'> & { id: string, classIds: string[] }) => boolean;
   getPedagogicalData: (classId: string, sequenceNumber: number) => PedagogicalSheetData | undefined;
@@ -156,7 +157,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [classes, setClasses] = useState<Class[]>([]);
   const [students, setStudents] = useState<Student[]>([]);
   const [notes, setNotes] = useState<Note[]>([]);
-  const [events, setEvents] = useState<TimetableEvent[]>(() => getInitialState('maClasse2Pro_events', []));
+  const [events, setEvents] = useState<TimetableEvent[]>([]);
   const [pedagogicalData, setPedagogicalData] = useState<PedagogicalData>(() => getInitialState('maClasse2Pro_pedagogicalData', {}));
   const [activeSchoolId, setActiveSchoolId] = useState<string | null>(() => getInitialState('maClasse2Pro_activeSchoolId', null));
   
@@ -183,14 +184,18 @@ export function AppProvider({ children }: { children: ReactNode }) {
     }
   }, [user]);
   
-   // Effect to fetch classes from Firestore when active school changes
+   // Effect to fetch classes and events from Firestore when active school changes
   useEffect(() => {
     if (activeSchoolId) {
       getClassesForSchool(activeSchoolId).then(schoolClasses => {
         setClasses(schoolClasses);
       });
+      getEventsForSchool(activeSchoolId).then(schoolEvents => {
+        setEvents(schoolEvents);
+      });
     } else {
       setClasses([]);
+      setEvents([]);
     }
   }, [activeSchoolId]);
   
@@ -219,7 +224,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
   // Effect to save NON-Firestore data to localStorage whenever it changes
   useEffect(() => {
     try {
-        window.localStorage.setItem('maClasse2Pro_events', JSON.stringify(events));
         window.localStorage.setItem('maClasse2Pro_pedagogicalData', JSON.stringify(pedagogicalData));
         if (activeSchoolId) {
             window.localStorage.setItem('maClasse2Pro_activeSchoolId', JSON.stringify(activeSchoolId));
@@ -229,7 +233,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     } catch (error) {
         console.warn(`Error writing to localStorage:`, error);
     }
-  }, [events, pedagogicalData, activeSchoolId]);
+  }, [pedagogicalData, activeSchoolId]);
   
 
   const addSchool = async (schoolData: SchoolCreationPayload) => {
@@ -339,11 +343,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
     if (!schoolToDelete) return;
 
     try {
-        await deleteClassesForSchool(schoolId);
+        await deleteEventsForSchool(schoolId);
+        await deleteClassesForSchool(schoolId); // This also deletes students and notes
         await deleteSchoolFromFirestore(schoolId);
         
         setSchools(prev => prev.filter(s => s.id !== schoolId));
-        setEvents(prev => prev.filter(e => e.schoolId !== schoolId));
 
         toast({
           title: "Établissement supprimé",
@@ -367,9 +371,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
     if (!classToDelete) return;
 
     try {
-      await deleteClassFromFirestore(classId); 
+      await deleteClassFromFirestore(classId); // This handles student and note deletion
       setClasses(prev => prev.filter(c => c.id !== classId));
       
+      // Also remove events associated with this class
       setEvents(prev => prev.map(e => ({...e, classIds: e.classIds.filter(id => id !== classId)})).filter(e => e.classIds.length > 0));
 
       toast({
@@ -387,8 +392,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       const studentToDelete = students.find(s => s.id === studentId);
       if (!studentToDelete) return;
       try {
-        await deleteNotesForStudent(studentId);
-        await deleteStudentFromFirestore(studentId);
+        await deleteStudentFromFirestore(studentId); // This also deletes notes
         setStudents(prev => prev.filter(s => s.id !== studentId));
         toast({
             title: "Élève supprimé",
@@ -541,33 +545,75 @@ export function AppProvider({ children }: { children: ReactNode }) {
     return false;
   };
 
-  const addEvent = (eventData: Omit<TimetableEvent, 'id'>) => {
-    const newEvent: TimetableEvent = {
-      ...eventData,
-      id: `evt-${Date.now()}`,
-    };
-    setEvents(prev => [...prev, newEvent]);
-    toast({
-      title: "Cours ajouté",
-      description: `Le cours "${newEvent.label}" a été ajouté à l'emploi du temps.`,
-    });
+  const addEvent = async (eventData: Omit<TimetableEvent, 'id' | 'schoolId'>): Promise<boolean> => {
+    if (!activeSchoolId) return false;
+
+    if (hasConflict({ ...eventData, schoolId: activeSchoolId, id: ''})) {
+        toast({
+            variant: 'destructive',
+            title: 'Conflit d\'horaire détecté',
+            description: 'Un autre cours est déjà programmé sur ce créneau. Veuillez choisir un autre horaire.',
+        });
+        return false;
+    }
+
+    try {
+        const fullEventData = { ...eventData, schoolId: activeSchoolId };
+        const newEventId = await addEventToFirestore(fullEventData);
+        const newEvent = { ...fullEventData, id: newEventId };
+        setEvents(prev => [...prev, newEvent]);
+        toast({
+            title: "Cours ajouté",
+            description: `Le cours "${newEvent.label}" a été ajouté à l'emploi du temps.`,
+        });
+        return true;
+    } catch (error) {
+        console.error("Error adding event:", error);
+        toast({ variant: 'destructive', title: 'Erreur', description: "Impossible d'ajouter le cours." });
+        return false;
+    }
   }
 
-  const updateEvent = (eventId: string, eventData: Omit<TimetableEvent, 'id' | 'schoolId'>) => {
-    setEvents(prev => prev.map(e => e.id === eventId ? { ...e, ...eventData, schoolId: e.schoolId } : e));
-     toast({
-      title: "Cours mis à jour",
-      description: `Le cours a été modifié.`,
-    });
+  const updateEvent = async (eventId: string, eventData: Omit<TimetableEvent, 'id' | 'schoolId'>): Promise<boolean> => {
+    if (!activeSchoolId) return false;
+
+    if (hasConflict({ ...eventData, schoolId: activeSchoolId, id: eventId })) {
+        toast({
+            variant: 'destructive',
+            title: 'Conflit d\'horaire détecté',
+            description: 'Un autre cours est déjà programmé sur ce créneau. Veuillez choisir un autre horaire.',
+        });
+        return false;
+    }
+
+    try {
+        await updateEventInFirestore(eventId, eventData);
+        setEvents(prev => prev.map(e => e.id === eventId ? { ...e, ...eventData, schoolId: e.schoolId } : e));
+        toast({
+            title: "Cours mis à jour",
+            description: `Le cours a été modifié.`,
+        });
+        return true;
+    } catch (error) {
+        console.error("Error updating event:", error);
+        toast({ variant: 'destructive', title: 'Erreur', description: "Impossible de mettre à jour le cours." });
+        return false;
+    }
   }
 
-  const deleteEvent = (eventId: string) => {
-    setEvents(prev => prev.filter(e => e.id !== eventId));
-    toast({
-      title: "Cours supprimé",
-      description: "Le cours a été retiré de l'emploi du temps.",
-      variant: "destructive"
-    });
+  const deleteEvent = async (eventId: string) => {
+      try {
+        await deleteEventFromFirestore(eventId);
+        setEvents(prev => prev.filter(e => e.id !== eventId));
+        toast({
+          title: "Cours supprimé",
+          description: "Le cours a été retiré de l'emploi du temps.",
+          variant: "destructive"
+        });
+      } catch (error) {
+          console.error("Error deleting event:", error);
+          toast({ variant: 'destructive', title: 'Erreur', description: "Impossible de supprimer le cours." });
+      }
   }
 
   const getPedagogicalData = (classId: string, sequenceNumber: number) => {
@@ -683,3 +729,5 @@ export function useAppContext() {
   }
   return context;
 }
+
+    
