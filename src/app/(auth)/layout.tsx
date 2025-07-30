@@ -8,7 +8,7 @@ export default function AuthLayout({
 }) {
   return (
     <AuthProvider>
-        <div className="flex min-h-screen items-center justify-center bg-muted/50">
+        <div className="flex min-h-screen items-center justify-center bg-background">
             {children}
         </div>
     </AuthProvider>
