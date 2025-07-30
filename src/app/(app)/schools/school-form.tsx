@@ -28,7 +28,7 @@ import { Separator } from "@/components/ui/separator"
 
 const formSchema = z.object({
   name: z.string().min(3, { message: "Le nom doit contenir au moins 3 caractères." }),
-  establishmentType: z.string({ required_error: "Veuillez sélectionner un type d'établissement." }),
+  type: z.string({ required_error: "Veuillez sélectionner un type d'établissement." }),
   region: z.string({ required_error: "Veuillez sélectionner une région." }),
   department: z.string({ required_error: "Veuillez sélectionner un département." }),
   arrondissement: z.string({ required_error: "Veuillez sélectionner un arrondissement." }),
@@ -87,13 +87,9 @@ export default function SchoolForm({ initialData }: SchoolFormProps) {
     resolver: zodResolver(formSchema),
     defaultValues: initialData ? {
         ...initialData,
-        establishmentType: initialData.type, // Map 'type' back to 'establishmentType' for the form
-        region: initialData.region,
-        department: initialData.department,
-        arrondissement: initialData.arrondissement,
     } : {
         name: "",
-        establishmentType: "",
+        type: "",
         orders: [],
         address: "",
         phone: "",
@@ -131,30 +127,11 @@ export default function SchoolForm({ initialData }: SchoolFormProps) {
 
 
   function onSubmit(values: z.infer<typeof formSchema>) {
-    const schoolData = {
-        name: values.name,
-        type: values.establishmentType, // This is correct, it will be sent as 'type'
-        orders: values.orders,
-        address: values.address,
-        phone: values.phone,
-        whatsapp: values.whatsapp,
-        email: values.email,
-        nationalRanking: values.nationalRanking,
-        status: values.status,
-        otherDenomination: values.otherDenomination,
-        regime: values.regime,
-        region: values.region,
-        department: values.department,
-        arrondissement: values.arrondissement,
-        establishmentType: values.establishmentType, // Add this to match the creation payload
-    };
-
     if (isEditMode && initialData) {
-        updateSchool(initialData.id, schoolData);
+        updateSchool(initialData.id, values);
     } else {
-        addSchool(schoolData);
+        addSchool(values);
     }
-    // router.push('/schools'); // This is handled in the context now
   }
 
   return (
@@ -182,7 +159,7 @@ export default function SchoolForm({ initialData }: SchoolFormProps) {
                 />
                 <FormField
                     control={form.control}
-                    name="establishmentType"
+                    name="type"
                     render={({ field }) => (
                     <FormItem>
                         <FormLabel>Type d'établissement</FormLabel>

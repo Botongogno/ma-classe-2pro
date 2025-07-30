@@ -14,26 +14,24 @@ import {
 
 const schoolsCollection = collection(db, 'schools');
 
-// Type for school data stored in Firestore, including all necessary fields
 type SchoolDocument = Omit<School, 'id' | 'image' | 'hint' | 'fullAddress'> & {
     userId: string;
 };
 
-// This is the payload for creating a new school document
-type SchoolCreationPayload = Omit<School, 'id' | 'image' | 'hint' | 'fullAddress'>;
-
+export type SchoolCreationPayload = Omit<School, 'id' | 'image' | 'hint' | 'fullAddress'>;
 
 export const getSchoolsForUser = async (userId: string): Promise<School[]> => {
     const q = query(schoolsCollection, where("userId", "==", userId));
     const snapshot = await getDocs(q);
     return snapshot.docs.map(doc => {
         const data = doc.data() as SchoolDocument;
+        const fullAddress = [data.arrondissement, data.department, data.region].filter(Boolean).join(', ');
         return {
             ...data,
             id: doc.id,
-            image: `https://placehold.co/600x400?text=${encodeURIComponent(data.name)}`, // Generate placeholder on the fly
+            image: `https://placehold.co/600x400?text=${encodeURIComponent(data.name)}`,
             hint: 'school building',
-            fullAddress: `${data.arrondissement || ''}, ${data.department || ''}, ${data.region || ''}`,
+            fullAddress: fullAddress,
         }
     });
 };
@@ -41,20 +39,23 @@ export const getSchoolsForUser = async (userId: string): Promise<School[]> => {
 export const addSchoolToFirestore = async (schoolData: SchoolCreationPayload, userId: string): Promise<string> => {
     const docToAdd: SchoolDocument = {
         ...schoolData,
-        establishmentType: schoolData.type, // Map 'type' from form to 'establishmentType' if needed, or adjust form
         userId,
     };
     const docRef = await addDoc(schoolsCollection, docToAdd);
     return docRef.id;
 };
 
-export const updateSchoolInFirestore = async (schoolId: string, schoolData: Partial<Omit<School, 'id' | 'image' | 'hint' | 'fullAddress'>>): Promise<void> => {
+export const updateSchoolInFirestore = async (schoolId: string, schoolData: Partial<SchoolCreationPayload>): Promise<void> => {
     const schoolRef = doc(db, 'schools', schoolId);
-    // Firestore cannot accept undefined values, so we filter them out
     const cleanData = Object.fromEntries(Object.entries(schoolData).filter(([_, v]) => v !== undefined));
     
     // Reconstruct fullAddress if location data is present
-    const newFullAddress = `${cleanData.arrondissement || ''}, ${cleanData.department || ''}, ${cleanData.region || ''}`;
+    const existingData = (await getDocs(query(schoolsCollection, where("__name__", "==", schoolId)))).docs[0]?.data();
+    const newFullAddress = [
+        cleanData.arrondissement || existingData?.arrondissement, 
+        cleanData.department || existingData?.department, 
+        cleanData.region || existingData?.region
+    ].filter(Boolean).join(', ');
     
     await updateDoc(schoolRef, { ...cleanData, fullAddress: newFullAddress });
 };

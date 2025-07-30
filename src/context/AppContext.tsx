@@ -249,27 +249,19 @@ export function AppProvider({ children }: { children: ReactNode }) {
         return;
     }
     try {
+        // 1. Save to Firestore
         const newSchoolId = await addSchoolToFirestore(schoolData, user.uid);
+        
+        // 2. Construct the full school object for the UI
         const newSchool: School = {
             id: newSchoolId,
-            name: schoolData.name,
-            type: schoolData.establishmentType,
-            address: schoolData.address,
-            phone: schoolData.phone,
-            whatsapp: schoolData.whatsapp,
-            email: schoolData.email,
-            nationalRanking: schoolData.nationalRanking,
-            status: schoolData.status,
-            otherDenomination: schoolData.otherDenomination,
-            regime: schoolData.regime,
-            region: schoolData.region,
-            department: schoolData.department,
-            arrondissement: schoolData.arrondissement,
-            orders: schoolData.orders,
+            ...schoolData,
             image: `https://placehold.co/600x400?text=${encodeURIComponent(schoolData.name)}`,
             hint: 'school building',
             fullAddress: `${schoolData.arrondissement}, ${schoolData.department}, ${schoolData.region}`,
         };
+        
+        // 3. Update local state
         setSchools(prev => [...prev, newSchool]);
         setActiveSchoolId(newSchool.id);
         toast({ title: 'Établissement ajouté !', description: `L'établissement ${newSchool.name} a été créé.` });
