@@ -36,7 +36,7 @@ const formSchema = z.object({
   phone: z.string().optional(),
   whatsapp: z.string().optional(),
   email: z.string().email({ message: "Veuillez entrer une adresse email valide." }).optional().or(z.literal('')),
-  nationalRanking: z.string().optional(),
+  nationalRanking: z.number().optional(),
   orders: z.array(z.string()).refine((value): value is ('esg' | 'estp')[] => value.some((item) => item), {
     message: "Vous devez sélectionner au moins un ordre d'enseignement.",
   }),
@@ -87,6 +87,7 @@ export default function SchoolForm({ initialData }: SchoolFormProps) {
     resolver: zodResolver(formSchema),
     defaultValues: initialData ? {
         ...initialData,
+        nationalRanking: initialData.nationalRanking ? parseInt(initialData.nationalRanking, 10) : undefined,
     } : {
         name: "",
         type: "",
@@ -95,7 +96,7 @@ export default function SchoolForm({ initialData }: SchoolFormProps) {
         phone: "",
         whatsapp: "",
         email: "",
-        nationalRanking: "",
+        nationalRanking: undefined,
         region: "",
         department: "",
         arrondissement: "",
@@ -127,10 +128,14 @@ export default function SchoolForm({ initialData }: SchoolFormProps) {
 
 
   function onSubmit(values: z.infer<typeof formSchema>) {
+    const schoolData = {
+        ...values,
+        nationalRanking: values.nationalRanking?.toString(),
+    };
     if (isEditMode && initialData) {
-        updateSchool(initialData.id, values);
+        updateSchool(initialData.id, schoolData);
     } else {
-        addSchool(values);
+        addSchool(schoolData);
     }
   }
 
@@ -239,7 +244,12 @@ export default function SchoolForm({ initialData }: SchoolFormProps) {
                     <FormItem>
                         <FormLabel>Rang National (Classement OBC de l'année)</FormLabel>
                         <FormControl>
-                        <Input type="number" placeholder="Ex: 5" {...field} />
+                        <Input 
+                            type="number" 
+                            placeholder="Ex: 5" 
+                            {...field} 
+                            onChange={event => field.onChange(event.target.value === '' ? undefined : +event.target.value)}
+                         />
                         </FormControl>
                          <FormDescription>Remplir manuellement le rang obtenu au classement national.</FormDescription>
                         <FormMessage />
@@ -429,3 +439,5 @@ export default function SchoolForm({ initialData }: SchoolFormProps) {
       </Form>
   )
 }
+
+    
