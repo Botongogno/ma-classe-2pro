@@ -28,10 +28,10 @@ import { Separator } from "@/components/ui/separator"
 
 const formSchema = z.object({
   name: z.string().min(3, { message: "Le nom doit contenir au moins 3 caractères." }),
-  type: z.string({ required_error: "Veuillez sélectionner un type d'établissement." }),
-  region: z.string({ required_error: "Veuillez sélectionner une région." }),
-  department: z.string({ required_error: "Veuillez sélectionner un département." }),
-  arrondissement: z.string({ required_error: "Veuillez sélectionner un arrondissement." }),
+  type: z.string({ required_error: "Veuillez sélectionner un type d'établissement." }).min(1, "Veuillez sélectionner un type d'établissement."),
+  region: z.string({ required_error: "Veuillez sélectionner une région." }).min(1, "Veuillez sélectionner une région."),
+  department: z.string({ required_error: "Veuillez sélectionner un département." }).min(1, "Veuillez sélectionner un département."),
+  arrondissement: z.string({ required_error: "Veuillez sélectionner un arrondissement." }).min(1, "Veuillez sélectionner un arrondissement."),
   address: z.string().min(3, { message: "L'adresse doit contenir au moins 3 caractères." }),
   phone: z.string().optional(),
   whatsapp: z.string().optional(),
@@ -40,9 +40,9 @@ const formSchema = z.object({
   orders: z.array(z.string()).refine((value): value is ('esg' | 'estp')[] => value.some((item) => item), {
     message: "Vous devez sélectionner au moins un ordre d'enseignement.",
   }),
-  status: z.string({ required_error: "Veuillez sélectionner un statut." }),
+  status: z.string({ required_error: "Veuillez sélectionner un statut." }).min(1, "Veuillez sélectionner un statut."),
   otherDenomination: z.string().optional(),
-  regime: z.string({ required_error: "Veuillez sélectionner un régime." }),
+  regime: z.string({ required_error: "Veuillez sélectionner un régime." }).min(1, "Veuillez sélectionner un régime."),
 }).refine(data => {
     if (data.status === 'Autre Confessionnel') {
         return !!data.otherDenomination && data.otherDenomination.length > 0;
@@ -128,14 +128,10 @@ export default function SchoolForm({ initialData }: SchoolFormProps) {
 
 
   function onSubmit(values: z.infer<typeof formSchema>) {
-    const schoolData = {
-        ...values,
-        nationalRanking: values.nationalRanking?.toString(),
-    };
     if (isEditMode && initialData) {
-        updateSchool(initialData.id, schoolData);
+        updateSchool(initialData.id, values);
     } else {
-        addSchool(schoolData);
+        addSchool(values);
     }
   }
 
@@ -430,7 +426,7 @@ export default function SchoolForm({ initialData }: SchoolFormProps) {
 
 
           <div className="max-w-4xl mx-auto flex justify-end gap-4">
-            <Button variant="outline" asChild>
+            <Button variant="outline" asChild type="button">
                 <Link href="/schools">Annuler</Link>
             </Button>
             <Button type="submit" size="lg">{isEditMode ? "Enregistrer les modifications" : "Ajouter l'établissement"}</Button>
@@ -439,5 +435,3 @@ export default function SchoolForm({ initialData }: SchoolFormProps) {
       </Form>
   )
 }
-
-    

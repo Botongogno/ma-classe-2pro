@@ -272,7 +272,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const updateSchool = async (schoolId: string, data: SchoolUpdatePayload) => {
     try {
         await updateSchoolInFirestore(schoolId, data);
-        const fullAddress = `${data.arrondissement}, ${data.department}, ${data.region}`;
+        const fullAddress = [data.arrondissement, data.department, data.region].filter(Boolean).join(', ');
         const dataToUpdate = { ...data, fullAddress };
         setSchools(prev => prev.map(s => s.id === schoolId ? { ...s, ...dataToUpdate } : s));
         toast({ title: 'Établissement mis à jour !', description: 'Les informations ont été modifiées.' });
