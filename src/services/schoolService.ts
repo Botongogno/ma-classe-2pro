@@ -10,7 +10,8 @@ import {
     doc,
     query,
     where,
-    getDoc
+    getDoc,
+    Transaction
 } from 'firebase/firestore';
 
 const schoolsCollection = collection(db, 'schools');
@@ -49,29 +50,24 @@ export const addSchoolToFirestore = async (schoolData: SchoolCreationPayload, us
 export const updateSchoolInFirestore = async (schoolId: string, schoolData: Partial<SchoolCreationPayload>): Promise<void> => {
     const schoolRef = doc(db, 'schools', schoolId);
     
-    // Fetch existing document to safely merge data
     const docSnap = await getDoc(schoolRef);
     if (!docSnap.exists()) {
         throw new Error("School document not found!");
     }
     const existingData = docSnap.data();
 
-    // Create a clean payload with only defined values from the update
     const cleanData = Object.fromEntries(
       Object.entries(schoolData).filter(([_, v]) => v !== undefined)
     );
     
-    // Reconstruct fullAddress if location data is present in the update
-    const newFullAddress = [
-        cleanData.arrondissement || existingData?.arrondissement, 
-        cleanData.department || existingData?.department, 
-        cleanData.region || existingData?.region
-    ].filter(Boolean).join(', ');
-    
-    await updateDoc(schoolRef, { ...cleanData, fullAddress: newFullAddress });
+    await updateDoc(schoolRef, cleanData);
 };
 
-export const deleteSchoolFromFirestore = async (schoolId: string): Promise<void> => {
+export const deleteSchoolFromFirestore = async (schoolId: string, transaction?: Transaction): Promise<void> => {
     const schoolRef = doc(db, 'schools', schoolId);
-    await deleteDoc(schoolRef);
+    if (transaction) {
+        transaction.delete(schoolRef);
+    } else {
+        await deleteDoc(schoolRef);
+    }
 };

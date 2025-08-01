@@ -10,7 +10,7 @@ import {
     doc,
     query,
     where,
-    writeBatch
+    Transaction
 } from 'firebase/firestore';
 
 const eventsCollection = collection(db, 'events');
@@ -63,17 +63,19 @@ export const deleteEventFromFirestore = async (eventId: string): Promise<void> =
 /**
  * Deletes all events associated with a specific school.
  * @param schoolId - The ID of the school whose events are to be deleted.
+ * @param transaction - Optional Firestore transaction object.
  */
-export const deleteEventsForSchool = async (schoolId: string): Promise<void> => {
+export const deleteEventsForSchool = async (schoolId: string, transaction?: Transaction): Promise<void> => {
     const q = query(eventsCollection, where('schoolId', '==', schoolId));
     const snapshot = await getDocs(q);
 
     if (snapshot.empty) return;
 
-    const batch = writeBatch(db);
     snapshot.docs.forEach(doc => {
-        batch.delete(doc.ref);
+        if (transaction) {
+            transaction.delete(doc.ref);
+        } else {
+            deleteDoc(doc.ref);
+        }
     });
-
-    await batch.commit();
 };

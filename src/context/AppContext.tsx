@@ -1,4 +1,3 @@
-
 'use client'
 
 import React, { createContext, useContext, useState, ReactNode, useEffect, useCallback } from 'react';
@@ -11,7 +10,8 @@ import { addStudentToFirestore, deleteStudentFromFirestore, getStudentsForClass,
 import { getNotesForStudents, saveNotesToFirestore, deleteNotesForStudents } from '@/services/noteService';
 import { addEventToFirestore, deleteEventFromFirestore, getEventsForSchool, updateEventInFirestore, deleteEventsForSchool } from '@/services/timetableService';
 import { getPedagogicalDataForClasses, updatePedagogicalDataInFirestore, deletePedagogicalDataForClass } from '@/services/pedagogicalService';
-
+import { runTransaction, getFirestore } from 'firebase/firestore';
+import { db } from '@/services/db';
 
 // --- TYPES ---
 export interface School {
@@ -48,7 +48,7 @@ export interface Student {
     name: string;
     classId: string;
     matricule?: string;
-    dateOfBirth: string; // YYYY-MM-DD
+    dateOfBirth: string;
     gender: 'male' | 'female';
     parentContact?: string;
 }
@@ -56,8 +56,8 @@ export interface Student {
 export interface Note {
     studentId: string;
     epreuve: string;
-    sequence: string; // e.g., 'sequence-1'
-    trimestre: string; // e.g., 'trimestre-1'
+    sequence: string;
+    trimestre: string;
     cc: number | null;
     ds: number | null;
 }
@@ -66,10 +66,10 @@ export interface TimetableEvent {
     id: string;
     schoolId: string;
     classIds: string[];
-    day: string; // Lundi, Mardi...
-    startTime: string; // "08:00"
-    endTime: string; // "10:00"
-    label: string; // "Grammaire", "Mathématiques"
+    day: string;
+    startTime: string;
+    endTime: string;
+    label: string;
 }
 
 export interface PedagogicalCell {
@@ -85,14 +85,13 @@ export interface PedagogicalSheetData {
 
 export interface PedagogicalData {
   [classId: string]: {
-    [sequenceNumber: string]: PedagogicalSheetData;
+    [sequenceKey: string]: PedagogicalSheetData;
   };
 }
 
 
 type SchoolUpdatePayload = Partial<Omit<School, 'id' | 'image' | 'hint' >>;
 export type SchoolCreationPayload = Omit<School, 'id' | 'image' | 'hint' | 'fullAddress'>;
-
 
 interface AppState {
   schools: School[];
@@ -166,66 +165,97 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const router = useRouter();
   const { toast } = useToast();
 
+  const showToast = useCallback((options: { title: string; description: string; variant?: 'default' | 'destructive' }) => {
+    toast({
+      title: options.title,
+      description: options.description,
+      variant: options.variant || 'default',
+    });
+  }, [toast]);
+
   // Effect to fetch schools from Firestore when user is authenticated
   useEffect(() => {
-    if (user) {
-      getSchoolsForUser(user.uid).then(userSchools => {
-        setSchools(userSchools);
-        if (activeSchoolId === null && userSchools.length > 0) {
-            setActiveSchoolId(userSchools[0].id);
-        } else if (userSchools.length === 0) {
-            setActiveSchoolId(null);
-        }
-      });
-    } else {
+    if (!user) {
       setSchools([]);
       setClasses([]);
       setStudents([]);
       setActiveSchoolId(null);
+      return;
     }
+
+    let isCancelled = false;
+    getSchoolsForUser(user.uid).then(userSchools => {
+      if (isCancelled) return;
+      setSchools(userSchools);
+      if (!activeSchoolId && userSchools.length > 0) {
+        setActiveSchoolId(userSchools[0].id);
+      } else if (userSchools.length === 0) {
+        setActiveSchoolId(null);
+      }
+    });
+
+    return () => {
+      isCancelled = true;
+    };
   }, [user]);
   
    // Effect to fetch classes and events from Firestore when active school changes
   useEffect(() => {
-    if (activeSchoolId) {
-      getClassesForSchool(activeSchoolId).then(schoolClasses => {
-        setClasses(schoolClasses);
-      });
-      getEventsForSchool(activeSchoolId).then(schoolEvents => {
-        setEvents(schoolEvents);
-      });
-    } else {
+    if (!activeSchoolId) {
       setClasses([]);
       setEvents([]);
+      return;
     }
+
+    let isCancelled = false;
+    getClassesForSchool(activeSchoolId).then(schoolClasses => {
+      if (isCancelled) return;
+      setClasses(schoolClasses);
+    });
+    getEventsForSchool(activeSchoolId).then(schoolEvents => {
+      if (isCancelled) return;
+      setEvents(schoolEvents);
+    });
+    return () => {
+      isCancelled = true;
+    };
   }, [activeSchoolId]);
   
   // Fetch students, notes, and pedagogical data for all visible classes
   useEffect(() => {
-    if (classes.length > 0) {
-        const classIds = classes.map(c => c.id);
-        
-        getStudentsForClass(classIds).then(schoolStudents => {
-            setStudents(schoolStudents);
-            const studentIds = schoolStudents.map(s => s.id);
-            if (studentIds.length > 0) {
-                getNotesForStudents(studentIds).then(studentNotes => {
-                    setNotes(studentNotes);
-                });
-            } else {
-                setNotes([]);
-            }
-        });
-
-        getPedagogicalDataForClasses(classIds).then(data => {
-            setPedagogicalData(data);
-        });
-
-    } else {
+    if (classes.length === 0) {
         setStudents([]);
         setNotes([]);
         setPedagogicalData({});
+        return;
     }
+    
+    let isCancelled = false;
+    const classIds = classes.map(c => c.id);
+    
+    getStudentsForClass(classIds).then(schoolStudents => {
+        if (isCancelled) return;
+        setStudents(schoolStudents);
+        const studentIds = schoolStudents.map(s => s.id);
+        if (studentIds.length > 0) {
+            getNotesForStudents(studentIds).then(studentNotes => {
+                if (isCancelled) return;
+                setNotes(studentNotes);
+            });
+        } else {
+            setNotes([]);
+        }
+    });
+
+    getPedagogicalDataForClasses(classIds).then(data => {
+        if (isCancelled) return;
+        setPedagogicalData(data);
+    });
+    
+    return () => {
+      isCancelled = true;
+    };
+
   }, [classes]);
 
 
@@ -243,14 +273,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, [activeSchoolId]);
   
 
-  const addSchool = async (schoolData: SchoolCreationPayload) => {
+  const addSchool = useCallback(async (schoolData: SchoolCreationPayload) => {
     if (!user) {
-        toast({ variant: 'destructive', title: 'Erreur', description: 'Vous devez être connecté pour ajouter un établissement.' });
+        showToast({ title: 'Erreur', description: 'Vous devez être connecté pour ajouter un établissement.', variant: 'destructive' });
         return;
     }
     try {
         const newSchoolId = await addSchoolToFirestore(schoolData, user.uid);
-        
         const newSchool: School = {
             id: newSchoolId,
             ...schoolData,
@@ -258,32 +287,31 @@ export function AppProvider({ children }: { children: ReactNode }) {
             hint: 'school building',
             fullAddress: [schoolData.arrondissement, schoolData.department, schoolData.region].filter(Boolean).join(', '),
         };
-        
         setSchools(prev => [...prev, newSchool]);
         setActiveSchoolId(newSchool.id);
-        toast({ title: 'Établissement ajouté !', description: `L'établissement ${newSchool.name} a été créé.` });
+        showToast({ title: 'Établissement ajouté !', description: `L'établissement ${newSchool.name} a été créé.` });
         router.push('/schools');
     } catch (error) {
         console.error("Error adding school:", error);
-        toast({ variant: 'destructive', title: 'Erreur', description: 'Impossible d\'ajouter l\'établissement.' });
+        showToast({ title: 'Erreur', description: 'Impossible d\'ajouter l\'établissement.', variant: 'destructive' });
     }
-  };
+  }, [user, router, showToast]);
 
-  const updateSchool = async (schoolId: string, data: SchoolUpdatePayload) => {
+  const updateSchool = useCallback(async (schoolId: string, data: SchoolUpdatePayload) => {
     try {
         await updateSchoolInFirestore(schoolId, data);
         const fullAddress = [data.arrondissement, data.department, data.region].filter(Boolean).join(', ');
         const dataToUpdate = { ...data, fullAddress };
         setSchools(prev => prev.map(s => s.id === schoolId ? { ...s, ...dataToUpdate } : s));
-        toast({ title: 'Établissement mis à jour !', description: 'Les informations ont été modifiées.' });
+        showToast({ title: 'Établissement mis à jour !', description: 'Les informations ont été modifiées.' });
         router.push('/schools');
     } catch (error) {
         console.error("Error updating school:", error);
-        toast({ variant: 'destructive', title: 'Erreur', description: 'Impossible de mettre à jour l\'établissement.' });
+        showToast({ title: 'Erreur', description: 'Impossible de mettre à jour l\'établissement.', variant: 'destructive' });
     }
-  }
+  }, [router, showToast]);
 
-  const addClass = async (classData: Omit<Class, 'id'>) => {
+  const addClass = useCallback(async (classData: Omit<Class, 'id'>) => {
     try {
       const newClassId = await addClassToFirestore(classData);
       const newClass: Class = {
@@ -291,33 +319,33 @@ export function AppProvider({ children }: { children: ReactNode }) {
           id: newClassId,
       };
       setClasses(prev => [...prev, newClass]);
-      toast({
+      showToast({
         title: "Classe créée avec succès !",
         description: `La classe ${newClass.name} a été ajoutée.`,
       });
       router.push('/classes');
     } catch (error) {
       console.error("Error adding class:", error);
-      toast({ variant: 'destructive', title: 'Erreur', description: 'Impossible d\'ajouter la classe.' });
+      showToast({ title: 'Erreur', description: 'Impossible d\'ajouter la classe.', variant: 'destructive' });
     }
-  }
+  }, [router, showToast]);
 
-  const updateClass = async (classId: string, data: Partial<Omit<Class, 'id' | 'schoolId'>>) => {
+  const updateClass = useCallback(async (classId: string, data: Partial<Omit<Class, 'id' | 'schoolId'>>) => {
     try {
       await updateClassInFirestore(classId, data);
       setClasses(prev => prev.map(c => c.id === classId ? { ...c, ...data } : c));
-      toast({
+      showToast({
         title: "Classe mise à jour !",
         description: `La classe ${data.name} a été modifiée.`,
       });
       router.push('/classes');
     } catch (error) {
       console.error("Error updating class:", error);
-      toast({ variant: 'destructive', title: 'Erreur', description: 'Impossible de mettre à jour la classe.' });
+      showToast({ title: 'Erreur', description: 'Impossible de mettre à jour la classe.', variant: 'destructive' });
     }
-  }
+  }, [router, showToast]);
 
-  const addStudent = async (studentData: Omit<Student, 'id'>) => {
+  const addStudent = useCallback(async (studentData: Omit<Student, 'id'>) => {
     try {
         const newStudentId = await addStudentToFirestore(studentData);
         const newStudent: Student = {
@@ -325,42 +353,45 @@ export function AppProvider({ children }: { children: ReactNode }) {
             id: newStudentId,
         };
         setStudents(prev => [...prev, newStudent]);
-        toast({
+        showToast({
             title: "Élève ajouté",
             description: `${newStudent.name} a été ajouté à la classe.`,
         });
     } catch (error) {
         console.error("Error adding student:", error);
-        toast({ variant: 'destructive', title: 'Erreur', description: 'Impossible d\'ajouter l\'élève.' });
+        showToast({ title: 'Erreur', description: 'Impossible d\'ajouter l\'élève.', variant: 'destructive' });
     }
-  }
+  }, [showToast]);
   
-  const updateStudent = async (studentId: string, studentData: Omit<Student, 'id' | 'classId'>) => {
+  const updateStudent = useCallback(async (studentId: string, studentData: Omit<Student, 'id' | 'classId'>) => {
     try {
         await updateStudentInFirestore(studentId, studentData);
         setStudents(prev => prev.map(s => s.id === studentId ? { ...s, ...studentData } : s));
-        toast({
+        showToast({
           title: "Élève mis à jour",
           description: `Les informations de ${studentData.name} ont été mises à jour.`,
         });
     } catch (error) {
         console.error("Error updating student:", error);
-        toast({ variant: 'destructive', title: 'Erreur', description: 'Impossible de mettre à jour l\'élève.' });
+        showToast({ title: 'Erreur', description: 'Impossible de mettre à jour l\'élève.', variant: 'destructive' });
     }
-  };
+  }, [showToast]);
 
-  const deleteSchool = async (schoolId: string) => {
+  const deleteSchool = useCallback(async (schoolId: string) => {
     const schoolToDelete = schools.find(s => s.id === schoolId);
     if (!schoolToDelete) return;
 
     try {
-        await deleteEventsForSchool(schoolId);
-        await deleteClassesForSchool(schoolId); // This also deletes students, notes, and pedagogical data
-        await deleteSchoolFromFirestore(schoolId);
+        await runTransaction(db, async (transaction) => {
+            // This transaction needs the service functions to accept a transaction object
+            await deleteEventsForSchool(schoolId, transaction);
+            await deleteClassesForSchool(schoolId, transaction);
+            await deleteSchoolFromFirestore(schoolId, transaction);
+        });
         
         setSchools(prev => prev.filter(s => s.id !== schoolId));
 
-        toast({
+        showToast({
           title: "Établissement supprimé",
           description: `L'établissement ${schoolToDelete.name} et toutes ses données ont été supprimés.`,
           variant: "destructive"
@@ -373,11 +404,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
         }
     } catch (error) {
         console.error("Error deleting school:", error);
-        toast({ variant: 'destructive', title: 'Erreur', description: 'Impossible de supprimer l\'établissement.' });
+        showToast({ title: 'Erreur transactionnelle', description: 'Impossible de supprimer l\'établissement et ses données associées.', variant: 'destructive' });
     }
-  };
+  }, [schools, activeSchoolId, showToast]);
 
-  const deleteClass = async (classId: string) => {
+  const deleteClass = useCallback(async (classId: string) => {
     const classToDelete = classes.find(c => c.id === classId);
     if (!classToDelete) return;
 
@@ -388,71 +419,71 @@ export function AppProvider({ children }: { children: ReactNode }) {
       // Also remove events associated with this class
       setEvents(prev => prev.map(e => ({...e, classIds: e.classIds.filter(id => id !== classId)})).filter(e => e.classIds.length > 0));
 
-      toast({
+      showToast({
           title: "Classe supprimée",
           description: `La classe ${classToDelete.name} et toutes ses données ont été supprimées.`,
           variant: "destructive"
       });
     } catch (error) {
       console.error("Error deleting class:", error);
-      toast({ variant: 'destructive', title: 'Erreur', description: 'Impossible de supprimer la classe.' });
+      showToast({ title: 'Erreur', description: 'Impossible de supprimer la classe.', variant: 'destructive' });
     }
-  }
+  }, [classes, showToast]);
 
-  const deleteStudent = async (studentId: string) => {
+  const deleteStudent = useCallback(async (studentId: string) => {
       const studentToDelete = students.find(s => s.id === studentId);
       if (!studentToDelete) return;
       try {
         await deleteStudentFromFirestore(studentId); // This also deletes notes
         setStudents(prev => prev.filter(s => s.id !== studentId));
-        toast({
+        showToast({
             title: "Élève supprimé",
             description: `L'élève ${studentToDelete.name} a été retiré.`,
             variant: "destructive"
         });
       } catch (error) {
           console.error("Error deleting student:", error);
-          toast({ variant: 'destructive', title: 'Erreur', description: 'Impossible de supprimer l\'élève.' });
+          showToast({ title: 'Erreur', description: 'Impossible de supprimer l\'élève.', variant: 'destructive' });
       }
-  }
+  }, [students, showToast]);
   
-  const handleSetActiveSchoolId = (schoolId: string | null) => {
+  const handleSetActiveSchoolId = useCallback((schoolId: string | null) => {
     setActiveSchoolId(schoolId);
     if(schoolId) {
       const school = schools.find(s => s.id === schoolId);
       if (school) {
-        toast({
+        showToast({
             title: "Établissement actif modifié",
             description: `${school.name} est maintenant l'établissement actif.`,
         })
       }
     }
-  }
+  }, [schools, showToast]);
 
-  const getSchoolById = (schoolId: string | null) => {
+  const getSchoolById = useCallback((schoolId: string | null) => {
       if(!schoolId) return undefined;
       return schools.find(s => s.id === schoolId);
-  }
+  }, [schools]);
 
-  const getClassById = (classId: string | null) => {
+  const getClassById = useCallback((classId: string | null) => {
       if(!classId) return undefined;
       return classes.find(c => c.id === classId);
-  }
+  }, [classes]);
   
-  const getStudentCountForClass = (classId: string) => {
+  const getStudentCountForClass = useCallback((classId: string) => {
     return students.filter(s => s.classId === classId).length;
-  }
+  }, [students]);
 
-  const getSchoolStats = (schoolId: string) => {
+  const getSchoolStats = useCallback((schoolId: string) => {
     const schoolClasses = classes.filter(c => c.schoolId === schoolId);
     const totalStudents = students.filter(s => schoolClasses.some(c => c.id === s.classId)).length;
     return {
       classes: schoolClasses.length,
       students: totalStudents,
     }
-  }
+  }, [classes, students]);
 
-  const saveNotes = async (notesToSave: Note[], silent = false) => {
+  const saveNotes = useCallback(async (notesToSave: Note[], silent = false) => {
     try {
         await saveNotesToFirestore(notesToSave);
 
@@ -476,7 +507,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         });
 
         if (!silent) {
-            toast({
+            showToast({
                 title: "Notes enregistrées !",
                 description: "Les notes ont été sauvegardées avec succès.",
             });
@@ -484,18 +515,18 @@ export function AppProvider({ children }: { children: ReactNode }) {
     } catch (error) {
         console.error("Error saving notes:", error);
         if (!silent) {
-            toast({
+            showToast({
                 variant: 'destructive',
                 title: 'Erreur de sauvegarde',
                 description: 'Impossible d\'enregistrer les notes.',
             });
         }
     }
-  };
+  }, [showToast]);
 
-  const getNotesFor = (epreuve: string, sequence: string, trimestre: string): Note[] => {
+  const getNotesFor = useCallback((epreuve: string, sequence: string, trimestre: string): Note[] => {
     return notes.filter(n => n.epreuve === epreuve && n.sequence === sequence && n.trimestre === trimestre);
-  }
+  }, [notes]);
 
   const calculateFlexibleSequentialNote = useCallback((note: { cc: number | null, ds: number | null }): number | null => {
     const { cc, ds } = note;
@@ -523,7 +554,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     return { text: 'CNM', color: 'bg-red-600' };
   }, []);
 
-  const hasConflict = (eventToCheck: Omit<TimetableEvent, 'schoolId'| 'id'> & { id?: string | null }): boolean => {
+  const hasConflict = useCallback((eventToCheck: Omit<TimetableEvent, 'schoolId'| 'id'> & { id?: string | null }): boolean => {
     if (!activeSchoolId) return false;
     const newStart = timeToMinutes(eventToCheck.startTime);
     const newEnd = timeToMinutes(eventToCheck.endTime);
@@ -549,13 +580,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
       }
     }
     return false;
-  };
+  }, [activeSchoolId, events]);
 
-  const addEvent = async (eventData: Omit<TimetableEvent, 'id' | 'schoolId'>): Promise<boolean> => {
+  const addEvent = useCallback(async (eventData: Omit<TimetableEvent, 'id' | 'schoolId'>): Promise<boolean> => {
     if (!activeSchoolId) return false;
 
     if (hasConflict({ ...eventData, id: null })) {
-        toast({
+        showToast({
             variant: 'destructive',
             title: 'Conflit d\'horaire détecté',
             description: 'Un autre cours est déjà programmé sur ce créneau pour vous. Veuillez choisir un autre horaire.',
@@ -568,23 +599,23 @@ export function AppProvider({ children }: { children: ReactNode }) {
         const newEventId = await addEventToFirestore(fullEventData);
         const newEvent = { ...fullEventData, id: newEventId };
         setEvents(prev => [...prev, newEvent]);
-        toast({
+        showToast({
             title: "Cours ajouté",
             description: `Le cours "${newEvent.label}" a été ajouté à l'emploi du temps.`,
         });
         return true;
     } catch (error) {
         console.error("Error adding event:", error);
-        toast({ variant: 'destructive', title: 'Erreur', description: "Impossible d'ajouter le cours." });
+        showToast({ title: 'Erreur', description: "Impossible d'ajouter le cours.", variant: 'destructive' });
         return false;
     }
-  }
+  }, [activeSchoolId, hasConflict, showToast]);
 
-  const updateEvent = async (eventId: string, eventData: Omit<TimetableEvent, 'id' | 'schoolId'>): Promise<boolean> => {
+  const updateEvent = useCallback(async (eventId: string, eventData: Omit<TimetableEvent, 'id' | 'schoolId'>): Promise<boolean> => {
     if (!activeSchoolId) return false;
 
     if (hasConflict({ ...eventData, id: eventId })) {
-        toast({
+        showToast({
             variant: 'destructive',
             title: 'Conflit d\'horaire détecté',
             description: 'Un autre cours est déjà programmé sur ce créneau pour vous. Veuillez choisir un autre horaire.',
@@ -594,40 +625,41 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
     try {
         const dataToUpdate = { ...eventData, schoolId: activeSchoolId };
-        await updateEventInFirestore(eventId, eventData);
+        await updateEventInFirestore(eventId, dataToUpdate);
         setEvents(prev => prev.map(e => e.id === eventId ? { ...e, ...dataToUpdate } : e));
-        toast({
+        showToast({
             title: "Cours mis à jour",
             description: `Le cours a été modifié.`,
         });
         return true;
     } catch (error) {
         console.error("Error updating event:", error);
-        toast({ variant: 'destructive', title: 'Erreur', description: "Impossible de mettre à jour le cours." });
+        showToast({ title: 'Erreur', description: "Impossible de mettre à jour le cours.", variant: 'destructive' });
         return false;
     }
-  }
+  }, [activeSchoolId, hasConflict, showToast]);
 
-  const deleteEvent = async (eventId: string) => {
+  const deleteEvent = useCallback(async (eventId: string) => {
       try {
         await deleteEventFromFirestore(eventId);
         setEvents(prev => prev.filter(e => e.id !== eventId));
-        toast({
+        showToast({
           title: "Cours supprimé",
           description: "Le cours a été retiré de l'emploi du temps.",
           variant: "destructive"
         });
       } catch (error) {
           console.error("Error deleting event:", error);
-          toast({ variant: 'destructive', title: 'Erreur', description: "Impossible de supprimer le cours." });
+          showToast({ title: 'Erreur', description: "Impossible de supprimer le cours.", variant: 'destructive' });
       }
-  }
+  }, [showToast]);
 
-  const getPedagogicalData = (classId: string, sequenceNumber: number) => {
-    return pedagogicalData[classId]?.[`sequence-${sequenceNumber}`];
-  };
+  const getPedagogicalData = useCallback((classId: string, sequenceNumber: number) => {
+    const seqKey = `sequence-${sequenceNumber}`;
+    return pedagogicalData[classId]?.[seqKey];
+  }, [pedagogicalData]);
 
-  const updatePedagogicalData = async (classId: string, sequenceNumber: number, data: Partial<PedagogicalSheetData>) => {
+  const updatePedagogicalData = useCallback(async (classId: string, sequenceNumber: number, data: Partial<PedagogicalSheetData>) => {
     const seqKey = `sequence-${sequenceNumber}`;
     const updatedSheetData = { ...(pedagogicalData[classId]?.[seqKey] || {}), ...data };
     const newPedagogicalDataForClass = {
@@ -641,21 +673,22 @@ export function AppProvider({ children }: { children: ReactNode }) {
             ...prev,
             [classId]: newPedagogicalDataForClass,
         }));
-        toast({
+        showToast({
             title: "Projet pédagogique mis à jour",
             description: "Les informations ont été enregistrées en ligne.",
         });
     } catch (error) {
         console.error("Error updating pedagogical data:", error);
-        toast({ variant: 'destructive', title: 'Erreur', description: "Impossible de sauvegarder les données pédagogiques." });
+        showToast({ title: 'Erreur', description: "Impossible de sauvegarder les données pédagogiques.", variant: 'destructive' });
     }
-  };
+  }, [pedagogicalData, showToast]);
   
-  const getPedagogicalCellData = (classId: string, sequenceNumber: number, cellId: string): PedagogicalCell | undefined => {
-    return pedagogicalData[classId]?.[`sequence-${sequenceNumber}`]?.cellData?.[cellId];
-  }
+  const getPedagogicalCellData = useCallback((classId: string, sequenceNumber: number, cellId: string): PedagogicalCell | undefined => {
+    const seqKey = `sequence-${sequenceNumber}`;
+    return pedagogicalData[classId]?.[seqKey]?.cellData?.[cellId];
+  }, [pedagogicalData]);
 
-  const updatePedagogicalCellContent = (classId: string, sequenceNumber: number, cellId: string, content: string) => {
+  const updatePedagogicalCellContent = useCallback((classId: string, sequenceNumber: number, cellId: string, content: string) => {
     const seqKey = `sequence-${sequenceNumber}`;
     const currentSheetData = pedagogicalData[classId]?.[seqKey] || {};
     const currentCellData = currentSheetData.cellData || {};
@@ -665,9 +698,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
     const newSheetData = { ...currentSheetData, cellData: newCellData };
     
     updatePedagogicalData(classId, sequenceNumber, newSheetData);
-  }
+  }, [pedagogicalData, updatePedagogicalData]);
 
-  const updatePedagogicalCellStatus = (classId: string, sequenceNumber: number, cellId: string, done: boolean) => {
+  const updatePedagogicalCellStatus = useCallback((classId: string, sequenceNumber: number, cellId: string, done: boolean) => {
      const seqKey = `sequence-${sequenceNumber}`;
      const currentSheetData = pedagogicalData[classId]?.[seqKey] || {};
      const currentCellData = currentSheetData.cellData || {};
@@ -678,7 +711,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
      const newSheetData = { ...currentSheetData, cellData: newCellData };
 
      updatePedagogicalData(classId, sequenceNumber, newSheetData);
-  }
+  }, [pedagogicalData, updatePedagogicalData]);
 
 
   const value = {
